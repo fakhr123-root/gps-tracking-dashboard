@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v54_compact_mobile_ordered_menus';
+      var CURRENT_APP_VER = 'v55_boxed_auth_inputs';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -395,6 +395,66 @@
       max-width: 440px;
       border-radius: 16px;
       padding: 20px;
+    }
+
+    /* Crisp Boxed Auth Inputs (overrides global input reset so fields are unmistakably visible) */
+    #visitorNameInput,
+    #visitorPasswordInput {
+      display: block;
+      width: 100% !important;
+      min-height: 46px;
+      background-color: #0b1320 !important;
+      border: 1.5px solid rgba(255, 255, 255, 0.22) !important;
+      border-radius: 10px !important;
+      padding: 12px 14px !important;
+      color: #f8fafc !important;
+      font-size: 14px !important;
+      line-height: 1.4;
+      box-shadow: inset 0 2px 6px rgba(2, 6, 23, 0.45);
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      transition: border-color 0.16s ease, box-shadow 0.16s ease, background-color 0.16s ease;
+    }
+    #visitorPasswordInput {
+      padding-left: 44px !important;
+    }
+    #visitorNameInput::placeholder,
+    #visitorPasswordInput::placeholder {
+      color: #94a3b8 !important;
+      opacity: 1;
+    }
+    #visitorNameInput:hover,
+    #visitorPasswordInput:hover {
+      border-color: rgba(255, 255, 255, 0.34) !important;
+    }
+    #visitorNameInput:focus,
+    #visitorPasswordInput:focus {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.22), inset 0 2px 6px rgba(2, 6, 23, 0.45) !important;
+      outline: none !important;
+    }
+    #visitorNameInput:-webkit-autofill,
+    #visitorPasswordInput:-webkit-autofill {
+      -webkit-box-shadow: 0 0 0 40px #0b1320 inset !important;
+      -webkit-text-fill-color: #f8fafc !important;
+      caret-color: #f8fafc;
+    }
+    #visitorGateModal button[onclick*="toggleVisitorPasswordVisibility"] {
+      position: absolute;
+      left: 8px;
+      top: 50%;
+      transform: translateY(-50%);
+      width: 32px;
+      height: 32px;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      border-radius: 8px;
+      color: #94a3b8;
+    }
+    #visitorGateModal button[onclick*="toggleVisitorPasswordVisibility"]:hover {
+      color: #f1f5f9;
+      background-color: rgba(148, 163, 184, 0.12);
     }
 
     /* Official 3-Color + Subtle 3D Elevated Surface Card - 60FPS Scrolling */

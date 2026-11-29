@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v50_hide_empty_filter_bar';
+      var CURRENT_APP_VER = 'v51_mobile_sidebar_scroll_fix';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -1284,13 +1284,16 @@
       position: fixed;
       inset: 0;
       background: rgba(2, 6, 23, 0.72);
-      z-index: 140;
+      z-index: 1100;
       opacity: 0;
+      pointer-events: none;
+      touch-action: manipulation;
       transition: opacity 0.22s ease;
     }
     #appSidebarBackdrop.open {
       display: block;
       opacity: 1;
+      pointer-events: auto;
     }
 
     .mobile-hamburger-btn {
@@ -1332,17 +1335,26 @@
       }
     }
 
-    /* Mobile (< 900px): Hidden by default, slides out from the right as a smooth drawer */
+    /* Mobile (< 900px): Hidden by default, slides out from the right as a smooth scrollable drawer */
     @media (max-width: 899px) {
       #appSidebar {
         position: fixed;
         top: 0;
         right: 0;
         bottom: 0;
+        z-index: 1110 !important;
         height: 100dvh;
-        width: 268px;
+        max-height: 100dvh;
+        width: 272px;
         max-width: 84vw;
+        overflow-y: auto !important;
+        overflow-x: hidden !important;
+        -webkit-overflow-scrolling: touch;
+        overscroll-behavior: contain;
+        touch-action: pan-y;
+        padding-bottom: max(28px, env(safe-area-inset-bottom));
         transform: translateX(105%);
+        pointer-events: none;
       }
       html[dir="ltr"] #appSidebar {
         right: auto;
@@ -1353,6 +1365,7 @@
       }
       #appSidebar.open {
         transform: translateX(0) !important;
+        pointer-events: auto !important;
       }
       .mobile-hamburger-btn {
         display: inline-flex !important;
@@ -3529,8 +3542,12 @@
     function openMobileSidebarDrawer() {
       const sb = document.getElementById('appSidebar');
       const bd = document.getElementById('appSidebarBackdrop');
-      if (sb) sb.classList.add('open');
+      if (sb) {
+        sb.classList.add('open');
+        sb.scrollTop = 0;
+      }
       if (bd) bd.classList.add('open');
+      if (document.body) document.body.classList.add('mobile-drawer-open');
     }
 
     function closeMobileSidebarDrawer() {
@@ -3538,7 +3555,21 @@
       const bd = document.getElementById('appSidebarBackdrop');
       if (sb) sb.classList.remove('open');
       if (bd) bd.classList.remove('open');
+      if (document.body) {
+        document.body.classList.remove('mobile-drawer-open');
+        document.body.style.overflow = '';
+        document.body.style.touchAction = '';
+      }
+      if (document.documentElement) {
+        document.documentElement.style.overflow = '';
+      }
     }
+
+    window.addEventListener('resize', () => {
+      if (window.innerWidth >= 900) {
+        closeMobileSidebarDrawer();
+      }
+    }, { passive: true });
 
     function toggleMobileSidebarDrawer() {
       const sb = document.getElementById('appSidebar');

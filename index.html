@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v47_multislot_utility_controls';
+      var CURRENT_APP_VER = 'v48_login_signup_native_css';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -687,6 +687,164 @@
       outline: 2px solid #f59e0b !important;
       outline-offset: 2px;
       animation: smartNavPulseAmber 0.85s ease-in-out 2;
+    }
+
+    /* Self-Contained Dark 3-Color Login / Signup Portal CSS (#0b1320, #131f33, #10b981 — zero unstyled fallback) */
+    #visitorGateModal {
+      position: fixed;
+      inset: 0;
+      z-index: 9000;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background-color: #0b1320;
+      padding: 16px;
+      overflow-y: auto;
+    }
+    #visitorGateModal.hidden {
+      display: none !important;
+    }
+    #visitorGateModal .portal-modal-card {
+      width: 100%;
+      max-width: 440px;
+      background: #131f33;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      border-radius: 18px;
+      padding: 24px 22px;
+      box-shadow: 0 20px 44px rgba(2, 6, 23, 0.65), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      margin: auto;
+    }
+    #gateStep2Login {
+      display: flex;
+      flex-direction: column;
+      gap: 16px;
+      text-align: right;
+    }
+    #gateStep2Login form {
+      display: flex;
+      flex-direction: column;
+      gap: 14px;
+    }
+    .auth-mode-tabs-wrap {
+      display: grid;
+      grid-template-columns: repeat(2, minmax(0, 1fr));
+      gap: 6px;
+      padding: 4px;
+      border-radius: 9999px;
+      background: #0b1320;
+      border: 1px solid rgba(148, 163, 184, 0.22);
+    }
+    #tabBtnLoginMode,
+    #tabBtnRegisterMode {
+      width: 100%;
+      min-height: 40px;
+      padding: 8px 12px;
+      border-radius: 9999px;
+      font-size: 13px;
+      font-weight: 700;
+      border: none;
+      cursor: pointer;
+      transition: background-color 0.18s ease, color 0.18s ease, box-shadow 0.18s ease;
+    }
+    #tabBtnLoginMode.bg-emerald-600,
+    #tabBtnRegisterMode.bg-emerald-600 {
+      background: #10b981 !important;
+      color: #0b1320 !important;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.3);
+    }
+    #tabBtnLoginMode:not(.bg-emerald-600),
+    #tabBtnRegisterMode:not(.bg-emerald-600) {
+      background: transparent;
+      color: #94a3b8;
+    }
+    #tabBtnLoginMode:not(.bg-emerald-600):hover,
+    #tabBtnRegisterMode:not(.bg-emerald-600):hover {
+      color: #f1f5f9;
+      background: rgba(148, 163, 184, 0.1);
+    }
+    #visitorNameInput,
+    #visitorPasswordInput {
+      width: 100%;
+      min-height: 46px;
+      background: #0b1320;
+      color: #f1f5f9;
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      border-radius: 12px;
+      padding: 11px 14px;
+      font-size: 14px;
+      font-weight: 600;
+      text-align: right;
+      user-select: text !important;
+      -webkit-user-select: text !important;
+      outline: none;
+      transition: border-color 0.18s ease, box-shadow 0.18s ease;
+    }
+    #visitorPasswordInput {
+      padding-left: 44px;
+    }
+    #visitorNameInput::placeholder,
+    #visitorPasswordInput::placeholder {
+      color: #94a3b8;
+    }
+    #visitorNameInput:focus,
+    #visitorPasswordInput:focus {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18);
+    }
+    .auth-remember-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 8px;
+      padding: 2px 4px;
+      font-size: 12.5px;
+      color: #cbd5e1;
+    }
+    .auth-remember-row label {
+      display: inline-flex;
+      align-items: center;
+      gap: 8px;
+      cursor: pointer;
+    }
+    #rememberMeCheckbox {
+      width: 16px;
+      height: 16px;
+      accent-color: #10b981;
+      cursor: pointer;
+    }
+    #gateSubmitBtn {
+      width: 100%;
+      min-height: 46px;
+      padding: 12px 18px;
+      border-radius: 12px;
+      border: none;
+      background: #10b981;
+      color: #0b1320;
+      font-size: 14px;
+      font-weight: 800;
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      gap: 8px;
+      cursor: pointer;
+      box-shadow: 0 8px 20px rgba(16, 185, 129, 0.28);
+      transition: background-color 0.16s ease, transform 0.12s ease;
+    }
+    #gateSubmitBtn:hover {
+      background: #34d399;
+    }
+    #gateSubmitBtn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    @media (max-width: 768px) {
+      #visitorGateModal {
+        padding: 12px;
+      }
+      #visitorGateModal .portal-modal-card {
+        padding: 18px 16px;
+        border-radius: 16px;
+      }
     }
 
     /* Compact Capsule Search Bar & Pill Rows */
@@ -2025,7 +2183,7 @@
         </div>
 
         <!-- Clean Top Tab Switcher Inside Card -->
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0b1320] border border-slate-400/20">
+        <div class="auth-mode-tabs-wrap grid grid-cols-2 gap-1.5 p-1 rounded-full bg-[#0b1320] border border-slate-400/20">
           <button
             type="button"
             id="tabBtnLoginMode"
@@ -2087,7 +2245,7 @@
           </div>
 
           <!-- Remember Me Checkbox ("تذكرني") -->
-          <div class="flex items-center justify-between px-1 text-xs">
+          <div class="auth-remember-row flex items-center justify-between px-1 text-xs">
             <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300 font-medium select-none">
               <input type="checkbox" id="rememberMeCheckbox" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
               <span>تذكرني على هذا الجهاز</span>

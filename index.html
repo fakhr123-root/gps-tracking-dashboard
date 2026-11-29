@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v41_realtime_presence_sync';
+      var CURRENT_APP_VER = 'v42_smart_scan_auto_retry';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2619,6 +2619,9 @@
         <div class="scan-progress-top text-xs">
           <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[200px] leading-relaxed">جارِ سحب جميع البيانات والإحداثيات والأرقام الحقيقية... بدون حد رقمي</span>
           <div class="scan-progress-actions">
+            <button type="button" id="btnResumeInterruptedScan" translate="no" onclick="resumeInterruptedScanNow()" class="hidden notranslate px-3.5 py-1.5 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs cursor-pointer transition">
+              استئناف المسح
+            </button>
             <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3.5 py-1.5 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
               إيقاف مؤقت
             </button>
@@ -6723,6 +6726,11 @@
 
       const executeHeavySearchStartup = () => {
       try {
+      if (window.__scanAutoRetryTimer) {
+        clearTimeout(window.__scanAutoRetryTimer);
+        window.__scanAutoRetryTimer = null;
+      }
+      document.getElementById('btnResumeInterruptedScan')?.classList.add('hidden');
       if (currentEventSource) {
         currentEventSource.close();
         currentEventSource = null;
@@ -6926,19 +6934,11 @@
       let fetchedPagesCount = 0;
       let hasKnownTotal = false;
       let isSearchDoneHandled = false;
+      let scanAutoRetryCount = 0;
+      const MAX_SCAN_AUTO_RETRIES = 3;
+      const SCAN_RETRY_DELAYS_MS = [2500, 4500, 7000];
 
-      currentEventSource = new EventSource(`/api/search?${params.toString()}`);
-
-      // Pure, unrestricted single-stream /api/search SSE pipeline:
-      // Both Quick Search and Comprehensive Scan run directly on server.js's full adaptive quadtree + multi-wave Google Maps + OSM Overpass engine
-      // with zero artificial cell caps, zero premature client cutoffs, and zero competing client streams.
-
-      currentEventSource.addEventListener('status', (event) => {
-        if (isLoginModalVisible()) return;
-        const data = JSON.parse(event.data);
-        statusMessage.innerText = formatModeAwareStatusBanner(data.message);
-      });
-
+      // Pure, unrestricted single-stream /api/search SSE pipeline with automatic transient-drop retry & seamless resume
       function updateDualEngineScanTelemetry(data) {
         if (isLoginModalVisible()) return;
         // Strictly reflect ONLY results that passed the client relevance & deduplication filter (matching #statTotal & results grid)
@@ -7230,117 +7230,192 @@
 
       window.__lastScanErrorMessage = '';
 
-      currentEventSource.addEventListener('scan_error', (event) => {
-        try {
-          const data = JSON.parse(event.data || '{}');
-          window.__lastScanErrorMessage = data.message || data.error || 'تعذر الاتصال بمحرك البحث مؤقتاً.';
-        } catch (e) {
-          window.__lastScanErrorMessage = 'تعذر الاتصال بمحرك البحث مؤقتاً.';
+      function connectPrimaryScanStream(isRetry = false) {
+        if (isSearchDoneHandled) return;
+        if (window.__scanAutoRetryTimer) {
+          clearTimeout(window.__scanAutoRetryTimer);
+          window.__scanAutoRetryTimer = null;
         }
-      });
+        if (currentEventSource) {
+          try { currentEventSource.close(); } catch (_) {}
+          currentEventSource = null;
+        }
+        document.getElementById('btnResumeInterruptedScan')?.classList.add('hidden');
 
-      // Direct SSE default message stream handler for {"type": "progress", "percent": X} and {"type": "done"}
-      currentEventSource.onmessage = (event) => {
-        try {
+        const reqParams = new URLSearchParams(params.toString());
+        if (isRetry) {
+          reqParams.set('resumeCheckpoint', 'true');
+        }
+        currentEventSource = new EventSource(`/api/search?${reqParams.toString()}`);
+
+        currentEventSource.addEventListener('status', (event) => {
+          if (isLoginModalVisible()) return;
           const data = JSON.parse(event.data);
-          if (!data || typeof data !== 'object') return;
-          if (data.hadError && data.errorMessage) {
-            window.__lastScanErrorMessage = data.errorMessage;
+          statusMessage.innerText = formatModeAwareStatusBanner(data.message);
+        });
+
+        currentEventSource.addEventListener('scan_error', (event) => {
+          try {
+            const data = JSON.parse(event.data || '{}');
+            window.__lastScanErrorMessage = data.message || data.error || 'تعذر الاتصال بمحرك البحث مؤقتاً.';
+          } catch (e) {
+            window.__lastScanErrorMessage = 'تعذر الاتصال بمحرك البحث مؤقتاً.';
           }
-          if (data.type === 'done') {
-            handleSearchDoneEvent();
-          } else if (data.type === 'place' && data.place) {
-            ingestIncomingStreamPlace(data.place);
-          } else if (data.type === 'places_batch' && Array.isArray(data.places)) {
-            enqueueBackgroundPlacesChunk(data.places);
-          } else if (data.type === 'progress') {
-            if (typeof data.percent === 'number' && data.percent > 0) {
-              applyDirectProgressPercent(data.percent);
+        });
+
+        // Direct SSE default message stream handler for {"type": "progress", "percent": X} and {"type": "done"}
+        currentEventSource.onmessage = (event) => {
+          try {
+            const data = JSON.parse(event.data);
+            if (!data || typeof data !== 'object') return;
+            if (data.hadError && data.errorMessage) {
+              window.__lastScanErrorMessage = data.errorMessage;
             }
-            scheduleThrottledProgressUi(data);
-          }
-        } catch (e) {}
-      };
+            if (data.type === 'done') {
+              handleSearchDoneEvent();
+            } else if (data.type === 'place' && data.place) {
+              scanAutoRetryCount = 0;
+              ingestIncomingStreamPlace(data.place);
+            } else if (data.type === 'places_batch' && Array.isArray(data.places)) {
+              scanAutoRetryCount = 0;
+              enqueueBackgroundPlacesChunk(data.places);
+            } else if (data.type === 'progress') {
+              if (typeof data.percent === 'number' && data.percent > 0) {
+                applyDirectProgressPercent(data.percent);
+              }
+              scheduleThrottledProgressUi(data);
+            }
+          } catch (e) {}
+        };
 
-      currentEventSource.addEventListener('progress', (event) => {
-        try {
-          scheduleThrottledProgressUi(JSON.parse(event.data));
-        } catch (e) {}
-      });
+        currentEventSource.addEventListener('progress', (event) => {
+          try {
+            scheduleThrottledProgressUi(JSON.parse(event.data));
+          } catch (e) {}
+        });
 
-      currentEventSource.addEventListener('quadtree_progress', (event) => {
-        try {
-          scheduleThrottledProgressUi(JSON.parse(event.data));
-        } catch (e) {}
-      });
+        currentEventSource.addEventListener('quadtree_progress', (event) => {
+          try {
+            scheduleThrottledProgressUi(JSON.parse(event.data));
+          } catch (e) {}
+        });
 
-      currentEventSource.addEventListener('done', () => {
-        handleSearchDoneEvent();
-      });
+        currentEventSource.addEventListener('done', () => {
+          handleSearchDoneEvent();
+        });
 
-      currentEventSource.addEventListener('center', (event) => {
-        if (isLoginModalVisible()) return;
-        const data = JSON.parse(event.data);
-        if (leafletMap && !drawnCircleState && (!drawnPolygonCoords || drawnPolygonCoords.length === 0)) {
-          leafletMap.setView([data.lat, data.lng], 12);
-        }
-      });
-
-      currentEventSource.addEventListener('place', (event) => {
-        if (isLoginModalVisible()) return;
-        const place = JSON.parse(event.data);
-        if (isScanPaused) {
-          pausedBufferedPlaces.push(place);
-          return;
-        }
-        ingestIncomingStreamPlace(place);
-        if (extractedPlaces.length <= 20 || extractedPlaces.length % 10 === 0) {
-          applyDynamicPageCounter(Math.max(1, Math.ceil(extractedPlaces.length / 20)));
-        }
-      });
-
-      currentEventSource.addEventListener('places_batch', (event) => {
-        if (isLoginModalVisible()) return;
-        const batch = JSON.parse(event.data);
-        if (!Array.isArray(batch) || batch.length === 0) return;
-        if (isScanPaused) {
-          pausedBufferedPlaces.push(...batch);
-          return;
-        }
-        // Background async chunked ingestion for 100,000+ results memory safety & 60fps UI responsiveness
-        enqueueBackgroundPlacesChunk(batch);
-        applyDynamicPageCounter(fetchedPagesCount + 1);
-      });
-
-      currentEventSource.addEventListener('banned', (event) => {
-        let banMsg = 'تم إيقاف حسابك.';
-        try {
+        currentEventSource.addEventListener('center', (event) => {
+          if (isLoginModalVisible()) return;
           const data = JSON.parse(event.data);
-          if (data && (data.error || data.message)) banMsg = data.error || data.message;
-        } catch (e) {}
-        finishSearch();
-        document.getElementById('progressContainer')?.classList.add('hidden');
-        handleBannedAccountKickout(banMsg);
-      });
-
-      currentEventSource.addEventListener('complete', () => {
-        handleSearchDoneEvent();
-      });
-
-      currentEventSource.addEventListener('error', (errEv) => {
-        try {
-          console.error('[SearchPipeline] Primary SSE stream error:', errEv);
-          if (!isSearchDoneHandled) {
-            if (extractedPlaces.length === 0 && !window.__lastScanErrorMessage) {
-              window.__lastScanErrorMessage = 'انقطع الاتصال بالخادم أثناء البحث (قد يكون الخادم قيد التحديث أو الاستيقاظ) — يرجى المحاولة مرة أخرى.';
-            }
-            handleSearchDoneEvent();
+          if (leafletMap && !drawnCircleState && (!drawnPolygonCoords || drawnPolygonCoords.length === 0)) {
+            leafletMap.setView([data.lat, data.lng], 12);
           }
-        } finally {
+        });
+
+        currentEventSource.addEventListener('place', (event) => {
+          if (isLoginModalVisible()) return;
+          scanAutoRetryCount = 0;
+          const place = JSON.parse(event.data);
+          if (isScanPaused) {
+            pausedBufferedPlaces.push(place);
+            return;
+          }
+          ingestIncomingStreamPlace(place);
+          if (extractedPlaces.length <= 20 || extractedPlaces.length % 10 === 0) {
+            applyDynamicPageCounter(Math.max(1, Math.ceil(extractedPlaces.length / 20)));
+          }
+        });
+
+        currentEventSource.addEventListener('places_batch', (event) => {
+          if (isLoginModalVisible()) return;
+          scanAutoRetryCount = 0;
+          const batch = JSON.parse(event.data);
+          if (!Array.isArray(batch) || batch.length === 0) return;
+          if (isScanPaused) {
+            pausedBufferedPlaces.push(...batch);
+            return;
+          }
+          // Background async chunked ingestion for 100,000+ results memory safety & 60fps UI responsiveness
+          enqueueBackgroundPlacesChunk(batch);
+          applyDynamicPageCounter(fetchedPagesCount + 1);
+        });
+
+        currentEventSource.addEventListener('banned', (event) => {
+          let banMsg = 'تم إيقاف حسابك.';
+          try {
+            const data = JSON.parse(event.data);
+            if (data && (data.error || data.message)) banMsg = data.error || data.message;
+          } catch (e) {}
+          finishSearch();
+          document.getElementById('progressContainer')?.classList.add('hidden');
+          handleBannedAccountKickout(banMsg);
+        });
+
+        currentEventSource.addEventListener('complete', () => {
+          handleSearchDoneEvent();
+        });
+
+        currentEventSource.addEventListener('error', (errEv) => {
+          if (isSearchDoneHandled) return;
+          if (currentEventSource) {
+            try { currentEventSource.close(); } catch (_) {}
+            currentEventSource = null;
+          }
+          // Smart automatic backoff retry on transient server sleep/restart or brief network drops (preserving all collected results)
+          if (!isScanPaused && scanAutoRetryCount < MAX_SCAN_AUTO_RETRIES) {
+            const delayMs = SCAN_RETRY_DELAYS_MS[scanAutoRetryCount] || 5000;
+            scanAutoRetryCount++;
+            console.warn(`[SearchPipeline] Transient stream drop; auto-retrying (${scanAutoRetryCount}/${MAX_SCAN_AUTO_RETRIES}) in ${delayMs}ms`);
+            if (statusMessage) {
+              statusMessage.innerText = `🔄 جارِ إعادة الاتصال بالخادم واستكمال المسح... (محاولة ${scanAutoRetryCount}/${MAX_SCAN_AUTO_RETRIES})`;
+              statusMessage.classList.remove('text-emerald-300');
+              statusMessage.classList.add('text-amber-300', 'font-bold');
+            }
+            window.__scanAutoRetryTimer = setTimeout(() => {
+              window.__scanAutoRetryTimer = null;
+              if (!isSearchDoneHandled && !isScanPaused) {
+                connectPrimaryScanStream(true);
+              }
+            }, delayMs);
+            return;
+          }
+
+          // Retries exhausted: preserve all collected deduplicated results and surface one-tap "استئناف المسح" recovery
+          console.error('[SearchPipeline] SSE retries exhausted; preserving collected results for manual resume:', errEv);
+          if (typeof drainAllBackgroundPlacesSynchronously === 'function') {
+            drainAllBackgroundPlacesSynchronously();
+          }
+          if (typeof flushBufferedUiSync === 'function') {
+            flushBufferedUiSync(true);
+          }
+          if (statusMessage) {
+            statusMessage.innerText = extractedPlaces.length > 0
+              ? `⚠️ توقف الاتصال مؤقتاً بعد حفظ ${extractedPlaces.length.toLocaleString()} موقع — اضغط "استئناف المسح" للمتابعة`
+              : '⚠️ تعذر الاتصال بالخادم مؤقتاً — اضغط "استئناف المسح" لإعادة المحاولة';
+            statusMessage.classList.remove('text-emerald-300');
+            statusMessage.classList.add('text-amber-300', 'font-bold');
+          }
           hideScanLoadingSpinners();
           finishSearch();
+          const resumeBtn = document.getElementById('btnResumeInterruptedScan');
+          if (resumeBtn) resumeBtn.classList.remove('hidden');
+        });
+      }
+
+      window.resumeInterruptedScanNow = function() {
+        if (isSearchDoneHandled) {
+          handleSearch(new Event('submit'));
+          return;
         }
-      });
+        scanAutoRetryCount = 0;
+        isScanPaused = false;
+        if (statusMessage) {
+          statusMessage.innerText = '🔄 جارِ إعادة الاتصال بالخادم واستكمال المسح...';
+        }
+        connectPrimaryScanStream(true);
+      };
+
+      connectPrimaryScanStream(false);
       } catch (startupErr) {
         console.error('[SearchPipeline] Scan startup error:', startupErr);
         try {
@@ -8330,6 +8405,11 @@
         clearTimeout(pendingSearchStartTimer);
         pendingSearchStartTimer = null;
       }
+      if (window.__scanAutoRetryTimer) {
+        clearTimeout(window.__scanAutoRetryTimer);
+        window.__scanAutoRetryTimer = null;
+      }
+      document.getElementById('btnResumeInterruptedScan')?.classList.add('hidden');
       if (currentEventSource) {
         currentEventSource.close();
         currentEventSource = null;
@@ -10776,6 +10856,11 @@
 
     function handleBannedAccountKickout(banMessage = 'عذراً، تم حظر هذا الحساب من قِبل الإدارة.') {
       clearActiveUserSession();
+      if (window.__scanAutoRetryTimer) {
+        clearTimeout(window.__scanAutoRetryTimer);
+        window.__scanAutoRetryTimer = null;
+      }
+      document.getElementById('btnResumeInterruptedScan')?.classList.add('hidden');
       if (currentEventSource) {
         currentEventSource.close();
         currentEventSource = null;

@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v58_pure_black_light_3d_5col';
+      var CURRENT_APP_VER = 'v59_light_theme_high_contrast';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2215,13 +2215,13 @@
       --gr-bg: #f8fafc;
       --gr-surface: #ffffff;
       --gr-surface-2: #f1f5f9;
-      --gr-border: rgba(15, 23, 42, 0.13);
-      --gr-border-strong: rgba(15, 23, 42, 0.24);
+      --gr-border: #cbd5e1;
+      --gr-border-strong: #94a3b8;
       --gr-text: #0f172a;
       --gr-text-muted: #475569;
       --gr-accent: #10b981;
       --gr-shadow-3d: 0 6px 18px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
-      --gr-btn-shadow-3d: 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --gr-btn-shadow-3d: 0 2px 6px rgba(15, 23, 42, 0.08), 0 1px 2px rgba(15, 23, 42, 0.05), inset 0 1px 0 rgba(255, 255, 255, 0.95);
     }
 
     html,
@@ -2344,9 +2344,9 @@
       box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
     }
 
-    /* Crisp Light Mode Readability & Contrast Overrides */
+    /* Crisp Light Mode ("مشمس") High-Contrast Readability, Badges, Borders & Inputs */
     html[data-theme="light"] #appTopHeader {
-      border-bottom-color: var(--gr-border) !important;
+      border-bottom-color: #cbd5e1 !important;
     }
     html[data-theme="light"] .text-white,
     html[data-theme="light"] .text-slate-100,
@@ -2359,47 +2359,192 @@
     html[data-theme="light"] .text-slate-500 {
       color: #475569 !important;
     }
+    html[data-theme="light"] .text-emerald-300,
+    html[data-theme="light"] .text-emerald-400,
+    html[data-theme="light"] .text-\[\#10b981\] {
+      color: #047857 !important;
+    }
     html[data-theme="light"] .bg-\[\#0b1320\],
     html[data-theme="light"] .bg-\[\#0e1522\],
     html[data-theme="light"] .bg-\[\#111827\],
     html[data-theme="light"] .bg-\[\#131f33\],
+    html[data-theme="light"] .bg-slate-950,
     html[data-theme="light"] .bg-slate-900,
     html[data-theme="light"] .bg-slate-800 {
-      background-color: var(--gr-surface) !important;
+      background-color: #ffffff !important;
+    }
+    html[data-theme="light"] #userSettingsModal,
+    html[data-theme="light"] #avatarFullPreviewModal,
+    html[data-theme="light"] #photoAccessPromptModal {
+      background-color: rgba(15, 23, 42, 0.55) !important;
     }
     html[data-theme="light"] .border-slate-800,
     html[data-theme="light"] .border-slate-800\/80,
     html[data-theme="light"] .border-slate-700,
+    html[data-theme="light"] .border-slate-700\/80,
+    html[data-theme="light"] .border-slate-400\/25,
     html[data-theme="light"] .border-slate-400\/20,
     html[data-theme="light"] .border-slate-400\/15 {
-      border-color: var(--gr-border) !important;
+      border-color: #cbd5e1 !important;
+    }
+
+    /* Active Scan Bar & Status Chips in Light Mode (Zero Dark-on-Dark Pills) */
+    html[data-theme="light"] #progressContainer,
+    html[data-theme="light"] .scan-progress-card {
+      background: #ffffff !important;
+      border: 1.5px solid rgba(16, 185, 129, 0.5) !important;
+      box-shadow: 0 6px 18px rgba(15, 23, 42, 0.08) !important;
+    }
+    html[data-theme="light"] #statusMessage {
+      color: #0f172a !important;
+      background: transparent !important;
+    }
+    html[data-theme="light"] #statusMessage span,
+    html[data-theme="light"] #progressContainer .scan-metric-chip,
+    html[data-theme="light"] .scan-metric-chip {
+      background: #f1f5f9 !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #progressRatio {
+      background: #ecfdf5 !important;
+      border: 1px solid #6ee7b7 !important;
+      color: #065f46 !important;
+    }
+    html[data-theme="light"] #btnPauseResumeScan {
+      background: #ffffff !important;
+      border: 1px solid #94a3b8 !important;
+      color: #0f172a !important;
+      font-weight: 700 !important;
+    }
+    html[data-theme="light"] #btnPauseResumeScan:hover {
+      background: #f1f5f9 !important;
+      border-color: #64748b !important;
+    }
+
+    /* Crisp Light Mode Buttons, View Switchers, Sort Dropdown, Pills & Toolbar Controls */
+    html[data-theme="light"] .btn-secondary,
+    html[data-theme="light"] .smart-pill,
+    html[data-theme="light"] .cat-pill,
+    html[data-theme="light"] .capsule-city-pill,
+    html[data-theme="light"] .capsule-voice-btn,
+    html[data-theme="light"] .sidebar-tool-btn,
+    html[data-theme="light"] .user-avatar-trigger,
+    html[data-theme="light"] #topHeaderBackBtn,
+    html[data-theme="light"] #btnToggleMobileResultsTools,
+    html[data-theme="light"] #btnToggleMobileSearchSecondary,
+    html[data-theme="light"] #btnStartComprehensiveScan,
+    html[data-theme="light"] #btnToggleCapsuleOptions,
+    html[data-theme="light"] #resultsSortSelect,
+    html[data-theme="light"] .results-segmented-switch,
+    html[data-theme="light"] .top-section-tabs,
+    html[data-theme="light"] .theme-switcher-pill,
+    html[data-theme="light"] #appTopHeader > div:last-child > div:first-child,
+    html[data-theme="light"] #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] {
+      background: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+      color: #0f172a !important;
+      box-shadow: var(--gr-btn-shadow-3d) !important;
+    }
+    html[data-theme="light"] .btn-secondary:hover,
+    html[data-theme="light"] .smart-pill:hover,
+    html[data-theme="light"] .cat-pill:hover,
+    html[data-theme="light"] .capsule-city-pill:hover,
+    html[data-theme="light"] .sidebar-tool-btn:hover,
+    html[data-theme="light"] #resultsSortSelect:hover {
+      border-color: #94a3b8 !important;
+      background: #f8fafc !important;
+    }
+    html[data-theme="light"] .results-seg-btn,
+    html[data-theme="light"] .top-section-tab-btn,
+    html[data-theme="light"] .theme-opt-btn {
+      color: #334155 !important;
+    }
+    html[data-theme="light"] .results-seg-btn:hover,
+    html[data-theme="light"] .top-section-tab-btn:hover,
+    html[data-theme="light"] .theme-opt-btn:hover {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .results-seg-btn.active,
+    html[data-theme="light"] .top-section-tab-btn.active,
+    html[data-theme="light"] .theme-opt-btn.active,
+    html[data-theme="light"] .smart-pill.active,
+    html[data-theme="light"] .cat-pill.active {
+      background: #10b981 !important;
+      border-color: #10b981 !important;
+      color: #ffffff !important;
+    }
+
+    /* Crisp Light Mode Inputs, Search Bars & Placeholders */
+    html[data-theme="light"] .capsule-search-bar,
+    html[data-theme="light"] #inResultsSearchBoxWrap {
+      background: #ffffff !important;
+      border: 1.5px solid #cbd5e1 !important;
+      box-shadow: 0 2px 8px rgba(15, 23, 42, 0.06) !important;
+    }
+    html[data-theme="light"] .capsule-search-bar:focus-within,
+    html[data-theme="light"] #inResultsSearchBoxWrap:focus-within,
+    html[data-theme="light"] #resultsSortSelect:focus {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.18) !important;
     }
     html[data-theme="light"] input,
     html[data-theme="light"] textarea,
-    html[data-theme="light"] select {
+    html[data-theme="light"] select,
+    html[data-theme="light"] #queryInput,
+    html[data-theme="light"] #locationInput,
+    html[data-theme="light"] #inResultsSearchInput {
       color: #0f172a !important;
     }
     html[data-theme="light"] input::placeholder,
-    html[data-theme="light"] textarea::placeholder {
-      color: #64748b !important;
+    html[data-theme="light"] textarea::placeholder,
+    html[data-theme="light"] #queryInput::placeholder,
+    html[data-theme="light"] #locationInput::placeholder,
+    html[data-theme="light"] #inResultsSearchInput::placeholder {
+      color: #475569 !important;
+      opacity: 1 !important;
     }
     html[data-theme="light"] #visitorNameInput,
     html[data-theme="light"] #visitorPasswordInput {
       background-color: #f8fafc !important;
-      border-color: rgba(15, 23, 42, 0.22) !important;
+      border: 1.5px solid #94a3b8 !important;
       color: #0f172a !important;
       box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08) !important;
     }
+    html[data-theme="light"] #visitorNameInput:focus,
+    html[data-theme="light"] #visitorPasswordInput:focus {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.2) !important;
+    }
+
+    /* Sidebar, Badges, Cards & Tables in Light Mode */
     html[data-theme="light"] .sidebar-nav-btn {
-      color: #334155;
+      color: #334155 !important;
     }
     html[data-theme="light"] .sidebar-nav-btn:hover {
-      background: rgba(15, 23, 42, 0.06);
-      color: #0f172a;
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
     }
     html[data-theme="light"] .sidebar-nav-btn.active {
-      background: rgba(16, 185, 129, 0.14);
-      color: #047857;
+      background: #ecfdf5 !important;
+      border-color: #a7f3d0 !important;
+      color: #047857 !important;
+    }
+    html[data-theme="light"] #sidebarResultsCountBadge {
+      background: #e2e8f0 !important;
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] #bentoCardsWrapper .studio-card {
+      background: #ffffff !important;
+      border: 1px solid #cbd5e1 !important;
+    }
+    html[data-theme="light"] #bentoCardsWrapper .studio-card span[class*="bg-slate-"],
+    html[data-theme="light"] #bentoCardsWrapper .studio-card span[class*="bg-[#0b1320]"],
+    html[data-theme="light"] #bentoCardsWrapper .studio-card a[class*="bg-slate-"],
+    html[data-theme="light"] #bentoCardsWrapper .studio-card button[class*="bg-slate-"] {
+      background-color: #f1f5f9 !important;
+      border-color: #cbd5e1 !important;
+      color: #0f172a !important;
     }
     html[data-theme="light"] .bg-emerald-600,
     html[data-theme="light"] .bg-\[\#10b981\] {
@@ -2409,9 +2554,17 @@
     html[data-theme="light"] button[onclick*="exportToExcel"] {
       color: #052e16 !important;
     }
+    html[data-theme="light"] #desktopResultsTableWrapper {
+      background: #ffffff !important;
+      border-color: #cbd5e1 !important;
+    }
     html[data-theme="light"] #desktopResultsTableWrapper thead th {
       background: #f1f5f9 !important;
       color: #0f172a !important;
+      border-bottom-color: #cbd5e1 !important;
+    }
+    html[data-theme="light"] #desktopResultsTableWrapper tbody tr {
+      border-color: #e2e8f0 !important;
     }
 
     /* 5-Column Compact 3D Result Card Grid on Wide Desktop (Steps Down Gracefully: 5 -> 4 -> 3 -> 2 -> 1) */

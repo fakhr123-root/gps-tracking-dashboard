@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v33_recover_unrestricted_core_pipeline';
+      var CURRENT_APP_VER = 'v34_parallel_progress_sync';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -6218,16 +6218,24 @@
         }
       }
 
-      // UI Progress helpers: bind CSS width directly to SSE percent with smooth monotonic updates
+      // UI Progress helpers: drive progress bar smoothly & genuinely in parallel with BOTH settled cells AND live extracted places
+      let lastKnownScannedCells = 0;
+      let lastKnownTotalCells = 0;
+      let lastKnownDeduplicatedTotal = 0;
+      if (progressBar) {
+        progressBar.style.transition = 'width 0.35s ease-out';
+      }
+
       function hideScanLoadingSpinners() {
         document.querySelectorAll('#progressContainer .animate-spin, #searchForm .animate-spin, [data-scan-spinner], #scanSpinner').forEach(el => {
           el.classList.add('hidden');
         });
       }
 
-      function applyDirectProgressPercent(rawPercent) {
+      function applyDirectProgressPercent(rawPercent, allowFullHundred = false) {
         if (typeof rawPercent !== 'number' || !isFinite(rawPercent)) return;
-        const clamped = Math.min(Math.max(Math.floor(rawPercent), 0), 100);
+        const maxCap = allowFullHundred ? 100 : 98;
+        const clamped = Math.min(Math.max(Math.floor(rawPercent), 0), maxCap);
         if (clamped > 0 || clamped === 100) hasKnownTotal = true;
         maxDisplayedProgressPercent = Math.max(maxDisplayedProgressPercent, clamped);
         progressBar.style.width = `${maxDisplayedProgressPercent}%`;
@@ -6235,17 +6243,57 @@
         if (pctEl) pctEl.innerText = `${maxDisplayedProgressPercent}%`;
       }
 
+      function syncParallelExtractionProgress(data = null) {
+        if (isSearchDoneHandled) return;
+        if (data && typeof data === 'object') {
+          if (typeof data.scannedCells === 'number' && data.scannedCells >= 0) {
+            lastKnownScannedCells = Math.max(lastKnownScannedCells, data.scannedCells);
+          }
+          if (typeof data.totalCells === 'number' && data.totalCells > 0) {
+            lastKnownTotalCells = Math.max(data.totalCells, lastKnownScannedCells);
+          }
+          if (typeof data.deduplicatedTotal === 'number' && data.deduplicatedTotal > 0) {
+            lastKnownDeduplicatedTotal = Math.max(lastKnownDeduplicatedTotal, data.deduplicatedTotal);
+          }
+        }
+
+        // 1. Cell/grid ratio progress (0..98)
+        let cellPct = 0;
+        if (lastKnownTotalCells > 0) {
+          cellPct = Math.min(98, Math.floor((lastKnownScannedCells / lastKnownTotalCells) * 98));
+        } else if (data && typeof data.total === 'number' && data.total > 0 && typeof data.current === 'number') {
+          cellPct = Math.min(98, Math.floor((data.current / data.total) * 98));
+        } else if (data && typeof data.percent === 'number' && isFinite(data.percent) && data.percent > 0) {
+          cellPct = Math.min(98, Math.floor(data.percent));
+        }
+
+        // 2. Live place extraction progress (smooth asymptotic curve so dense streaming never stalls at 1%-5%)
+        const livePlaces = Math.max(extractedPlaces.length, lastKnownDeduplicatedTotal);
+        const placePct = livePlaces > 0
+          ? Math.min(92, Math.max(2, Math.round((1 - Math.exp(-livePlaces / 320)) * 92)))
+          : 0;
+
+        // 3. Blend cell completion & live place extraction smoothly (capped at 98% until real completion)
+        let blendedPct = 0;
+        if (cellPct > 0 && placePct > 0) {
+          blendedPct = Math.min(98, Math.max(cellPct, Math.round(cellPct * 0.55 + placePct * 0.45)));
+        } else if (cellPct > 0) {
+          blendedPct = cellPct;
+        } else if (placePct > 0) {
+          blendedPct = placePct;
+        } else if (fetchedPagesCount > 0) {
+          blendedPct = Math.min(88, Math.max(4, Math.floor((1 - Math.exp(-fetchedPagesCount / 14)) * 88)));
+        }
+
+        if (blendedPct > 0) {
+          applyDirectProgressPercent(blendedPct, false);
+        }
+      }
+
       function applyDynamicPageCounter(pageNum) {
         const nextPage = Math.max(fetchedPagesCount, Number(pageNum) || 0, Math.ceil(extractedPlaces.length / 20), 1);
         fetchedPagesCount = nextPage;
-        if (!hasKnownTotal) {
-          const pctEl = document.getElementById('progressPercentBadge');
-          if (pctEl) pctEl.innerText = `تم جلب ${fetchedPagesCount} صفحة`;
-          const smoothVisualWidth = Math.min(90, Math.max(12, Math.floor((1 - Math.exp(-fetchedPagesCount / 15)) * 90)));
-          if (smoothVisualWidth > maxDisplayedProgressPercent) {
-            progressBar.style.width = `${smoothVisualWidth}%`;
-          }
-        }
+        syncParallelExtractionProgress(null);
       }
 
       function flushThrottledProgressUi() {
@@ -6255,30 +6303,11 @@
         lastProgressUiPaintMs = Date.now();
 
         const strictNetCount = extractedPlaces.length;
-        const isDoneSignal = Boolean(data.type === 'done' || data.completed === true || data.percent === 100 || (typeof data.pendingCells === 'number' && data.pendingCells === 0 && typeof data.activeWorkers === 'number' && data.activeWorkers === 0));
-        if (isDoneSignal) {
-          applyDirectProgressPercent(100);
+        const isDoneSignal = Boolean(data.type === 'done' || data.completed === true || (typeof data.pendingCells === 'number' && data.pendingCells === 0 && typeof data.activeWorkers === 'number' && data.activeWorkers === 0 && data.percent === 100));
+        if (isDoneSignal && isSearchDoneHandled) {
+          applyDirectProgressPercent(100, true);
         } else {
-          let computedPercent = null;
-          if (typeof data.scannedCells === 'number' && typeof data.totalCells === 'number' && data.totalCells > 0) {
-            hasKnownTotal = true;
-            computedPercent = Math.min(Math.floor((data.scannedCells / data.totalCells) * 100), 99);
-          } else if (typeof data.total === 'number' && data.total > 0 && typeof data.current === 'number') {
-            hasKnownTotal = true;
-            computedPercent = Math.min(Math.floor((data.current / data.total) * 100), 99);
-          } else if (typeof data.percent === 'number' && isFinite(data.percent) && data.percent > 0) {
-            hasKnownTotal = true;
-            computedPercent = Math.min(Math.max(Math.floor(data.percent), 0), 99);
-          }
-
-          if (computedPercent !== null && (computedPercent > 0 || (hasKnownTotal && fetchedPagesCount === 0))) {
-            applyDirectProgressPercent(computedPercent);
-          } else if (data.dynamicPagination || typeof data.page === 'number' || strictNetCount > 0 || (typeof data.deduplicatedTotal === 'number' && data.deduplicatedTotal > 0)) {
-            const pageEstimate = typeof data.page === 'number' && data.page > 0
-              ? data.page
-              : Math.max(fetchedPagesCount + 1, Math.ceil(Math.max(strictNetCount, Number(data.deduplicatedTotal || 0)) / 20));
-            applyDynamicPageCounter(pageEstimate);
-          }
+          syncParallelExtractionProgress(data);
         }
         progressRatio.innerText = `✅ صافي بدون تكرار: ${strictNetCount.toLocaleString()} موقع`;
         if (typeof data.scannedCells === 'number' && typeof data.totalCells === 'number' && data.totalCells > 0) {
@@ -6294,10 +6323,8 @@
       }
 
       function scheduleThrottledProgressUi(data) {
-        if (data && (data.completed === true || data.type === 'done' || data.percent === 100)) {
-          applyDirectProgressPercent(100);
-        } else if (data && typeof data.percent === 'number' && isFinite(data.percent) && data.percent > 0) {
-          applyDirectProgressPercent(Math.min(data.percent, 99));
+        if (data && typeof data === 'object') {
+          syncParallelExtractionProgress(data);
         }
         pendingProgressData = Object.assign({}, pendingProgressData || {}, data);
         const now = Date.now();
@@ -6521,7 +6548,7 @@
           return;
         }
         ingestIncomingStreamPlace(place);
-        if (!hasKnownTotal && (extractedPlaces.length === 1 || extractedPlaces.length % 20 === 0)) {
+        if (extractedPlaces.length <= 20 || extractedPlaces.length % 10 === 0) {
           applyDynamicPageCounter(Math.max(1, Math.ceil(extractedPlaces.length / 20)));
         }
       });
@@ -6536,9 +6563,7 @@
         }
         // Background async chunked ingestion for 100,000+ results memory safety & 60fps UI responsiveness
         enqueueBackgroundPlacesChunk(batch);
-        if (!hasKnownTotal) {
-          applyDynamicPageCounter(fetchedPagesCount + 1);
-        }
+        applyDynamicPageCounter(fetchedPagesCount + 1);
       });
 
       currentEventSource.addEventListener('banned', (event) => {

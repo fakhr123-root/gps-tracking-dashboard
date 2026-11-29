@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v37_prominent_search_btn';
+      var CURRENT_APP_VER = 'v38_results_toolbar_segmented_view';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -790,6 +790,82 @@
       }
       .capsule-pill-row::-webkit-scrollbar {
         display: none;
+      }
+    }
+
+    /* Explicit Segmented Table/Cards Switcher & Grouped Responsive Results Toolbar */
+    .results-segmented-switch {
+      display: inline-flex;
+      align-items: center;
+      background: #0b1320;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      border-radius: 0.75rem;
+      padding: 3px;
+      gap: 3px;
+      min-height: 42px;
+    }
+    .results-seg-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.85rem;
+      min-height: 36px;
+      border-radius: 0.55rem;
+      font-size: 0.75rem;
+      font-weight: 700;
+      color: #cbd5e1;
+      background: transparent;
+      cursor: pointer;
+      white-space: nowrap;
+      transition: background-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .results-seg-btn:hover {
+      color: #f1f5f9;
+      background: rgba(148, 163, 184, 0.12);
+    }
+    .results-seg-btn.active {
+      background: #10b981;
+      color: #0b1320;
+      box-shadow: 0 3px 10px rgba(16, 185, 129, 0.3);
+    }
+    .results-toolbar-group {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.5rem;
+    }
+    #desktopResultsTableWrapper {
+      overflow-x: auto;
+      -webkit-overflow-scrolling: touch;
+    }
+    @media (max-width: 768px) {
+      .results-toolbar-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 0.65rem !important;
+      }
+      .results-toolbar-group {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 0.5rem;
+        width: 100%;
+      }
+      .results-toolbar-group > .results-segmented-switch {
+        grid-column: span 2;
+        width: 100%;
+      }
+      .results-toolbar-group > .results-segmented-switch .results-seg-btn {
+        flex: 1;
+        min-height: 38px;
+      }
+      .results-toolbar-group > button {
+        width: 100%;
+        min-height: 42px;
+        justify-content: center;
+      }
+      .results-toolbar-group > button.mobile-span-2 {
+        grid-column: span 2;
       }
     }
 
@@ -2700,17 +2776,49 @@
       <!-- ==================== VIEW 3: RESULTS & TABLE (#view-results) ==================== -->
       <section id="view-results" class="app-view-panel w-full space-y-4">
         <div id="resultsSectionAnchor" class="w-full space-y-4">
-          <!-- Clean Grouped Results & Export Toolbar (Relies on top-right Back & top tabs for navigation) -->
-          <div class="results-toolbar-card">
-            <div class="flex flex-wrap items-center gap-2.5">
-              <span class="text-sm font-bold text-[#f1f5f9] flex items-center gap-2 ml-1">
-                <i data-lucide="list-filter" class="w-4 h-4 text-emerald-400"></i>
-                <span>النتائج والجدول</span>
-              </span>
-              <button type="button" onclick="toggleResultsViewMode()" class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="layout-grid" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>جدول / بطاقات</span>
+          <!-- Clean Grouped Results & Export Toolbar (View Group | Filter & Sort Group | Export Group) -->
+          <div class="results-toolbar-card flex flex-wrap items-center justify-between gap-3">
+            <!-- Group 1: View Switcher ([ جدول | بطاقات ] + عرض الخريطة) -->
+            <div class="results-toolbar-group" role="group" aria-label="طريقة عرض النتائج">
+              <div class="results-segmented-switch" role="tablist" aria-label="التبديل بين عرض الجدول وعرض البطاقات">
+                <button
+                  type="button"
+                  id="btnViewModeTable"
+                  role="tab"
+                  aria-selected="false"
+                  onclick="setExplicitResultsViewMode('table')"
+                  title="عرض جميع النتائج في جدول منظم مع الأعمدة"
+                  class="results-seg-btn"
+                >
+                  <i data-lucide="table-2" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>جدول</span>
+                </button>
+                <button
+                  type="button"
+                  id="btnViewModeCards"
+                  role="tab"
+                  aria-selected="true"
+                  onclick="setExplicitResultsViewMode('cards')"
+                  title="عرض النتائج كبطاقات تفصيلية سريعة التصفح"
+                  class="results-seg-btn active"
+                >
+                  <i data-lucide="layout-grid" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>بطاقات</span>
+                </button>
+              </div>
+              <button
+                type="button"
+                onclick="switchAppView('view-map')"
+                title="عرض المواقع المستخرجة على الخريطة التفاعلية"
+                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span>عرض الخريطة</span>
               </button>
+            </div>
+
+            <!-- Group 2: Filter & Sort Controls -->
+            <div class="results-toolbar-group" role="group" aria-label="الفلترة والترتيب">
               <button
                 type="button"
                 id="btnToggleStrictRelevance"
@@ -2718,9 +2826,9 @@
                 aria-pressed="true"
                 title="إخفاء المنشآت غير المرتبطة بكلمة البحث الحالية"
                 style="border-color: #10b981; background-color: rgba(16, 185, 129, 0.16);"
-                class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400"></i>
+                <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                 <span>مطابق للبحث فقط</span>
                 <span id="strictRelevanceCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold"></span>
               </button>
@@ -2728,29 +2836,43 @@
                 type="button"
                 id="btnToggleSubLabelRefinement"
                 onclick="toggleSubLabelRefinementPanel()"
-                class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer"
+                title="فتح لوحة عزل المسميات وترتيب أولوياتها في العرض وملف Excel"
+                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
               >
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>خيارات الغربلة وترتيب المسميات</span>
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span>فلترة وترتيب متقدم</span>
                 <span id="subLabelRefinementActiveBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold">مفعّل</span>
-              </button>
-              <button type="button" onclick="switchAppView('view-map')" class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400"></i>
-                <span>الخريطة</span>
               </button>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2.5">
-              <button type="button" onclick="exportToExcel()" class="min-h-[40px] px-4 py-2 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer transition">
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5"></i>
-                <span>تصدير Excel فوري</span>
+            <!-- Group 3: Export Controls -->
+            <div class="results-toolbar-group" role="group" aria-label="خيارات التصدير والنسخ">
+              <button
+                type="button"
+                onclick="exportToExcel()"
+                title="تصدير جميع النتائج والإحداثيات وأرقام الهواتف مباشرة إلى ملف Excel"
+                class="mobile-span-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm"
+              >
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>تصدير Excel</span>
               </button>
-              <button type="button" onclick="copyAllPhones()" class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer">
-                <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400"></i>
+              <button
+                type="button"
+                onclick="copyAllPhones()"
+                title="نسخ جميع أرقام الهواتف المستخرجة إلى الحافظة بضغطة واحدة"
+                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                 <span>نسخ الأرقام</span>
               </button>
-              <button type="button" onclick="switchAppView('view-export')" class="btn-secondary min-h-[40px] px-3.5 py-2 text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer">
-                <span>خيارات التصدير</span>
+              <button
+                type="button"
+                onclick="switchAppView('view-export')"
+                title="فتح إعدادات وصيغ التصدير المتقدمة (Excel، CSV، JSON، واتساب)"
+                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+              >
+                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                <span>إعدادات التصدير</span>
               </button>
             </div>
           </div>
@@ -2799,7 +2921,7 @@
                 autocomplete="off"
                 spellcheck="false"
                 oninput="onInResultsSearchInput(this.value)"
-                placeholder="ابحث داخل النتائج بالاسم، الحي، أو الرقم..."
+                placeholder="ابحث بالاسم، الحي، أو رقم الهاتف..."
                 class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none py-2"
               />
               <button
@@ -2818,19 +2940,23 @@
               <select
                 id="resultsSortSelect"
                 onchange="onResultsSortModeChange(this.value)"
-                aria-label="الترتيب الأبجدي للنتائج"
+                aria-label="ترتيب النتائج"
+                title="اختر طريقة ترتيب النتائج المعروضة"
                 class="flex-1 sm:flex-none min-h-[42px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer"
               >
                 <option value="default">الترتيب: الافتراضي</option>
-                <option value="alpha_asc">أبجدي (تصاعدي)</option>
-                <option value="alpha_desc">أبجدي (تنازلي)</option>
+                <option value="rating_desc">الترتيب: الأعلى تقييماً</option>
+                <option value="nearest">الترتيب: الأقرب</option>
+                <option value="alpha_asc">الترتيب: بالاسم (أ ← ي)</option>
+                <option value="alpha_desc">الترتيب: بالاسم (ي ← أ)</option>
               </select>
 
               <select
                 id="resultsLetterSelect"
                 onchange="onResultsLetterFilterChange(this.value)"
                 aria-label="تصفية حسب الحرف الأول"
-                class="min-h-[42px] min-w-[96px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer"
+                title="تصفية النتائج حسب الحرف الأول من الاسم"
+                class="min-h-[42px] min-w-[104px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer"
               >
                 <option value="all">الحرف: الكل</option>
               </select>
@@ -2839,8 +2965,8 @@
             </div>
           </div>
 
-          <!-- Compact Bento Cards Grid -->
-          <div id="bentoCardsWrapper" class="grid grid-cols-2 sm:grid-cols-3 md:grid-cols-4 xl:grid-cols-5 gap-3">
+          <!-- Compact Responsive Bento Cards Grid (1-column readable on mobile, multi-column on desktop) -->
+          <div id="bentoCardsWrapper" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
             <div class="col-span-full studio-card p-8 sm:p-10 rounded-xl text-center space-y-3">
               <div class="text-sm font-bold text-white">لا توجد نتائج معروضة حالياً</div>
               <p class="text-xs text-slate-400 max-w-md mx-auto">
@@ -3680,9 +3806,23 @@
     }
 
     let userManuallyToggledResultsView = false;
-    function toggleResultsViewMode(isUserAction = true) {
+    function syncResultsSegmentedSwitchUI() {
+      const btnTable = document.getElementById('btnViewModeTable');
+      const btnCards = document.getElementById('btnViewModeCards');
+      if (btnTable) {
+        btnTable.classList.toggle('active', Boolean(isTableView));
+        btnTable.setAttribute('aria-selected', isTableView ? 'true' : 'false');
+      }
+      if (btnCards) {
+        btnCards.classList.toggle('active', !isTableView);
+        btnCards.setAttribute('aria-selected', !isTableView ? 'true' : 'false');
+      }
+    }
+
+    function setExplicitResultsViewMode(mode, isUserAction = true) {
+      const wantTable = mode === 'table';
       if (isUserAction) userManuallyToggledResultsView = true;
-      isTableView = !isTableView;
+      isTableView = wantTable;
       const bento = document.getElementById('bentoCardsWrapper');
       const table = document.getElementById('desktopResultsTableWrapper');
       if (isTableView) {
@@ -3692,6 +3832,12 @@
         if (bento) bento.classList.remove('hidden');
         if (table) table.classList.add('hidden');
       }
+      syncResultsSegmentedSwitchUI();
+    }
+    window.setExplicitResultsViewMode = setExplicitResultsViewMode;
+
+    function toggleResultsViewMode(isUserAction = true) {
+      setExplicitResultsViewMode(isTableView ? 'cards' : 'table', isUserAction);
     }
 
     function init3D() {
@@ -5901,6 +6047,17 @@
             if (ra !== rb) return ra - rb;
           }
           if (hasSort) {
+            if (resultsSortMode === 'rating_desc') {
+              const ra = parseFloat(String(a?.rating || '').replace(/[^\d.]/g, '')) || 0;
+              const rb = parseFloat(String(b?.rating || '').replace(/[^\d.]/g, '')) || 0;
+              if (rb !== ra) return rb - ra;
+              return (Number(b?.reviews || b?.reviewsCount || 0)) - (Number(a?.reviews || a?.reviewsCount || 0));
+            }
+            if (resultsSortMode === 'nearest') {
+              const da = (typeof a?.distanceKm === 'number' && isFinite(a.distanceKm)) ? a.distanceKm : Infinity;
+              const db = (typeof b?.distanceKm === 'number' && isFinite(b.distanceKm)) ? b.distanceKm : Infinity;
+              if (da !== db) return da - db;
+            }
             const ka = normalizeAlphaSortKey(a?.name || '');
             const kb = normalizeAlphaSortKey(b?.name || '');
             const cmp = collator ? collator.compare(ka, kb) : ka.localeCompare(kb, locale);

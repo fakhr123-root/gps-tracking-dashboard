@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v39_mobile_ui_overhaul';
+      var CURRENT_APP_VER = 'v40_voice_search_structured_layout';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -725,6 +725,34 @@
     .capsule-city-pill:hover {
       background: rgba(16, 185, 129, 0.15);
       border-color: #10b981;
+    }
+    .capsule-voice-btn {
+      width: 36px;
+      height: 36px;
+      min-width: 36px;
+      min-height: 36px;
+      border-radius: 9999px;
+      background: #131f33;
+      border: 1px solid rgba(148, 163, 184, 0.25);
+      color: #cbd5e1;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: background-color 0.16s ease, border-color 0.16s ease, color 0.16s ease, box-shadow 0.16s ease;
+    }
+    .capsule-voice-btn:hover {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.55);
+      background: rgba(16, 185, 129, 0.12);
+    }
+    .capsule-voice-btn.voice-listening {
+      background: #10b981 !important;
+      border-color: #10b981 !important;
+      color: #0b1320 !important;
+      box-shadow: 0 0 0 4px rgba(16, 185, 129, 0.28);
+      animation: smartNavPulseEmerald 1.1s ease-in-out infinite;
     }
     .capsule-submit-btn {
       width: 44px;
@@ -2642,6 +2670,16 @@
               />
               <button
                 type="button"
+                id="btnVoiceSearchMic"
+                onclick="toggleVoiceSearchRecognition()"
+                aria-label="البحث الصوتي"
+                title="البحث الصوتي (تحدث بنشاطك المطلوب)"
+                class="capsule-voice-btn"
+              >
+                <i data-lucide="mic" class="w-4 h-4 shrink-0"></i>
+              </button>
+              <button
+                type="button"
                 id="capsuleCityPillBtn"
                 onclick="toggleCapsuleLocationEditor()"
                 title="اضغط لتغيير المدينة أو الحي يدوياً"
@@ -2703,7 +2741,7 @@
                 class="w-full sm:w-auto sm:min-w-[240px] min-h-[46px] px-8 py-2.5 rounded-full bg-[#10b981] hover:bg-emerald-400 active:scale-[0.99] text-[#0b1320] font-extrabold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition shadow-lg shadow-emerald-500/20 disabled:opacity-60 disabled:cursor-wait"
               >
                 <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
-                <span id="btnPrimaryQuickSearchLabel">ابحث الآن</span>
+                <span id="btnPrimaryQuickSearchLabel">ابحث الآن (مسح شامل)</span>
               </button>
             </div>
 
@@ -3830,6 +3868,95 @@
       document.getElementById('btnDrawCircleMode')?.classList.remove('active');
       document.getElementById('btnNeighborhoodToggle')?.classList.remove('active');
     }
+
+    let activeVoiceRecognition = null;
+    let isVoiceListeningNow = false;
+
+    function setVoiceMicButtonState(listening) {
+      isVoiceListeningNow = Boolean(listening);
+      const micBtn = document.getElementById('btnVoiceSearchMic');
+      if (micBtn) {
+        micBtn.classList.toggle('voice-listening', isVoiceListeningNow);
+        micBtn.setAttribute('aria-pressed', isVoiceListeningNow ? 'true' : 'false');
+        micBtn.title = isVoiceListeningNow ? 'جارِ الاستماع... اضغط للإيقاف' : 'البحث الصوتي (تحدث بنشاطك المطلوب)';
+      }
+    }
+
+    function toggleVoiceSearchRecognition() {
+      const SpeechRec = window.SpeechRecognition || window.webkitSpeechRecognition;
+      if (!SpeechRec) {
+        if (typeof showSmartNotification === 'function') {
+          showSmartNotification('🎤 البحث الصوتي غير مدعوم في هذا المتصفح', 'يرجى كتابة كلمة البحث يدوياً في حقل البحث', { target: 'search', variant: 'warning', durationMs: 4500 });
+        }
+        return;
+      }
+
+      if (isVoiceListeningNow && activeVoiceRecognition) {
+        try { activeVoiceRecognition.stop(); } catch (_) {}
+        setVoiceMicButtonState(false);
+        return;
+      }
+
+      try {
+        const recognition = new SpeechRec();
+        activeVoiceRecognition = recognition;
+        recognition.lang = (typeof currentActiveLangCode === 'string' && currentActiveLangCode && currentActiveLangCode !== 'ar') ? currentActiveLangCode : 'ar-SA';
+        recognition.interimResults = true;
+        recognition.continuous = false;
+        recognition.maxAlternatives = 1;
+
+        let finalTranscript = '';
+
+        recognition.onstart = () => {
+          setVoiceMicButtonState(true);
+        };
+
+        recognition.onresult = (event) => {
+          try {
+            let interimText = '';
+            for (let i = event.resultIndex; i < event.results.length; i++) {
+              const transcript = String(event.results[i][0]?.transcript || '').trim();
+              if (event.results[i].isFinal) {
+                finalTranscript = transcript;
+              } else {
+                interimText += transcript + ' ';
+              }
+            }
+            const displayVal = (finalTranscript || interimText).trim();
+            const qEl = document.getElementById('queryInput');
+            if (qEl && displayVal) {
+              qEl.value = displayVal;
+              if (typeof onQueryInputChange === 'function') onQueryInputChange(displayVal);
+            }
+          } catch (_) {}
+        };
+
+        recognition.onerror = (err) => {
+          setVoiceMicButtonState(false);
+          const code = err && err.error ? String(err.error) : '';
+          if (code === 'not-allowed' || code === 'service-not-allowed') {
+            if (typeof showSmartNotification === 'function') {
+              showSmartNotification('🎤 تم رفض إذن الميكروفون', 'يمكنك تفعيل إذن الميكروفون من إعدادات المتصفح أو الكتابة يدوياً', { target: 'search', variant: 'warning', durationMs: 5000 });
+            }
+          }
+        };
+
+        recognition.onend = () => {
+          setVoiceMicButtonState(false);
+          activeVoiceRecognition = null;
+          const qEl = document.getElementById('queryInput');
+          const recognized = String(finalTranscript || qEl?.value || '').trim();
+          if (finalTranscript && recognized.length > 0) {
+            triggerPrimaryManualSearch();
+          }
+        };
+
+        recognition.start();
+      } catch (_) {
+        setVoiceMicButtonState(false);
+      }
+    }
+    window.toggleVoiceSearchRecognition = toggleVoiceSearchRecognition;
 
     function triggerPrimaryManualSearch(ev) {
       if (ev && ev.preventDefault) ev.preventDefault();

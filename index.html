@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v44_live_cell_counter_sync';
+      var CURRENT_APP_VER = 'v45_context_aware_advanced_filter';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -4069,6 +4069,9 @@
       if (allQuickPill) {
         allQuickPill.classList.toggle('active', !filterOnlyPhone && !filterOnlyOpen);
       }
+      if (typeof syncSubLabelRefinementButtonVisibility === 'function') {
+        syncSubLabelRefinementButtonVisibility();
+      }
     }
 
     function onQueryInputChange(rawVal) {
@@ -5888,11 +5891,35 @@
       return evaluateUniversalCoreRelevance(place, rawQuery).relevant;
     }
 
+    function isSpecificQueryActiveForToolbar() {
+      const activeQ = String(document.getElementById('queryInput')?.value || lastActiveQuery || '').trim();
+      return Boolean(
+        activeQ &&
+        activeQ !== '__FULL_SCAN__' &&
+        activeQ !== '__EMPTY__' &&
+        activeQ !== '__FULL_CITY_SCAN__' &&
+        !/^(الكل|الجميع|مسح شامل|مسح شامل لجميع الأنشطة|all|everything|\*)$/i.test(activeQ)
+      );
+    }
+
+    function syncSubLabelRefinementButtonVisibility() {
+      const hasSpecificQ = isSpecificQueryActiveForToolbar();
+      const advBtn = document.getElementById('btnToggleSubLabelRefinement');
+      const advPanel = document.getElementById('subLabelRefinementPanel');
+      if (advBtn) {
+        // Show "فلترة وترتيب متقدم" ONLY during full-city scan or broad/general search (hide for specific queries)
+        advBtn.classList.toggle('hidden', hasSpecificQ);
+      }
+      if (hasSpecificQ && advPanel && !advPanel.classList.contains('hidden')) {
+        advPanel.classList.add('hidden');
+      }
+    }
+    window.syncSubLabelRefinementButtonVisibility = syncSubLabelRefinementButtonVisibility;
+
     function updateStrictRelevanceToggleUI(matchedCount, totalCount) {
       const btn = document.getElementById('btnToggleStrictRelevance');
       const badge = document.getElementById('strictRelevanceCountBadge');
-      const activeQ = String(document.getElementById('queryInput')?.value || lastActiveQuery || '').trim();
-      const hasSpecificQ = Boolean(activeQ && activeQ !== '__FULL_SCAN__');
+      const hasSpecificQ = isSpecificQueryActiveForToolbar();
       if (btn) {
         btn.classList.toggle('hidden', !hasSpecificQ);
         btn.setAttribute('aria-pressed', strictQueryRelevanceEnabled ? 'true' : 'false');
@@ -5912,6 +5939,7 @@
           badge.classList.add('hidden');
         }
       }
+      syncSubLabelRefinementButtonVisibility();
     }
 
     function toggleStrictQueryRelevanceFilter() {

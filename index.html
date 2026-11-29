@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v60_compact_search_emerald_scan';
+      var CURRENT_APP_VER = 'v61_pagination_anchor_and_table_fix';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2579,29 +2579,58 @@
       border-color: #e2e8f0 !important;
     }
 
+    /* Clean Table Surface, Sticky Header & Column Alignment */
+    #desktopResultsTableWrapper {
+      background: var(--gr-surface) !important;
+      border: 1px solid var(--gr-border) !important;
+      box-shadow: var(--gr-shadow-3d) !important;
+    }
+    #desktopResultsTableWrapper.hidden,
+    #bentoCardsWrapper.hidden {
+      display: none !important;
+    }
+    #desktopResultsTableWrapper thead th {
+      position: sticky;
+      top: 0;
+      z-index: 10;
+      background: var(--gr-surface-2) !important;
+      color: var(--gr-text) !important;
+      border-bottom: 1px solid var(--gr-border) !important;
+      text-align: right;
+      white-space: nowrap;
+      padding: 10px 12px !important;
+      font-size: 12px !important;
+      font-weight: 700;
+    }
+    #desktopResultsTableWrapper tbody td {
+      padding: 10px 12px !important;
+      vertical-align: middle;
+      color: var(--gr-text);
+    }
+
     /* 5-Column Compact 3D Result Card Grid on Wide Desktop (Steps Down Gracefully: 5 -> 4 -> 3 -> 2 -> 1) */
-    #bentoCardsWrapper {
+    #bentoCardsWrapper:not(.hidden) {
       display: grid !important;
       grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
       gap: 10px !important;
     }
     @media (min-width: 520px) {
-      #bentoCardsWrapper {
+      #bentoCardsWrapper:not(.hidden) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
       }
     }
     @media (min-width: 769px) {
-      #bentoCardsWrapper {
+      #bentoCardsWrapper:not(.hidden) {
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
       }
     }
     @media (min-width: 1024px) {
-      #bentoCardsWrapper {
+      #bentoCardsWrapper:not(.hidden) {
         grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
       }
     }
     @media (min-width: 1280px) {
-      #bentoCardsWrapper {
+      #bentoCardsWrapper:not(.hidden) {
         grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
         gap: 10px !important;
       }
@@ -7462,16 +7491,40 @@
       if (tbody) tbody.appendChild(trFragment);
     }
 
+    function scrollToActiveResultsContainerTop() {
+      const tableWrap = document.getElementById('desktopResultsTableWrapper');
+      const bentoWrap = document.getElementById('bentoCardsWrapper');
+      const targetEl = (isTableView && tableWrap && !tableWrap.classList.contains('hidden'))
+        ? tableWrap
+        : bentoWrap;
+      if (tableWrap) {
+        tableWrap.scrollTop = 0;
+      }
+      if (!targetEl) return;
+      const rect = targetEl.getBoundingClientRect();
+      const topOffset = 76;
+      const desiredTop = Math.max(0, Math.round(rect.top + window.scrollY - topOffset));
+      if (rect.top < topOffset || rect.top > window.innerHeight * 0.55) {
+        window.scrollTo({ top: desiredTop, behavior: 'smooth' });
+      }
+    }
+
     function jumpToResultsPageWindow(newStartIndex) {
       const filtered = getActiveFilteredPlaces();
       if (filtered.length === 0) return;
-      currentPageStartIndex = Math.max(0, Math.min(newStartIndex, Math.max(0, filtered.length - 1)));
-      const initialBatch = filtered.slice(currentPageStartIndex, currentPageStartIndex + INITIAL_PAGE_SIZE);
-      renderBatchToDom(initialBatch, currentPageStartIndex, false);
-      visibleRenderCount = currentPageStartIndex + initialBatch.length;
-      updateSentinelVisibility(true);
+      isScrollBatchLocked = false;
+      if (scrollBatchLockTimer) {
+        clearTimeout(scrollBatchLockTimer);
+        scrollBatchLockTimer = null;
+      }
+      const clampedStart = Math.max(0, Math.min(Number(newStartIndex) || 0, Math.max(0, filtered.length - 1)));
+      currentPageStartIndex = clampedStart;
+      const pageBatch = filtered.slice(currentPageStartIndex, currentPageStartIndex + MAX_PAGE_WINDOW_CARDS);
+      renderBatchToDom(pageBatch, currentPageStartIndex, false);
+      visibleRenderCount = currentPageStartIndex + pageBatch.length;
+      updateSentinelVisibility(visibleRenderCount < filtered.length || currentPageStartIndex > 0);
       initInfiniteScrollObserver();
-      document.getElementById('resultsSectionAnchor')?.scrollIntoView({ behavior: 'smooth', block: 'start' });
+      scrollToActiveResultsContainerTop();
     }
 
     function jumpToPrevResultsPageWindow() {

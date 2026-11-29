@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v49_restore_original_login_session_flow';
+      var CURRENT_APP_VER = 'v50_hide_empty_filter_bar';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -3261,15 +3261,16 @@
             </div>
           </div>
 
-          <!-- Multi-Slot One-Tap Utility Filter Pills & Live Phone Coverage Strip -->
-          <div id="resultsQuickFilterPillsBar" class="bg-[#131f33] border border-slate-400/20 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+          <!-- Multi-Slot One-Tap Utility Filter Pills & Live Phone Coverage Strip (Hidden when 0 results) -->
+          <div id="resultsQuickFilterPillsBar" class="hidden bg-[#131f33] border border-slate-400/20 rounded-xl px-3 py-2 flex flex-wrap items-center gap-2">
             <div class="capsule-pill-row" role="group" aria-label="فلاتر سريعة للنتائج">
               <button type="button" id="resQuickPill_phone" onclick="toggleResultsQuickUtilityFilter('phone')" title="عرض المواقع التي تحتوي على رقم هاتف فقط" class="smart-pill capsule-pill-chip cursor-pointer">📞 بأرقام فقط</button>
               <button type="button" id="resQuickPill_open" onclick="toggleResultsQuickUtilityFilter('open')" title="عرض المواقع المفتوحة الآن فقط" class="smart-pill capsule-pill-chip cursor-pointer">🟢 مفتوح الآن</button>
               <button type="button" id="resQuickPill_highRating" onclick="toggleResultsQuickUtilityFilter('highRating')" title="عرض المواقع ذات التقييم 4.5 فأعلى" class="smart-pill capsule-pill-chip cursor-pointer">⭐ تقييم 4.5+</button>
               <button type="button" id="resQuickPill_verifiedMap" onclick="toggleResultsQuickUtilityFilter('verifiedMap')" title="عرض المواقع الموثّقة بإحداثيات دقيقة على الخريطة" class="smart-pill capsule-pill-chip cursor-pointer">📍 موثّق بالخريطة</button>
+              <button type="button" id="btnResetQuickUtilityFilters" onclick="resetResultsQuickUtilityFilters()" title="إلغاء جميع الفلاتر السريعة" class="hidden capsule-pill-chip bg-[#0b1320] hover:bg-slate-800 border border-amber-400/40 text-amber-300 cursor-pointer transition">✕ الكل</button>
             </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] font-num">
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-num mr-auto">
               <span id="resPhoneCoverageChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-emerald-500/30 text-emerald-300 font-bold whitespace-nowrap">📞 الهواتف: 0 (0%)</span>
               <span id="resActiveFilterChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-slate-400/20 text-slate-200 font-bold whitespace-nowrap">🔎 المعروض: 0 / 0</span>
             </div>
@@ -6428,7 +6429,20 @@
       document.getElementById('resQuickPill_verifiedMap')?.classList.toggle('active', Boolean(filterVerifiedMap));
       document.getElementById('pill_phone')?.classList.toggle('active', Boolean(filterOnlyPhone));
       document.getElementById('pill_open')?.classList.toggle('active', Boolean(filterOnlyOpen));
+      const anyActive = Boolean(filterOnlyPhone || filterOnlyOpen || filterHighRating || filterVerifiedMap);
+      document.getElementById('btnResetQuickUtilityFilters')?.classList.toggle('hidden', !anyActive);
     }
+
+    function resetResultsQuickUtilityFilters() {
+      filterOnlyPhone = false;
+      filterOnlyOpen = false;
+      filterHighRating = false;
+      filterVerifiedMap = false;
+      syncResultsQuickFilterPillsUI();
+      if (typeof syncPrimarySearchActionButton === 'function') syncPrimarySearchActionButton();
+      refreshVisibleResultsView(true);
+    }
+    window.resetResultsQuickUtilityFilters = resetResultsQuickUtilityFilters;
 
     function toggleResultsQuickUtilityFilter(kind) {
       if (kind === 'phone') filterOnlyPhone = !filterOnlyPhone;
@@ -6552,6 +6566,10 @@
       }
 
       updateInResultsFilterCountBadge(resultList.length);
+      const quickBarEl = document.getElementById('resultsQuickFilterPillsBar');
+      if (quickBarEl) {
+        quickBarEl.classList.toggle('hidden', extractedPlaces.length === 0);
+      }
       const activeFilterChip = document.getElementById('resActiveFilterChip');
       if (activeFilterChip) {
         activeFilterChip.innerText = `🔎 المعروض: ${resultList.length.toLocaleString()} / ${extractedPlaces.length.toLocaleString()}`;
@@ -9439,6 +9457,7 @@
         filterHighRating = false;
         filterVerifiedMap = false;
         if (typeof syncResultsQuickFilterPillsUI === 'function') syncResultsQuickFilterPillsUI();
+        document.getElementById('resultsQuickFilterPillsBar')?.classList.add('hidden');
         const inResSearchInput = document.getElementById('inResultsSearchInput');
         if (inResSearchInput) inResSearchInput.value = '';
         if (typeof resetClientSpatialDedupeIndex === 'function') {

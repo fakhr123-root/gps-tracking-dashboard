@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v55_boxed_auth_inputs';
+      var CURRENT_APP_VER = 'v56_slim_desktop_sidebar';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -1510,12 +1510,78 @@
       display: none;
     }
 
+    /* Desktop (> 768px): Slimmer, Compact Sidebar Spacing & Item Heights */
+    @media (min-width: 769px) {
+      #appSidebar {
+        width: 208px;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #appSidebar > div:first-child {
+        padding: 12px 10px !important;
+      }
+      #appSidebar > div:first-child > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 10px !important;
+      }
+      #appSidebar > div:first-child > div:first-child {
+        padding-bottom: 10px !important;
+      }
+      #appSidebar > div:first-child > div:first-child .w-8.h-8 {
+        width: 28px !important;
+        height: 28px !important;
+      }
+      #appSidebar nav > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 3px !important;
+      }
+      #appSidebar .sidebar-nav-btn {
+        padding: 0.42rem 0.6rem !important;
+        min-height: 32px;
+        gap: 0.45rem !important;
+        border-radius: 0.5rem !important;
+        font-size: 0.78rem !important;
+        line-height: 1.25;
+      }
+      #appSidebar .sidebar-nav-btn svg,
+      #appSidebar .sidebar-tool-btn svg {
+        width: 15px !important;
+        height: 15px !important;
+      }
+      #appSidebar #sidebarResultsCountBadge {
+        font-size: 10px !important;
+        padding: 1px 6px !important;
+      }
+      #appSidebar > div:first-child > div:last-child {
+        padding-top: 10px !important;
+      }
+      #appSidebar > div:first-child > div:last-child > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 4px !important;
+      }
+      #appSidebar .sidebar-tool-btn {
+        padding: 0.42rem 0.6rem !important;
+        min-height: 32px;
+        gap: 0.45rem !important;
+        border-radius: 0.5rem !important;
+        font-size: 0.75rem !important;
+        line-height: 1.25;
+      }
+      #appSidebar #sidebarTranslateSlot {
+        padding: 4px 6px !important;
+        min-height: 32px !important;
+        font-size: 11px !important;
+      }
+      #appSidebar > div:last-child {
+        padding: 8px 10px !important;
+        font-size: 10.5px !important;
+      }
+    }
+
     /* Desktop (>= 900px): Persistent RTL sidebar on the right with smooth Collapse/Expand */
     @media (min-width: 900px) {
       #appSidebar {
         position: sticky;
         top: 0;
         height: 100vh;
+        width: 208px;
         transform: translateX(0) !important;
       }
       #appSidebar.collapsed {

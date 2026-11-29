@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v46_instant_visible_loader_fast_boot';
+      var CURRENT_APP_VER = 'v47_multislot_utility_controls';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -3253,6 +3253,20 @@
               </select>
 
               <span id="inResultsFilterCountBadge" class="hidden px-2.5 py-1.5 rounded-lg bg-[#0b1320] border border-emerald-500/30 text-emerald-400 font-num font-bold text-xs whitespace-nowrap"></span>
+            </div>
+          </div>
+
+          <!-- Multi-Slot One-Tap Utility Filter Pills & Live Phone Coverage Strip -->
+          <div id="resultsQuickFilterPillsBar" class="bg-[#131f33] border border-slate-400/20 rounded-xl px-3 py-2 flex flex-wrap items-center justify-between gap-2">
+            <div class="capsule-pill-row" role="group" aria-label="فلاتر سريعة للنتائج">
+              <button type="button" id="resQuickPill_phone" onclick="toggleResultsQuickUtilityFilter('phone')" title="عرض المواقع التي تحتوي على رقم هاتف فقط" class="smart-pill capsule-pill-chip cursor-pointer">📞 بأرقام فقط</button>
+              <button type="button" id="resQuickPill_open" onclick="toggleResultsQuickUtilityFilter('open')" title="عرض المواقع المفتوحة الآن فقط" class="smart-pill capsule-pill-chip cursor-pointer">🟢 مفتوح الآن</button>
+              <button type="button" id="resQuickPill_highRating" onclick="toggleResultsQuickUtilityFilter('highRating')" title="عرض المواقع ذات التقييم 4.5 فأعلى" class="smart-pill capsule-pill-chip cursor-pointer">⭐ تقييم 4.5+</button>
+              <button type="button" id="resQuickPill_verifiedMap" onclick="toggleResultsQuickUtilityFilter('verifiedMap')" title="عرض المواقع الموثّقة بإحداثيات دقيقة على الخريطة" class="smart-pill capsule-pill-chip cursor-pointer">📍 موثّق بالخريطة</button>
+            </div>
+            <div class="flex flex-wrap items-center gap-2 text-[11px] font-num">
+              <span id="resPhoneCoverageChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-emerald-500/30 text-emerald-300 font-bold whitespace-nowrap">📞 الهواتف: 0 (0%)</span>
+              <span id="resActiveFilterChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-slate-400/20 text-slate-200 font-bold whitespace-nowrap">🔎 المعروض: 0 / 0</span>
             </div>
           </div>
 
@@ -6399,6 +6413,29 @@
       refreshVisibleResultsView(true);
     }
 
+    let filterHighRating = false;
+    let filterVerifiedMap = false;
+
+    function syncResultsQuickFilterPillsUI() {
+      document.getElementById('resQuickPill_phone')?.classList.toggle('active', Boolean(filterOnlyPhone));
+      document.getElementById('resQuickPill_open')?.classList.toggle('active', Boolean(filterOnlyOpen));
+      document.getElementById('resQuickPill_highRating')?.classList.toggle('active', Boolean(filterHighRating));
+      document.getElementById('resQuickPill_verifiedMap')?.classList.toggle('active', Boolean(filterVerifiedMap));
+      document.getElementById('pill_phone')?.classList.toggle('active', Boolean(filterOnlyPhone));
+      document.getElementById('pill_open')?.classList.toggle('active', Boolean(filterOnlyOpen));
+    }
+
+    function toggleResultsQuickUtilityFilter(kind) {
+      if (kind === 'phone') filterOnlyPhone = !filterOnlyPhone;
+      else if (kind === 'open') filterOnlyOpen = !filterOnlyOpen;
+      else if (kind === 'highRating') filterHighRating = !filterHighRating;
+      else if (kind === 'verifiedMap') filterVerifiedMap = !filterVerifiedMap;
+      syncResultsQuickFilterPillsUI();
+      if (typeof syncPrimarySearchActionButton === 'function') syncPrimarySearchActionButton();
+      refreshVisibleResultsView(true);
+    }
+    window.toggleResultsQuickUtilityFilter = toggleResultsQuickUtilityFilter;
+
     function getActiveFilteredPlaces() {
       const hasCatFilter = activeCategorySummaryFilter && activeCategorySummaryFilter !== 'all';
       const hasSubLabelFilter = subLabelSelectedSet && subLabelSelectedSet.size > 0;
@@ -6413,7 +6450,7 @@
       const searchDigits = hasSearch ? inResultsSearchQuery.replace(/\D/g, '') : '';
 
       let resultList = extractedPlaces;
-      if (filterOnlyPhone || filterOnlyOpen || hasCatFilter || hasSubLabelFilter || applyStrictRelevance || hasSearch || hasLetter) {
+      if (filterOnlyPhone || filterOnlyOpen || filterHighRating || filterVerifiedMap || hasCatFilter || hasSubLabelFilter || applyStrictRelevance || hasSearch || hasLetter) {
         resultList = extractedPlaces.filter(p => {
           if (applyStrictRelevance && !doesPlaceStrictlyMatchActiveQuery(p, activeSearchQ)) {
             return false;
@@ -6432,6 +6469,15 @@
           if (filterOnlyOpen) {
             const isOpen = p.isOpenNow !== false;
             if (!isOpen) return false;
+          }
+          if (filterHighRating) {
+            const parsedR = parseFloat(String(p.rating || '').replace(/[^\d.]/g, '')) || 0;
+            if (parsedR < 4.5) return false;
+          }
+          if (filterVerifiedMap) {
+            const la = Number(p.lat);
+            const ln = Number(p.lng);
+            if (!Number.isFinite(la) || !Number.isFinite(ln) || (la === 0 && ln === 0)) return false;
           }
           if (hasLetter) {
             if (getNormalizedStartingLetter(p.name || '') !== resultsLetterFilter) return false;
@@ -6501,6 +6547,15 @@
       }
 
       updateInResultsFilterCountBadge(resultList.length);
+      const activeFilterChip = document.getElementById('resActiveFilterChip');
+      if (activeFilterChip) {
+        activeFilterChip.innerText = `🔎 المعروض: ${resultList.length.toLocaleString()} / ${extractedPlaces.length.toLocaleString()}`;
+      }
+      const phoneCovChip = document.getElementById('resPhoneCoverageChip');
+      if (phoneCovChip) {
+        const pct = extractedPlaces.length > 0 ? Math.min(100, Math.round((liveExtractedPhonesTotal / extractedPlaces.length) * 100)) : 0;
+        phoneCovChip.innerText = `📞 الهواتف: ${liveExtractedPhonesTotal.toLocaleString()} (${pct}%)`;
+      }
       if (typeof updateStrictRelevanceToggleUI === 'function') {
         updateStrictRelevanceToggleUI(resultList.length, extractedPlaces.length);
       }
@@ -9376,6 +9431,9 @@
         resultsLetterFilter = 'all';
         filterOnlyPhone = false;
         filterOnlyOpen = false;
+        filterHighRating = false;
+        filterVerifiedMap = false;
+        if (typeof syncResultsQuickFilterPillsUI === 'function') syncResultsQuickFilterPillsUI();
         const inResSearchInput = document.getElementById('inResultsSearchInput');
         if (inResSearchInput) inResSearchInput.value = '';
         if (typeof resetClientSpatialDedupeIndex === 'function') {

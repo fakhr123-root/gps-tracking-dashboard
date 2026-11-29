@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v53_clean_scan_panel_no_pct_bar';
+      var CURRENT_APP_VER = 'v54_compact_mobile_ordered_menus';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -803,19 +803,19 @@
       border: 1px solid rgba(16, 185, 129, 0.28) !important;
     }
     @media (max-width: 768px) {
-      /* 1. Compact 2-Row Mobile Top Header */
+      /* 1. Compact Native-Like Mobile Top Header */
       #appTopHeader {
-        padding: 6px 10px !important;
-        gap: 6px !important;
+        padding: 5px 8px !important;
+        gap: 5px !important;
         flex-wrap: wrap !important;
       }
       #appTopHeader > div:first-child {
         order: 1;
-        gap: 6px !important;
+        gap: 5px !important;
       }
       #appTopHeader > div:last-child {
         order: 1;
-        gap: 6px !important;
+        gap: 5px !important;
         flex-wrap: nowrap !important;
       }
       #appTopHeader > nav.top-section-tabs {
@@ -823,60 +823,82 @@
         width: 100% !important;
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr));
-        gap: 4px;
-        padding: 3px;
+        gap: 3px;
+        padding: 2px;
+        border-radius: 10px;
       }
       #appTopHeader .top-section-tab-btn {
-        min-height: 36px !important;
-        padding: 4px 8px !important;
-        font-size: 13px !important;
+        min-height: 32px !important;
+        padding: 3px 6px !important;
+        font-size: 12px !important;
         font-weight: 700 !important;
         justify-content: center;
+        border-radius: 8px !important;
       }
       #topHeaderBackBtn {
-        min-height: 34px !important;
-        padding: 4px 10px !important;
-        font-size: 12px !important;
+        min-height: 30px !important;
+        padding: 3px 8px !important;
+        font-size: 11.5px !important;
       }
       #appTopHeader .user-avatar-trigger {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
+        min-width: 32px !important;
+        min-height: 32px !important;
       }
       #appTopHeader > div:last-child > div:first-child {
-        min-height: 34px !important;
-        padding: 3px 8px !important;
-        gap: 6px !important;
-        font-size: 12px !important;
+        min-height: 32px !important;
+        padding: 2px 7px !important;
+        gap: 5px !important;
+        font-size: 11.5px !important;
       }
       #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] {
-        width: 34px !important;
-        height: 34px !important;
+        width: 32px !important;
+        height: 32px !important;
       }
 
-      /* 2. Streamlined Mobile Capsule Search View */
+      /* Tighter Global View Spacing on Mobile */
+      #view-search,
+      #view-results,
+      #resultsSectionAnchor {
+        --tw-space-y-reverse: 0;
+      }
+      #view-search > :not([hidden]) ~ :not([hidden]),
+      #view-results > :not([hidden]) ~ :not([hidden]),
+      #resultsSectionAnchor > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 8px !important;
+      }
+
+      /* 2. Compact Native-Like Mobile Capsule Search View */
       #view-search > .studio-card {
-        padding: 12px !important;
-        gap: 10px !important;
+        padding: 10px !important;
+        gap: 8px !important;
+        border-radius: 14px !important;
+      }
+      #view-search > .studio-card > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 8px !important;
       }
       #searchForm {
         display: flex;
         flex-direction: column;
-        gap: 10px;
+        gap: 8px !important;
+      }
+      #searchForm > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0 !important;
       }
       .capsule-search-bar {
-        padding: 4px 10px 4px 6px;
-        gap: 6px;
+        padding: 3px 8px 3px 5px;
+        gap: 5px;
+        min-height: 40px;
       }
       #queryInput {
-        font-size: 14px !important;
-        padding-top: 6px !important;
-        padding-bottom: 6px !important;
+        font-size: 13.5px !important;
+        padding-top: 5px !important;
+        padding-bottom: 5px !important;
       }
       .capsule-city-pill {
-        padding: 4px 10px !important;
-        font-size: 12px !important;
+        padding: 3px 9px !important;
+        font-size: 11.5px !important;
         white-space: nowrap !important;
         min-width: max-content !important;
         max-width: none !important;
@@ -893,9 +915,9 @@
         display: none !important;
       }
       #btnPrimaryQuickSearch {
-        height: 42px !important;
-        min-height: 42px !important;
-        font-size: 14px !important;
+        height: 38px !important;
+        min-height: 38px !important;
+        font-size: 13px !important;
         padding-top: 0 !important;
         padding-bottom: 0 !important;
       }
@@ -904,40 +926,94 @@
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
-        gap: 8px;
-        padding-bottom: 2px;
+        gap: 6px;
+        padding-bottom: 1px;
       }
       .capsule-pill-row::-webkit-scrollbar {
         display: none;
       }
       .capsule-pill-chip {
-        padding: 6px 12px !important;
-        font-size: 12px !important;
-        min-height: 32px !important;
+        padding: 4px 10px !important;
+        font-size: 11.5px !important;
+        min-height: 28px !important;
         white-space: nowrap !important;
+      }
+      #btnToggleMobileSearchSecondary {
+        min-height: 34px !important;
+        padding: 4px 12px !important;
+        font-size: 11.5px !important;
+        border-radius: 10px !important;
       }
       #mobileSearchSecondaryControls:not(.mobile-expanded) {
         display: none !important;
       }
-
-      /* 3. Ultra-Slim Mobile Live Scan Progress Banner */
-      #progressContainer {
-        padding: 8px 10px !important;
+      /* Ordered Vertical Menu Card for Mobile Secondary Search Controls */
+      #mobileSearchSecondaryControls.mobile-expanded {
+        display: flex !important;
+        flex-direction: column !important;
         gap: 6px !important;
+        padding: 8px !important;
+        border-radius: 12px !important;
+        background: #0b1320 !important;
+        border: 1px solid rgba(148, 163, 184, 0.2) !important;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
+      }
+      #mobileSearchSecondaryControls.mobile-expanded > :not([hidden]) ~ :not([hidden]) {
+        margin-top: 0 !important;
+      }
+      #mobileSearchSecondaryControls.mobile-expanded .capsule-pill-row {
+        flex-wrap: wrap !important;
+        overflow-x: visible !important;
+        gap: 5px !important;
+        padding-bottom: 6px !important;
+        border-bottom: 1px solid rgba(148, 163, 184, 0.14);
+      }
+      #mobileSearchSecondaryControls.mobile-expanded > div:last-child {
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 2px !important;
+        padding-top: 2px !important;
+      }
+      #mobileSearchSecondaryControls.mobile-expanded > div:last-child > button {
+        width: 100% !important;
+        min-height: 36px !important;
+        padding: 6px 10px !important;
+        border-radius: 8px !important;
+        justify-content: flex-start !important;
+        font-size: 12px !important;
+        box-shadow: none !important;
+      }
+      #mobileSearchSecondaryControls.mobile-expanded > div:last-child > button:not(:first-child) {
+        background: transparent !important;
+        border-color: transparent !important;
+      }
+      #mobileSearchSecondaryControls.mobile-expanded > div:last-child > button:not(:first-child):active {
+        background: rgba(16, 185, 129, 0.12) !important;
+      }
+
+      /* 3. Ultra-Compact Mobile Live Scan Status Banner (No Percentage / No Green Bar) */
+      #progressContainer {
+        padding: 7px 10px !important;
+        gap: 5px !important;
+        border-radius: 12px !important;
       }
       #progressContainer .scan-progress-top {
-        gap: 6px !important;
+        gap: 5px !important;
         align-items: center !important;
       }
       #statusMessage {
-        font-size: 12px !important;
+        font-size: 11.5px !important;
         min-width: 0 !important;
-        line-height: 1.35 !important;
+        line-height: 1.3 !important;
+      }
+      #progressContainer .scan-progress-actions {
+        gap: 4px !important;
       }
       #progressContainer .scan-progress-actions button {
-        height: 32px !important;
-        min-height: 32px !important;
-        padding: 0 10px !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 0 9px !important;
         font-size: 11px !important;
         border-radius: 9999px !important;
       }
@@ -945,34 +1021,43 @@
         gap: 4px !important;
       }
       #progressContainer .scan-metric-chip {
-        font-size: 11px !important;
+        font-size: 10.5px !important;
         padding: 2px 7px !important;
       }
 
-      /* 4. Decluttered Mobile Results Toolbar (3 Essential Controls + Collapsible Tools Drawer) */
+      /* 4. Compact Mobile Results Toolbar + Native Ordered Vertical Menu */
       .results-toolbar-card {
         flex-direction: column !important;
         align-items: stretch !important;
-        gap: 8px !important;
-        padding: 10px !important;
+        gap: 6px !important;
+        padding: 8px !important;
+        border-radius: 12px !important;
       }
       .results-mobile-primary-row {
         display: flex !important;
         align-items: center !important;
         justify-content: space-between !important;
-        gap: 6px !important;
+        gap: 5px !important;
         width: 100% !important;
       }
       .results-mobile-primary-row .results-segmented-switch {
-        min-height: 36px !important;
+        min-height: 34px !important;
         padding: 2px !important;
+        border-radius: 9px !important;
         flex: 1 1 auto;
       }
       .results-mobile-primary-row .results-seg-btn {
         flex: 1;
-        min-height: 32px !important;
-        padding: 4px 8px !important;
-        font-size: 12px !important;
+        min-height: 30px !important;
+        padding: 3px 6px !important;
+        font-size: 11.5px !important;
+        border-radius: 7px !important;
+      }
+      .results-mobile-primary-row > button {
+        min-height: 34px !important;
+        padding: 4px 10px !important;
+        font-size: 11.5px !important;
+        border-radius: 9px !important;
       }
       #mobileResultsToolsDrawer:not(.mobile-expanded) {
         display: none !important;
@@ -980,51 +1065,116 @@
       #mobileResultsToolsDrawer.mobile-expanded {
         display: flex !important;
         flex-direction: column !important;
-        gap: 8px !important;
-        padding-top: 8px;
-        border-top: 1px solid rgba(148, 163, 184, 0.15);
+        gap: 4px !important;
+        padding: 6px !important;
+        margin-top: 2px;
+        border-radius: 12px !important;
+        background: #0b1320 !important;
+        border: 1px solid rgba(148, 163, 184, 0.2) !important;
+        box-shadow: 0 10px 24px rgba(0, 0, 0, 0.35);
       }
       #mobileResultsToolsDrawer .results-toolbar-group {
-        display: grid !important;
-        grid-template-columns: repeat(2, minmax(0, 1fr));
-        gap: 6px;
-        width: 100%;
+        display: flex !important;
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 2px !important;
+        width: 100% !important;
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group + .results-toolbar-group {
+        padding-top: 6px;
+        margin-top: 2px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group::before {
+        content: attr(aria-label);
+        display: block;
+        font-size: 10.5px;
+        font-weight: 700;
+        color: #94a3b8;
+        padding: 2px 10px 4px;
       }
       #mobileResultsToolsDrawer .results-toolbar-group > button {
-        width: 100%;
-        min-height: 38px !important;
-        justify-content: center;
+        width: 100% !important;
+        min-height: 36px !important;
+        padding: 6px 10px !important;
+        justify-content: flex-start !important;
         font-size: 12px !important;
+        border-radius: 8px !important;
+        border-color: transparent !important;
+        background: transparent !important;
+        gap: 8px !important;
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group > button:active {
+        background: rgba(16, 185, 129, 0.14) !important;
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group > button[aria-pressed="true"] {
+        background: rgba(16, 185, 129, 0.14) !important;
+        border-color: rgba(16, 185, 129, 0.35) !important;
       }
       #inResultsSearchBarCard {
-        padding: 8px !important;
+        padding: 6px 8px !important;
         gap: 6px !important;
+        border-radius: 12px !important;
       }
       #inResultsSearchBoxWrap {
-        min-height: 36px !important;
-        height: 36px !important;
+        min-height: 34px !important;
+        height: 34px !important;
+        padding-left: 8px !important;
+        padding-right: 8px !important;
+        border-radius: 9px !important;
       }
       #inResultsSearchInput {
-        font-size: 13px !important;
-        padding-top: 4px !important;
-        padding-bottom: 4px !important;
+        font-size: 12.5px !important;
+        padding-top: 3px !important;
+        padding-bottom: 3px !important;
       }
       #inResultsSortDropdownsWrap:not(.mobile-expanded) {
         display: none !important;
+      }
+      #inResultsSortDropdownsWrap.mobile-expanded {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 6px !important;
+        padding-top: 4px;
+        border-top: 1px solid rgba(148, 163, 184, 0.14);
+      }
+      #inResultsSortDropdownsWrap.mobile-expanded select {
+        min-height: 34px !important;
+        padding: 4px 8px !important;
+        font-size: 11.5px !important;
+        border-radius: 9px !important;
+        min-width: 0 !important;
+        width: 100% !important;
+      }
+      #resultsQuickFilterPillsBar {
+        padding: 6px 8px !important;
+        gap: 6px !important;
+        border-radius: 12px !important;
+      }
+      #resultsQuickFilterPillsBar .capsule-pill-chip {
+        min-height: 28px !important;
+        padding: 3px 9px !important;
+        font-size: 11px !important;
+      }
+      #resPhoneCoverageChip,
+      #resActiveFilterChip {
+        font-size: 10.5px !important;
+        padding: 2px 7px !important;
       }
 
       /* Mobile Cards & Table Polish */
       #bentoCardsWrapper {
         grid-template-columns: 1fr !important;
-        gap: 8px !important;
+        gap: 7px !important;
       }
       #bentoCardsWrapper .studio-card {
-        padding: 10px !important;
-        gap: 6px !important;
+        padding: 9px 10px !important;
+        gap: 5px !important;
+        border-radius: 12px !important;
       }
       #bentoCardsWrapper .studio-card h3 {
-        font-size: 13.5px !important;
-        line-height: 1.35 !important;
+        font-size: 13px !important;
+        line-height: 1.3 !important;
       }
       #desktopResultsTableWrapper thead th {
         position: sticky;
@@ -1034,8 +1184,8 @@
       }
       #desktopResultsTableWrapper th,
       #desktopResultsTableWrapper td {
-        padding: 6px 8px !important;
-        font-size: 11.5px !important;
+        padding: 5px 7px !important;
+        font-size: 11px !important;
         white-space: nowrap;
       }
     }
@@ -4027,30 +4177,74 @@
     }
     window.triggerPrimaryManualSearch = triggerPrimaryManualSearch;
 
-    function toggleMobileSearchSecondaryControls() {
+    function toggleMobileSearchSecondaryControls(forceState) {
       const box = document.getElementById('mobileSearchSecondaryControls');
       const lbl = document.getElementById('mobileSearchSecondaryToggleLabel');
+      const btn = document.getElementById('btnToggleMobileSearchSecondary');
       if (!box) return;
-      const expanded = box.classList.toggle('mobile-expanded');
+      const expanded = typeof forceState === 'boolean'
+        ? (box.classList.toggle('mobile-expanded', forceState), forceState)
+        : box.classList.toggle('mobile-expanded');
       if (lbl) lbl.innerText = expanded ? 'خيارات متقدمة ▴' : 'خيارات متقدمة ▾';
+      if (btn) {
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
+        btn.style.borderColor = expanded ? '#10b981' : '';
+        btn.style.color = expanded ? '#10b981' : '';
+      }
     }
     window.toggleMobileSearchSecondaryControls = toggleMobileSearchSecondaryControls;
 
-    function toggleMobileResultsToolsDrawer() {
+    function toggleMobileResultsToolsDrawer(forceState) {
       const drawer = document.getElementById('mobileResultsToolsDrawer');
       const sortWrap = document.getElementById('inResultsSortDropdownsWrap');
       const lbl = document.getElementById('mobileResultsToolsLabel');
       const btn = document.getElementById('btnToggleMobileResultsTools');
       if (!drawer) return;
-      const expanded = drawer.classList.toggle('mobile-expanded');
+      const expanded = typeof forceState === 'boolean'
+        ? (drawer.classList.toggle('mobile-expanded', forceState), forceState)
+        : drawer.classList.toggle('mobile-expanded');
       if (sortWrap) sortWrap.classList.toggle('mobile-expanded', expanded);
       if (lbl) lbl.innerText = expanded ? 'فلترة وأدوات ▴' : 'فلترة وأدوات ▾';
       if (btn) {
+        btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
         btn.style.borderColor = expanded ? '#10b981' : '';
         btn.style.color = expanded ? '#10b981' : '';
       }
     }
     window.toggleMobileResultsToolsDrawer = toggleMobileResultsToolsDrawer;
+
+    // Auto-close mobile ordered action menus when an action item is tapped or user taps outside
+    (function bindCompactMobileMenuAutoDismiss() {
+      if (window.__compactMobileMenuDismissBound) return;
+      window.__compactMobileMenuDismissBound = true;
+      document.addEventListener('click', function (ev) {
+        if (window.innerWidth > 768) return;
+        const target = ev.target;
+        if (!target || !target.closest) return;
+
+        const resDrawer = document.getElementById('mobileResultsToolsDrawer');
+        if (resDrawer && resDrawer.classList.contains('mobile-expanded')) {
+          const clickedActionBtn = target.closest('#mobileResultsToolsDrawer button');
+          const insideToolbar = target.closest('.results-toolbar-card') || target.closest('#inResultsSortDropdownsWrap');
+          if (clickedActionBtn && clickedActionBtn.id !== 'btnToggleStrictRelevance') {
+            setTimeout(() => toggleMobileResultsToolsDrawer(false), 60);
+          } else if (!insideToolbar) {
+            toggleMobileResultsToolsDrawer(false);
+          }
+        }
+
+        const searchMenu = document.getElementById('mobileSearchSecondaryControls');
+        if (searchMenu && searchMenu.classList.contains('mobile-expanded')) {
+          const clickedActionRowBtn = target.closest('#mobileSearchSecondaryControls > div:last-child button');
+          const insideMenuArea = target.closest('#mobileSearchSecondaryControls') || target.closest('#btnToggleMobileSearchSecondary');
+          if (clickedActionRowBtn) {
+            setTimeout(() => toggleMobileSearchSecondaryControls(false), 60);
+          } else if (!insideMenuArea) {
+            toggleMobileSearchSecondaryControls(false);
+          }
+        }
+      });
+    })();
 
     function toggleCapsuleLocationEditor() {
       const row = document.getElementById('capsuleLocationEditRow');

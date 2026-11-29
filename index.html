@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v35_direct_manual_search_input';
+      var CURRENT_APP_VER = 'v36_compact_capsule_search_ui';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -687,6 +687,110 @@
       outline: 2px solid #f59e0b !important;
       outline-offset: 2px;
       animation: smartNavPulseAmber 0.85s ease-in-out 2;
+    }
+
+    /* Compact Capsule Search Bar & Pill Rows */
+    .capsule-search-bar {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      width: 100%;
+      padding: 0.375rem 0.85rem 0.375rem 0.4rem;
+      border-radius: 9999px;
+      background: #0b1320;
+      border: 1.5px solid rgba(148, 163, 184, 0.24);
+      box-shadow: 0 8px 24px rgba(2, 6, 23, 0.45), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+      transition: border-color 0.2s ease, box-shadow 0.2s ease;
+    }
+    .capsule-search-bar:focus-within {
+      border-color: #10b981;
+      box-shadow: 0 0 0 3px rgba(16, 185, 129, 0.16), 0 10px 26px rgba(2, 6, 23, 0.55);
+    }
+    .capsule-city-pill {
+      display: inline-flex;
+      align-items: center;
+      gap: 0.35rem;
+      padding: 0.4rem 0.8rem;
+      min-height: 36px;
+      border-radius: 9999px;
+      background: #131f33;
+      border: 1px solid rgba(16, 185, 129, 0.32);
+      color: #f1f5f9;
+      font-size: 0.78rem;
+      font-weight: 700;
+      white-space: nowrap;
+      cursor: pointer;
+      transition: background-color 0.18s ease, border-color 0.18s ease;
+    }
+    .capsule-city-pill:hover {
+      background: rgba(16, 185, 129, 0.15);
+      border-color: #10b981;
+    }
+    .capsule-submit-btn {
+      width: 44px;
+      height: 44px;
+      min-width: 44px;
+      min-height: 44px;
+      border-radius: 9999px;
+      background: #10b981;
+      color: #0b1320;
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      cursor: pointer;
+      flex-shrink: 0;
+      box-shadow: 0 6px 16px rgba(16, 185, 129, 0.34);
+      transition: transform 0.15s ease, background-color 0.15s ease, box-shadow 0.15s ease;
+    }
+    .capsule-submit-btn:hover {
+      background: #34d399;
+      transform: scale(1.04);
+    }
+    .capsule-submit-btn:disabled {
+      opacity: 0.65;
+      cursor: wait;
+    }
+    .capsule-pill-row {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 0.45rem;
+    }
+    .capsule-pill-chip {
+      border-radius: 9999px !important;
+      min-height: 34px;
+      padding: 0.35rem 0.85rem;
+      font-size: 0.75rem;
+      font-weight: 600;
+      white-space: nowrap;
+    }
+    .scan-progress-card {
+      border-radius: 1.25rem !important;
+      background: #131f33 !important;
+      border: 1px solid rgba(16, 185, 129, 0.28) !important;
+    }
+    @media (max-width: 768px) {
+      .capsule-search-bar {
+        padding: 0.3rem 0.65rem 0.3rem 0.3rem;
+        gap: 0.35rem;
+      }
+      .capsule-city-pill {
+        padding: 0.3rem 0.6rem;
+        font-size: 0.72rem;
+        max-width: 112px;
+        overflow: hidden;
+        text-overflow: ellipsis;
+      }
+      .capsule-pill-row {
+        flex-wrap: nowrap;
+        overflow-x: auto;
+        -webkit-overflow-scrolling: touch;
+        scrollbar-width: none;
+        padding-bottom: 2px;
+      }
+      .capsule-pill-row::-webkit-scrollbar {
+        display: none;
+      }
     }
 
     /* Smart Auto-Hide Sticky Top Header (Hide on scroll down, reveal immediately on scroll up) */
@@ -2195,7 +2299,7 @@
       <!-- Global Live Progress Indicator (Visible across views whenever an active scan is running) -->
       <div id="progressContainer" class="hidden scan-progress-card">
         <div class="scan-progress-top text-xs">
-          <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[200px] leading-relaxed">جارٍ البحث واستخراج البيانات...</span>
+          <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[200px] leading-relaxed">جارِ سحب جميع البيانات والإحداثيات والأرقام الحقيقية... بدون حد رقمي</span>
           <div class="scan-progress-actions">
             <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3.5 py-1.5 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
               إيقاف مؤقت
@@ -2218,41 +2322,61 @@
         </div>
       </div>
 
-      <!-- ==================== VIEW 1: SEARCH & SCAN (#view-search - Minimalist Focused Layout) ==================== -->
-      <section id="view-search" class="app-view-panel active-view w-full space-y-5">
-        <div class="w-full studio-card rounded-2xl p-5 sm:p-7 space-y-6">
-          <div class="flex flex-wrap items-center justify-between gap-3">
-            <div>
-              <h2 class="text-base sm:text-lg font-bold text-white">البحث والمسح</h2>
-              <p class="text-xs text-slate-400 mt-0.5">حدد النشاط والمدينة ثم ابدأ المسح لاستخراج المواقع وأرقام الهواتف.</p>
+      <!-- ==================== VIEW 1: COMPACT CAPSULE SEARCH & SCAN (#view-search) ==================== -->
+      <section id="view-search" class="app-view-panel active-view w-full space-y-4">
+        <div class="w-full studio-card rounded-2xl p-4 sm:p-6 space-y-4">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div class="flex items-center gap-2">
+              <span class="w-2.5 h-2.5 rounded-full bg-[#10b981] shrink-0"></span>
+              <h2 class="text-sm sm:text-base font-bold text-[#f1f5f9]">البحث والمسح الشامل</h2>
             </div>
-            <button type="button" id="btnRestorePreviousSession" onclick="restorePreviousIdbSession()" class="hidden px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white cursor-pointer transition">
+            <button type="button" id="btnRestorePreviousSession" onclick="restorePreviousIdbSession()" class="hidden px-3 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white cursor-pointer transition">
               استعادة الجلسة السابقة
             </button>
           </div>
 
-          <form id="searchForm" onsubmit="handleSearch(event)" class="space-y-6">
-            <!-- 1. Main Location & Activity Search Row -->
-            <div class="grid grid-cols-1 sm:grid-cols-12 gap-3 items-center">
-              <!-- Activity Input -->
-              <div class="sm:col-span-7 search-input-box">
-                <i data-lucide="search" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                <input
-                  type="text"
-                  id="queryInput"
-                  autocomplete="off"
-                  spellcheck="false"
-                  oninput="onQueryInputChange(this.value)"
-                  onchange="onQueryInputChange(this.value)"
-                  enterkeyhint="search"
-                  placeholder="اكتب أي نشاط أو كلمة بحث يدوياً (بقالة، صيدلية، مطعم، شركة...)"
-                  class="w-full bg-transparent text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
-                />
-              </div>
+          <form id="searchForm" onsubmit="handleSearch(event)" class="space-y-3.5">
+            <!-- 1. Unified Capsule Search Bar -->
+            <div class="capsule-search-bar">
+              <i data-lucide="search" class="w-4 h-4 text-[#10b981] shrink-0"></i>
+              <input
+                type="text"
+                id="queryInput"
+                autocomplete="off"
+                spellcheck="false"
+                oninput="onQueryInputChange(this.value)"
+                onchange="onQueryInputChange(this.value)"
+                enterkeyhint="search"
+                placeholder="ابحث عن أي نشاط يدوياً (بقالة، صيدلية، مطعم، شركة...)"
+                class="flex-1 min-w-0 bg-transparent text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none py-2"
+              />
+              <button
+                type="button"
+                id="capsuleCityPillBtn"
+                onclick="toggleCapsuleLocationEditor()"
+                title="اضغط لتغيير المدينة أو الحي يدوياً"
+                class="capsule-city-pill"
+              >
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
+                <span id="capsuleCityPillLabel" class="truncate max-w-[110px]">صنعاء</span>
+              </button>
+              <button
+                type="submit"
+                id="searchBtn"
+                aria-label="بدء البحث"
+                title="بحث سريع (أو Enter)"
+                class="capsule-submit-btn"
+              >
+                <span id="scanSpinner" data-scan-spinner class="hidden inline-block w-4 h-4 border-2 border-[#0b1320]/35 border-t-[#0b1320] rounded-full animate-spin shrink-0"></span>
+                <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+                <span class="sr-only">بحث سريع</span>
+              </button>
+            </div>
 
-              <!-- City / Country Input -->
-              <div class="sm:col-span-5 search-input-box">
-                <i data-lucide="map-pin" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <!-- Inline Editable City & Neighborhood Bar (Toggles on City Pill click) -->
+            <div id="capsuleLocationEditRow" class="hidden grid grid-cols-1 sm:grid-cols-2 gap-2.5 p-3 rounded-2xl bg-[#0b1320] border border-emerald-500/30">
+              <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#131f33] border border-slate-700/80 focus-within:border-[#10b981]">
+                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
                 <input
                   type="text"
                   id="locationInput"
@@ -2261,164 +2385,157 @@
                   enterkeyhint="search"
                   value=""
                   oninput="window.userManuallyEditedLocation = this.value.trim().length > 0 && this.value.trim() !== window.lastAutoDetectedGpsCity; syncPrimarySearchActionButton();"
-                  placeholder="اكتب المدينة أو الدولة يدوياً (أو تلقائي)"
-                  class="w-full bg-transparent text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
+                  placeholder="اكتب المدينة أو الدولة يدوياً (مثل: صنعاء، عدن، الرياض...)"
+                  class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
+                />
+              </div>
+              <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#131f33] border border-slate-700/80 focus-within:border-[#10b981]">
+                <i data-lucide="navigation" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
+                <input
+                  type="text"
+                  id="neighborhoodInput"
+                  autocomplete="off"
+                  spellcheck="false"
+                  enterkeyhint="search"
+                  oninput="syncPrimarySearchActionButton()"
+                  placeholder="اكتب الحي أو الشارع يدوياً (اختياري)"
+                  class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
                 />
               </div>
             </div>
 
-            <!-- 2. Category Selection (Canonical keys + Universal Multi-Language Resolution) -->
-            <div class="space-y-2.5">
-              <span class="block text-xs font-semibold text-slate-400">اختر فئة سريعة</span>
-              <div class="flex flex-wrap items-center gap-2">
-                <button type="button" data-cat-key="grocery" data-cat-en="Grocery" onclick="triggerCategorySearch('بقالة', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">بقالات</button>
-                <button type="button" data-cat-key="pharmacy" data-cat-en="Pharmacy" onclick="triggerCategorySearch('صيدليات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">صيدليات</button>
-                <button type="button" data-cat-key="restaurant" data-cat-en="Restaurant" onclick="triggerCategorySearch('مطاعم', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">مطاعم</button>
-                <button type="button" data-cat-key="hall" data-cat-en="Event Halls" onclick="triggerCategorySearch('صالات وقاعات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">صالات</button>
-                <button type="button" data-cat-key="court" data-cat-en="Courts" onclick="triggerCategorySearch('محاكم ونيابات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">محاكم</button>
-                <button type="button" data-cat-key="customs" data-cat-en="Border & Customs" onclick="triggerCategorySearch('منافذ وفرز وجمارك', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">منافذ وفرز</button>
-                <button type="button" data-cat-key="government" data-cat-en="Government Offices" onclick="triggerCategorySearch('وزارات وجهات حكومية', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">جهات حكومية</button>
-                <button type="button" data-cat-key="hospital" data-cat-en="Hospitals & Clinics" onclick="triggerCategorySearch('مستشفيات وعيادات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">مستشفيات</button>
-                <button type="button" data-cat-key="mall" data-cat-en="Shopping Malls" onclick="triggerCategorySearch('مراكز تجارية ومولات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">مولات</button>
-                <button type="button" data-cat-key="hotel" data-cat-en="Hotels" onclick="triggerCategorySearch('فنادق', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">فنادق</button>
-                <button type="button" data-cat-key="phone_shop" data-cat-en="Mobile Phone Shops" onclick="triggerCategorySearch('محلات تلفونات وجوالات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">تلفونات</button>
-                <button type="button" data-cat-key="company" data-cat-en="Companies" onclick="triggerCategorySearch('شركات', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">شركات</button>
-                <button type="button" data-cat-key="bank" data-cat-en="Banks & Exchange" onclick="triggerCategorySearch('بنوك وصرافة', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">بنوك وصرافة</button>
-                <button type="button" data-cat-key="pool" data-cat-en="Swimming Pools & Clubs" onclick="triggerCategorySearch('مسابح ونوادي', this)" class="cat-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">مسابح</button>
-              </div>
+            <!-- Row 1: Quick Category Pills -->
+            <div class="capsule-pill-row" aria-label="الفئات السريعة">
+              <button type="button" data-cat-key="grocery" data-cat-en="Grocery" onclick="triggerCategorySearch('بقالة', this)" class="cat-pill capsule-pill-chip cursor-pointer">بقالات</button>
+              <button type="button" data-cat-key="pharmacy" data-cat-en="Pharmacy" onclick="triggerCategorySearch('صيدليات', this)" class="cat-pill capsule-pill-chip cursor-pointer">صيدليات</button>
+              <button type="button" data-cat-key="restaurant" data-cat-en="Restaurant" onclick="triggerCategorySearch('مطاعم', this)" class="cat-pill capsule-pill-chip cursor-pointer">مطاعم</button>
+              <button type="button" data-cat-key="company" data-cat-en="Companies" onclick="triggerCategorySearch('شركات', this)" class="cat-pill capsule-pill-chip cursor-pointer">شركات</button>
+              <button type="button" data-cat-key="exchange" data-cat-en="Currency Exchange" onclick="triggerCategorySearch('شركات الصرافة', this)" class="cat-pill capsule-pill-chip cursor-pointer">صرافة</button>
+              <button type="button" data-cat-key="bank" data-cat-en="Banks" onclick="triggerCategorySearch('بنوك', this)" class="cat-pill capsule-pill-chip cursor-pointer">بنوك</button>
+              <button type="button" data-cat-key="hotel" data-cat-en="Hotels" onclick="triggerCategorySearch('فنادق', this)" class="cat-pill capsule-pill-chip cursor-pointer">فنادق</button>
+              <button type="button" data-cat-key="hospital" data-cat-en="Hospitals & Clinics" onclick="triggerCategorySearch('مستشفيات وعيادات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مستشفيات</button>
+              <button type="button" data-cat-key="mall" data-cat-en="Shopping Malls" onclick="triggerCategorySearch('مراكز تجارية ومولات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مولات</button>
+              <button type="button" data-cat-key="phone_shop" data-cat-en="Mobile Phone Shops" onclick="triggerCategorySearch('محلات تلفونات وجوالات', this)" class="cat-pill capsule-pill-chip cursor-pointer">تلفونات</button>
+              <button type="button" data-cat-key="hall" data-cat-en="Event Halls" onclick="triggerCategorySearch('صالات وقاعات', this)" class="cat-pill capsule-pill-chip cursor-pointer">صالات</button>
+              <button type="button" data-cat-key="government" data-cat-en="Government Offices" onclick="triggerCategorySearch('وزارات وجهات حكومية', this)" class="cat-pill capsule-pill-chip cursor-pointer">جهات حكومية</button>
+              <button type="button" data-cat-key="court" data-cat-en="Courts" onclick="triggerCategorySearch('محاكم ونيابات', this)" class="cat-pill capsule-pill-chip cursor-pointer">محاكم</button>
+              <button type="button" data-cat-key="customs" data-cat-en="Border & Customs" onclick="triggerCategorySearch('منافذ وفرز وجمارك', this)" class="cat-pill capsule-pill-chip cursor-pointer">منافذ وفرز</button>
+              <button type="button" data-cat-key="pool" data-cat-en="Swimming Pools & Clubs" onclick="triggerCategorySearch('مسابح ونوادي', this)" class="cat-pill capsule-pill-chip cursor-pointer">مسابح</button>
             </div>
 
-            <!-- 3. Smart Single Primary Action Button (Toggles between Comprehensive Scan & Quick Search) + Secondary Controls -->
-            <div class="pt-2">
-              <div class="scan-controls-primary">
-                <button
-                  type="button"
-                  id="btnStartComprehensiveScan"
-                  onclick="startLocationAwareComprehensiveScan(false)"
-                  class="px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition shadow-sm"
-                >
-                  <i data-lucide="play" class="w-4 h-4 shrink-0"></i>
-                  <span>بدء المسح الشامل</span>
-                </button>
+            <!-- Row 2: Scope & Quick Filter Pills -->
+            <div class="capsule-pill-row" aria-label="نطاق وفلاتر سريعة">
+              <button type="button" id="pill_all_quick" onclick="resetCapsuleQuickFilters()" class="smart-pill active capsule-pill-chip cursor-pointer">الكل</button>
+              <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill capsule-pill-chip cursor-pointer">مع هاتف</button>
+              <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح الآن</button>
+              <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة كاملة</button>
+              <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة لتحديد منطقة</button>
+            </div>
 
-                <button
-                  type="submit"
-                  id="searchBtn"
-                  style="display: none;"
-                  class="hidden px-7 py-3 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition shadow-sm disabled:opacity-60 disabled:cursor-wait"
-                >
-                  <span id="scanSpinner" data-scan-spinner class="hidden inline-block w-3.5 h-3.5 border-2 border-white/40 border-t-white rounded-full animate-spin shrink-0"></span>
-                  <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
-                  <span>بحث سريع</span>
-                </button>
-              </div>
+            <!-- Row 3: Quick Action Pills (Excel + الإحداثيات, مسح شامل, خيارات) -->
+            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <button
+                type="button"
+                onclick="exportToExcel()"
+                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+              >
+                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>Excel + الإحداثيات</span>
+              </button>
 
-              <div class="scan-controls-secondary notranslate" translate="no">
-                <button
-                  type="button"
-                  id="btnPauseComprehensiveScan"
-                  translate="no"
-                  onclick="pauseLocationAwareComprehensiveScan()"
-                  class="notranslate px-4 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800/80 border border-slate-400/20 text-slate-300 hover:text-white font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
-                >
-                  <span>إيقاف مؤقت</span>
-                </button>
+              <button
+                type="button"
+                id="btnStartComprehensiveScan"
+                onclick="startLocationAwareComprehensiveScan(false)"
+                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-[#10b981]/45 text-[#10b981] hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
+                <span>بدء المسح الشامل</span>
+              </button>
 
-                <button
-                  type="button"
-                  id="btnResumeComprehensiveScan"
-                  translate="no"
-                  onclick="startLocationAwareComprehensiveScan(true)"
-                  class="notranslate px-4 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800/80 border border-slate-400/20 text-slate-300 hover:text-white font-medium text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
-                  title="استئناف المسح من آخر نقطة حفظ تلقائية (Checkpoint)"
-                >
-                  <span>استئناف</span>
-                </button>
+              <button
+                type="button"
+                id="btnToggleCapsuleOptions"
+                onclick="toggleCapsuleAdvancedOptions()"
+                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-400/25 text-slate-200 hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+              >
+                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
+                <span>خيارات</span>
+              </button>
+            </div>
 
-                <button
-                  type="button"
-                  translate="no"
-                  onclick="clearCategoryAndFilters()"
-                  title="تفريغ وإعادة ضبط"
-                  class="notranslate px-4 py-2 rounded-xl bg-transparent hover:bg-slate-800/70 border border-slate-400/15 text-slate-400 hover:text-white text-xs font-medium inline-flex items-center gap-1.5 cursor-pointer transition"
-                >
-                  <span>إعادة ضبط</span>
-                </button>
-              </div>
+            <!-- 4. Collapsible Advanced Options Panel (Toggled by "خيارات") -->
+            <div id="capsuleAdvancedOptionsPanel" class="hidden pt-3 border-t border-slate-800/80 space-y-4">
+              <!-- Secondary Scan Controls + Speed Mode -->
+              <div class="flex flex-wrap items-center justify-between gap-2.5">
+                <div class="flex flex-wrap items-center gap-2 notranslate" translate="no">
+                  <button
+                    type="button"
+                    id="btnPauseComprehensiveScan"
+                    translate="no"
+                    onclick="pauseLocationAwareComprehensiveScan()"
+                    class="notranslate px-3.5 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800/80 border border-slate-400/20 text-slate-300 hover:text-white font-medium text-xs cursor-pointer transition"
+                  >
+                    <span>إيقاف مؤقت</span>
+                  </button>
 
-              <!-- Subtle Network-Adaptive Speed Mode Indicator / Selector -->
-              <div class="mt-2.5 flex flex-wrap items-center justify-between gap-2 px-3 py-1.5 rounded-xl bg-[#0b1320] border border-slate-400/15 text-[11px]">
-                <div class="flex items-center gap-2 text-slate-300">
+                  <button
+                    type="button"
+                    id="btnResumeComprehensiveScan"
+                    translate="no"
+                    onclick="startLocationAwareComprehensiveScan(true)"
+                    class="notranslate px-3.5 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800/80 border border-slate-400/20 text-slate-300 hover:text-white font-medium text-xs cursor-pointer transition"
+                    title="استئناف المسح من آخر نقطة حفظ تلقائية (Checkpoint)"
+                  >
+                    <span>استئناف</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    translate="no"
+                    onclick="clearCategoryAndFilters()"
+                    title="تفريغ وإعادة ضبط"
+                    class="notranslate px-3.5 py-1.5 rounded-full bg-transparent hover:bg-slate-800/70 border border-slate-400/15 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition"
+                  >
+                    <span>إعادة ضبط</span>
+                  </button>
+
+                  <button
+                    type="button"
+                    onclick="scanEntireCityAllActivities()"
+                    class="px-3.5 py-1.5 rounded-full bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition"
+                  >
+                    <span>مسح كل الأنشطة</span>
+                  </button>
+                </div>
+
+                <div class="flex items-center gap-2 px-3 py-1.5 rounded-full bg-[#0b1320] border border-slate-400/15 text-[11px]">
                   <span class="w-2 h-2 rounded-full bg-emerald-500 shrink-0"></span>
-                  <span>سرعة المسح:</span>
+                  <span class="text-slate-300">السرعة:</span>
                   <span id="scanNetworkSpeedBadge" class="font-num font-bold text-emerald-400">تلقائي</span>
+                  <select
+                    id="scanSpeedModeSelect"
+                    onchange="setAdaptiveScanSpeedMode(this.value)"
+                    aria-label="وضع سرعة المسح"
+                    class="bg-[#131f33] text-[#f1f5f9] border border-slate-400/20 rounded-full px-2.5 py-0.5 text-[11px] font-semibold focus:outline-none focus:border-[#10b981] cursor-pointer"
+                  >
+                    <option value="auto">تلقائي</option>
+                    <option value="balanced">متوازن</option>
+                    <option value="fast">سريع</option>
+                  </select>
                 </div>
-                <select
-                  id="scanSpeedModeSelect"
-                  onchange="setAdaptiveScanSpeedMode(this.value)"
-                  aria-label="وضع سرعة المسح"
-                  class="bg-[#131f33] text-[#f1f5f9] border border-slate-400/20 rounded-lg px-2.5 py-1 text-[11px] font-semibold focus:outline-none focus:border-[#10b981] cursor-pointer"
-                >
-                  <option value="auto">تلقائي (حسب الشبكة)</option>
-                  <option value="balanced">متوازن</option>
-                  <option value="fast">سريع</option>
-                </select>
               </div>
-            </div>
 
-            <!-- 4. Collapsible Advanced Settings (إعدادات متقدمة) -->
-            <details class="advanced-settings-details">
-              <summary>
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5"></i>
-                <span>إعدادات متقدمة</span>
-                <i data-lucide="chevron-down" class="w-3.5 h-3.5 adv-chevron"></i>
-              </summary>
-
-              <div id="comprehensiveScanPanel" class="mt-4 pt-4 border-t border-slate-800/70 space-y-5">
-                <!-- Neighborhood / Street Input & Quick Filters -->
-                <div class="grid grid-cols-1 md:grid-cols-12 gap-4 items-center">
-                  <div class="md:col-span-5 bg-[#0b111a] border border-slate-800 focus-within:border-emerald-500 rounded-lg px-3 py-2.5 flex items-center gap-2 transition">
-                    <i data-lucide="navigation" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
-                    <input
-                      type="text"
-                      id="neighborhoodInput"
-                      autocomplete="off"
-                      spellcheck="false"
-                      enterkeyhint="search"
-                      oninput="syncPrimarySearchActionButton()"
-                      placeholder="اكتب الحي أو الشارع يدوياً (اختياري)"
-                      class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
-                    />
-                  </div>
-
-                  <div class="md:col-span-7 flex flex-wrap items-center gap-2">
-                    <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      <span>مسح شامل للمدينة</span>
-                    </button>
-                    <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      <span>بحث بالرسم على الخريطة</span>
-                    </button>
-                    <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      <span>بهاتف فقط</span>
-                    </button>
-                    <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill px-3 py-1.5 rounded-lg text-xs font-medium cursor-pointer">
-                      <span>مفتوح الآن</span>
-                    </button>
-                    <button type="button" onclick="scanEntireCityAllActivities()" class="px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition" title="مسح شامل لجميع الأنشطة في كافة الحارات والشوارع">
-                      <span>مسح كل الأنشطة</span>
-                    </button>
-                  </div>
-                </div>
-
+              <div id="comprehensiveScanPanel" class="space-y-4">
                 <!-- Auto-Detected Location & City Quick Selector -->
-                <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 px-3.5 rounded-xl bg-[#0b111a] border border-slate-800/80">
+                <div class="flex flex-wrap items-center justify-between gap-3 py-2.5 px-3.5 rounded-xl bg-[#0b1320] border border-slate-800/80">
                   <div class="flex flex-wrap items-center gap-3 text-xs text-slate-300">
                     <span id="autoDetectedLocationBannerText" class="font-medium">موقعك المكتشف تلقائياً: صنعاء — اليمن</span>
                     <select
                       id="inAppCityQuickSelect"
                       onchange="onInAppCityQuickSelectChange(this.value)"
                       title="اختيار أو تغيير المدينة من داخل التطبيق"
-                      class="bg-slate-900 text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-emerald-500 cursor-pointer"
+                      class="bg-[#131f33] text-slate-200 border border-slate-700 rounded-lg px-2.5 py-1 text-xs focus:outline-none focus:border-emerald-500 cursor-pointer"
                     >
                       <option value="auto">تلقائي (حسب موقعك)</option>
                       <option value="صنعاء">صنعاء</option>
@@ -2443,45 +2560,42 @@
                       <option value="القاهرة">القاهرة</option>
                     </select>
                   </div>
-                  <button type="button" onclick="refreshAutoDetectedUserScope(true)" class="px-3 py-1 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
+                  <button type="button" onclick="refreshAutoDetectedUserScope(true)" class="px-3 py-1 rounded-full bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
                     تحديث موقعي
                   </button>
                 </div>
 
                 <!-- Scan Scope Buttons (City / Country / Map Viewport) -->
-                <div class="space-y-2">
-                  <span class="block text-xs font-semibold text-slate-400">نطاق المسح الجغرافي</span>
-                  <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
-                    <button
-                      type="button"
-                      id="scopeModeBtn_city"
-                      onclick="selectComprehensiveScopeMode('city')"
-                      class="px-3.5 py-2.5 rounded-xl bg-emerald-500/15 border border-emerald-500/60 text-emerald-300 font-semibold text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
-                    >
-                      <span id="scopeModeCityLabel">مسح مدينتي الحالية بالكامل (صنعاء)</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">المدينة</span>
-                    </button>
+                <div class="grid grid-cols-1 sm:grid-cols-3 gap-2">
+                  <button
+                    type="button"
+                    id="scopeModeBtn_city"
+                    onclick="selectComprehensiveScopeMode('city')"
+                    class="px-3.5 py-2 rounded-xl bg-emerald-500/15 border border-emerald-500/60 text-emerald-300 font-semibold text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
+                  >
+                    <span id="scopeModeCityLabel">مسح مدينتي الحالية بالكامل (صنعاء)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-emerald-500/20 text-emerald-300 shrink-0">المدينة</span>
+                  </button>
 
-                    <button
-                      type="button"
-                      id="scopeModeBtn_country"
-                      onclick="selectComprehensiveScopeMode('country')"
-                      class="px-3.5 py-2.5 rounded-xl bg-transparent hover:bg-slate-800/70 border border-slate-800 text-slate-300 font-medium text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
-                    >
-                      <span id="scopeModeCountryLabel">مسح دولتي الحالية بالكامل (اليمن)</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">الدولة</span>
-                    </button>
+                  <button
+                    type="button"
+                    id="scopeModeBtn_country"
+                    onclick="selectComprehensiveScopeMode('country')"
+                    class="px-3.5 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800/70 border border-slate-800 text-slate-300 font-medium text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
+                  >
+                    <span id="scopeModeCountryLabel">مسح دولتي الحالية بالكامل (اليمن)</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">الدولة</span>
+                  </button>
 
-                    <button
-                      type="button"
-                      id="scopeModeBtn_viewport"
-                      onclick="selectComprehensiveScopeMode('viewport')"
-                      class="px-3.5 py-2.5 rounded-xl bg-transparent hover:bg-slate-800/70 border border-slate-800 text-slate-300 font-medium text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
-                    >
-                      <span id="scopeModeViewportLabel">مسح المنطقة المعروضة على الخريطة</span>
-                      <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">الخريطة</span>
-                    </button>
-                  </div>
+                  <button
+                    type="button"
+                    id="scopeModeBtn_viewport"
+                    onclick="selectComprehensiveScopeMode('viewport')"
+                    class="px-3.5 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800/70 border border-slate-800 text-slate-300 font-medium text-xs text-right flex items-center justify-between gap-2 cursor-pointer transition"
+                  >
+                    <span id="scopeModeViewportLabel">مسح المنطقة المعروضة على الخريطة</span>
+                    <span class="text-[10px] px-2 py-0.5 rounded bg-slate-800 text-slate-400 shrink-0">الخريطة</span>
+                  </button>
                 </div>
 
                 <!-- Subtle Telemetry Summary -->
@@ -2493,7 +2607,7 @@
                   <span id="telemetryNetDedupBadge">الإجمالي الصافي: 0</span>
                 </div>
               </div>
-            </details>
+            </div>
           </form>
         </div>
       </section>
@@ -3337,19 +3451,64 @@
       document.getElementById('btnNeighborhoodToggle')?.classList.remove('active');
     }
 
+    function toggleCapsuleLocationEditor() {
+      const row = document.getElementById('capsuleLocationEditRow');
+      if (!row) return;
+      const willOpen = row.classList.contains('hidden');
+      row.classList.toggle('hidden', !willOpen);
+      if (willOpen) {
+        const locEl = document.getElementById('locationInput');
+        if (locEl) setTimeout(() => locEl.focus(), 40);
+      }
+    }
+    window.toggleCapsuleLocationEditor = toggleCapsuleLocationEditor;
+
+    function toggleCapsuleAdvancedOptions() {
+      const panel = document.getElementById('capsuleAdvancedOptionsPanel');
+      const btn = document.getElementById('btnToggleCapsuleOptions');
+      if (!panel) return;
+      const willOpen = panel.classList.contains('hidden');
+      panel.classList.toggle('hidden', !willOpen);
+      if (btn) {
+        btn.style.borderColor = willOpen ? '#10b981' : '';
+        btn.style.color = willOpen ? '#10b981' : '';
+      }
+    }
+    window.toggleCapsuleAdvancedOptions = toggleCapsuleAdvancedOptions;
+
+    function resetCapsuleQuickFilters() {
+      filterOnlyPhone = false;
+      filterOnlyOpen = false;
+      document.getElementById('pill_phone')?.classList.remove('active');
+      document.getElementById('pill_open')?.classList.remove('active');
+      document.getElementById('pill_all_quick')?.classList.add('active');
+      if (typeof refreshVisibleResultsView === 'function' && Array.isArray(extractedPlaces) && extractedPlaces.length > 0) {
+        refreshVisibleResultsView(true);
+      }
+    }
+    window.resetCapsuleQuickFilters = resetCapsuleQuickFilters;
+
     function syncPrimarySearchActionButton() {
       const qEl = document.getElementById('queryInput');
+      const locEl = document.getElementById('locationInput');
+      const hoodEl = document.getElementById('neighborhoodInput');
       const quickBtn = document.getElementById('searchBtn');
-      const compBtn = document.getElementById('btnStartComprehensiveScan');
+      const cityLabelEl = document.getElementById('capsuleCityPillLabel');
       const hasQuery = Boolean(qEl && String(qEl.value || '').trim().length > 0);
 
       if (quickBtn) {
-        quickBtn.classList.toggle('hidden', !hasQuery);
-        quickBtn.style.display = hasQuery ? '' : 'none';
+        quickBtn.classList.remove('hidden');
+        quickBtn.style.display = '';
+        quickBtn.title = hasQuery ? 'بحث سريع (أو Enter)' : 'بدء المسح الشامل (أو Enter)';
       }
-      if (compBtn) {
-        compBtn.classList.toggle('hidden', hasQuery);
-        compBtn.style.display = hasQuery ? 'none' : '';
+      if (cityLabelEl) {
+        const cityTxt = String(locEl?.value || '').trim() || String(window.lastAutoDetectedGpsCity || '').trim() || 'صنعاء';
+        const hoodTxt = String(hoodEl?.value || '').trim();
+        cityLabelEl.innerText = hoodTxt ? `${cityTxt} • ${hoodTxt}` : cityTxt;
+      }
+      const allQuickPill = document.getElementById('pill_all_quick');
+      if (allQuickPill) {
+        allQuickPill.classList.toggle('active', !filterOnlyPhone && !filterOnlyOpen);
       }
     }
 

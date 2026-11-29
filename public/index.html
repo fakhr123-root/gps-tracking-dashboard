@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v56_slim_desktop_sidebar';
+      var CURRENT_APP_VER = 'v57_compact_buttons_clean_layout';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -851,9 +851,9 @@
     }
     .capsule-pill-chip {
       border-radius: 9999px !important;
-      min-height: 34px;
-      padding: 0.35rem 0.85rem;
-      font-size: 0.75rem;
+      min-height: 30px;
+      padding: 0.25rem 0.7rem;
+      font-size: 0.72rem;
       font-weight: 600;
       white-space: nowrap;
     }
@@ -1256,18 +1256,18 @@
       align-items: center;
       background: #0b1320;
       border: 1px solid rgba(148, 163, 184, 0.25);
-      border-radius: 0.75rem;
-      padding: 3px;
-      gap: 3px;
-      min-height: 42px;
+      border-radius: 0.65rem;
+      padding: 2px;
+      gap: 2px;
+      min-height: 34px;
     }
     .results-seg-btn {
       display: inline-flex;
       align-items: center;
       justify-content: center;
-      gap: 0.35rem;
-      padding: 0.4rem 0.85rem;
-      min-height: 36px;
+      gap: 0.3rem;
+      padding: 0.25rem 0.7rem;
+      min-height: 28px;
       border-radius: 0.55rem;
       font-size: 0.75rem;
       font-weight: 700;
@@ -2701,7 +2701,7 @@
             onclick="navigateBack()"
             aria-label="رجوع"
             title="العودة للخطوة السابقة"
-            class="min-h-[40px] px-3.5 py-2 rounded-xl text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
+            class="min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center gap-1.5 cursor-pointer shrink-0"
           >
             <i data-lucide="arrow-right" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
             <span>رجوع</span>
@@ -2920,16 +2920,16 @@
       <!-- Global Live Progress Indicator (Visible across views whenever an active scan is running) -->
       <div id="progressContainer" class="hidden scan-progress-card">
         <div class="scan-progress-top text-xs">
-          <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[200px] leading-relaxed">جارِ سحب جميع البيانات والإحداثيات والأرقام الحقيقية... بدون حد رقمي</span>
+          <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[160px] leading-snug">جارٍ المسح...</span>
           <div class="scan-progress-actions">
-            <button type="button" id="btnResumeInterruptedScan" translate="no" onclick="resumeInterruptedScanNow()" class="hidden notranslate px-3.5 py-1.5 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs cursor-pointer transition">
-              استئناف المسح
+            <button type="button" id="btnResumeInterruptedScan" translate="no" onclick="resumeInterruptedScanNow()" class="hidden notranslate px-3 py-1 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs cursor-pointer transition">
+              استئناف
             </button>
-            <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3.5 py-1.5 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
-              إيقاف مؤقت
+            <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3 py-1 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
+              إيقاف
             </button>
-            <button type="button" onclick="switchAppView('view-results')" class="px-4 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs cursor-pointer transition">
-              عرض النتائج
+            <button type="button" onclick="switchAppView('view-results')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs cursor-pointer transition">
+              النتائج
             </button>
           </div>
         </div>
@@ -2942,15 +2942,15 @@
       </div>
 
       <!-- ==================== VIEW 1: COMPACT CAPSULE SEARCH & SCAN (#view-search) ==================== -->
-      <section id="view-search" class="app-view-panel active-view w-full space-y-4">
-        <div class="w-full studio-card rounded-2xl p-4 sm:p-6 space-y-4">
+      <section id="view-search" class="app-view-panel active-view w-full space-y-3">
+        <div class="w-full studio-card rounded-2xl p-3.5 sm:p-5 space-y-3">
           <div class="flex flex-wrap items-center justify-between gap-2">
             <div class="flex items-center gap-2">
-              <span class="w-2.5 h-2.5 rounded-full bg-[#10b981] shrink-0"></span>
-              <h2 class="text-sm sm:text-base font-bold text-[#f1f5f9]">البحث والمسح الشامل</h2>
+              <span class="w-2 h-2 rounded-full bg-[#10b981] shrink-0"></span>
+              <h2 class="text-sm font-bold text-[#f1f5f9]">البحث والمسح</h2>
             </div>
-            <button type="button" id="btnRestorePreviousSession" onclick="restorePreviousIdbSession()" class="hidden px-3 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-700 text-xs font-medium text-slate-300 hover:text-white cursor-pointer transition">
-              استعادة الجلسة السابقة
+            <button type="button" id="btnRestorePreviousSession" onclick="restorePreviousIdbSession()" class="hidden px-2.5 py-1 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-700 text-[11px] font-medium text-slate-300 hover:text-white cursor-pointer transition">
+              استعادة الجلسة
             </button>
           </div>
 
@@ -3039,10 +3039,10 @@
                 type="button"
                 id="btnPrimaryQuickSearch"
                 onclick="triggerPrimaryManualSearch(event)"
-                class="w-full sm:w-auto sm:min-w-[240px] min-h-[46px] px-8 py-2.5 rounded-full bg-[#10b981] hover:bg-emerald-400 active:scale-[0.99] text-[#0b1320] font-extrabold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition shadow-lg shadow-emerald-500/20 disabled:opacity-60 disabled:cursor-wait"
+                class="w-full sm:w-auto sm:min-w-[180px] min-h-[38px] px-6 py-2 rounded-full bg-[#10b981] hover:bg-emerald-400 active:scale-[0.99] text-[#0b1320] font-extrabold text-xs sm:text-sm inline-flex items-center justify-center gap-2 cursor-pointer transition shadow-md shadow-emerald-500/20 disabled:opacity-60 disabled:cursor-wait"
               >
-                <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
-                <span id="btnPrimaryQuickSearchLabel">ابحث الآن (مسح شامل)</span>
+                <i data-lucide="search" class="w-3.5 h-3.5 shrink-0"></i>
+                <span id="btnPrimaryQuickSearchLabel">مسح شامل</span>
               </button>
             </div>
 
@@ -3079,42 +3079,43 @@
             </div>
 
             <!-- Secondary Scope, Filter & Action Rows (Always visible on desktop; collapsible on mobile <= 768px) -->
-            <div id="mobileSearchSecondaryControls" class="space-y-3">
+            <div id="mobileSearchSecondaryControls" class="space-y-2.5">
               <!-- Row 2: Scope & Quick Filter Pills -->
               <div class="capsule-pill-row" aria-label="نطاق وفلاتر سريعة">
                 <button type="button" id="pill_all_quick" onclick="resetCapsuleQuickFilters()" class="smart-pill active capsule-pill-chip cursor-pointer">الكل</button>
                 <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill capsule-pill-chip cursor-pointer">مع هاتف</button>
-                <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح الآن</button>
-                <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة كاملة</button>
-                <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة لتحديد منطقة</button>
+                <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح</button>
+                <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة</button>
+                <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة</button>
               </div>
 
-              <!-- Row 3: Quick Action Pills (Excel + الإحداثيات, مسح شامل, خيارات) -->
-              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+              <!-- Row 3: Compact Quick Actions (Excel, مسح شامل, خيارات) -->
+              <div class="flex flex-wrap items-center gap-1.5 pt-0.5">
                 <button
                   type="button"
                   onclick="exportToExcel()"
-                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+                  title="تصدير إلى Excel مع الإحداثيات"
+                  class="min-h-[34px] px-3.5 py-1.5 rounded-full bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
                 >
                   <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
-                  <span>Excel + الإحداثيات</span>
+                  <span>Excel</span>
                 </button>
 
                 <button
                   type="button"
                   id="btnStartComprehensiveScan"
                   onclick="startLocationAwareComprehensiveScan(false)"
-                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-[#10b981]/45 text-[#10b981] hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                  class="min-h-[34px] px-3.5 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-[#10b981]/45 text-[#10b981] hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
                 >
                   <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
-                  <span>بدء المسح الشامل</span>
+                  <span>مسح شامل</span>
                 </button>
 
                 <button
                   type="button"
                   id="btnToggleCapsuleOptions"
                   onclick="toggleCapsuleAdvancedOptions()"
-                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-400/25 text-slate-200 hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                  class="min-h-[34px] px-3.5 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-400/25 text-slate-200 hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
                 >
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
                   <span>خيارات</span>
@@ -3284,19 +3285,19 @@
             </div>
 
             <div class="flex flex-wrap items-center gap-1.5">
-              <button type="button" id="mapDrawCircleBtn" onclick="selectMapDrawShapeTool('circle')" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition">
-                <span>دائرة بنصف قطر</span>
+              <button type="button" id="mapDrawCircleBtn" onclick="selectMapDrawShapeTool('circle')" class="px-2.5 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white text-xs font-semibold cursor-pointer transition">
+                <span>دائرة</span>
               </button>
-              <button type="button" id="mapDrawPolygonBtn" onclick="selectMapDrawShapeTool('polygon')" class="px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
-                <span>مضلع حر</span>
+              <button type="button" id="mapDrawPolygonBtn" onclick="selectMapDrawShapeTool('polygon')" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
+                <span>مضلع</span>
               </button>
-              <button type="button" id="mapDrawRectBtn" onclick="selectMapDrawShapeTool('rectangle')" class="px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
+              <button type="button" id="mapDrawRectBtn" onclick="selectMapDrawShapeTool('rectangle')" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">
                 <span>مستطيل</span>
               </button>
-              <button type="button" id="mapToggleHeatmapBtn" onclick="toggleMapHeatmapOverlay()" class="px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">كثافة حرارية</button>
-              <button type="button" onclick="setViewMode('map', 'streets')" class="px-2.5 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">شوارع</button>
-              <button type="button" onclick="setViewMode('map', 'hybrid')" class="px-2.5 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">قمر صناعي</button>
-              <button type="button" onclick="centerMapOnUserGps()" class="px-2.5 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">موقعي</button>
+              <button type="button" id="mapToggleHeatmapBtn" onclick="toggleMapHeatmapOverlay()" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-300 hover:text-white text-xs font-medium cursor-pointer transition">حرارية</button>
+              <button type="button" onclick="setViewMode('map', 'streets')" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">شوارع</button>
+              <button type="button" onclick="setViewMode('map', 'hybrid')" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">قمر صناعي</button>
+              <button type="button" onclick="centerMapOnUserGps()" class="px-2.5 py-1 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-white text-xs font-medium cursor-pointer transition">موقعي</button>
             </div>
           </div>
 
@@ -3327,14 +3328,14 @@
               </div>
             </div>
 
-            <div class="flex flex-wrap items-center gap-2">
-              <button type="button" onclick="scanAllActivitiesInDrawnCircle()" class="px-4 py-2 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition">
-                <span>مسح المنطقة المرسومة</span>
+            <div class="flex flex-wrap items-center gap-1.5">
+              <button type="button" onclick="scanAllActivitiesInDrawnCircle()" class="px-3 py-1.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center gap-1.5 cursor-pointer transition">
+                <span>مسح المنطقة</span>
               </button>
-              <button type="button" onclick="handleSearch(new Event('submit'))" class="px-3.5 py-2 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium text-xs cursor-pointer transition">
-                <span>بحث بالرسم</span>
+              <button type="button" onclick="handleSearch(new Event('submit'))" class="px-3 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700 text-slate-200 font-medium text-xs cursor-pointer transition">
+                <span>بحث</span>
               </button>
-              <button type="button" onclick="clearDrawnCircle(false)" class="px-3 py-2 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-red-400 font-medium text-xs cursor-pointer transition" title="مسح الرسم">
+              <button type="button" onclick="clearDrawnCircle(false)" class="px-2.5 py-1.5 rounded-lg bg-transparent hover:bg-slate-800 text-slate-400 hover:text-red-400 font-medium text-xs cursor-pointer transition" title="مسح الرسم">
                 مسح
               </button>
             </div>
@@ -3380,24 +3381,24 @@
                 type="button"
                 onclick="exportToExcel()"
                 title="تصدير جميع النتائج والإحداثيات وأرقام الهواتف مباشرة إلى ملف Excel"
-                class="min-h-[36px] md:min-h-[42px] px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm shrink-0"
+                class="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm shrink-0"
               >
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>تصدير Excel</span>
+                <span>Excel</span>
               </button>
 
               <button
                 type="button"
                 id="btnToggleMobileResultsTools"
                 onclick="toggleMobileResultsToolsDrawer()"
-                class="md:hidden min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0b1320] border border-slate-400/25 text-slate-200 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
+                class="md:hidden min-h-[34px] px-3 py-1.5 rounded-lg bg-[#0b1320] border border-slate-400/25 text-slate-200 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
               >
-                <span id="mobileResultsToolsLabel">فلترة وأدوات ▾</span>
+                <span id="mobileResultsToolsLabel">أدوات ▾</span>
               </button>
             </div>
 
-            <!-- Secondary Filter, Map & Export Tools (Always visible on desktop; collapsed behind "فلترة وأدوات ▾" on mobile) -->
-            <div id="mobileResultsToolsDrawer" class="flex flex-wrap items-center gap-2.5">
+            <!-- Secondary Filter, Map & Export Tools (Always visible on desktop; collapsed behind "أدوات ▾" on mobile) -->
+            <div id="mobileResultsToolsDrawer" class="flex flex-wrap items-center gap-2">
               <div class="results-toolbar-group" role="group" aria-label="الفلترة والترتيب">
                 <button
                   type="button"
@@ -3406,10 +3407,10 @@
                   aria-pressed="true"
                   title="إخفاء المنشآت غير المرتبطة بكلمة البحث الحالية"
                   style="border-color: #10b981; background-color: rgba(16, 185, 129, 0.16);"
-                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                  <span>مطابق للبحث فقط</span>
+                  <span>مطابق للبحث</span>
                   <span id="strictRelevanceCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold"></span>
                 </button>
                 <button
@@ -3417,7 +3418,7 @@
                   id="btnToggleSubLabelRefinement"
                   onclick="toggleSubLabelRefinementPanel()"
                   title="فتح لوحة عزل المسميات وترتيب أولوياتها في العرض وملف Excel"
-                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                   <span>فلترة وترتيب متقدم</span>
@@ -3430,16 +3431,16 @@
                   type="button"
                   onclick="switchAppView('view-map')"
                   title="عرض المواقع المستخرجة على الخريطة التفاعلية"
-                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                  <span>عرض الخريطة</span>
+                  <span>الخريطة</span>
                 </button>
                 <button
                   type="button"
                   onclick="copyAllPhones()"
                   title="نسخ جميع أرقام الهواتف المستخرجة إلى الحافظة بضغطة واحدة"
-                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                   <span>نسخ الأرقام</span>
@@ -3448,10 +3449,10 @@
                   type="button"
                   onclick="switchAppView('view-export')"
                   title="فتح إعدادات وصيغ التصدير المتقدمة (Excel، CSV، JSON، واتساب)"
-                  class="mobile-span-2 btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                  class="mobile-span-2 btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
                 >
                   <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                  <span>إعدادات التصدير</span>
+                  <span>التصدير</span>
                 </button>
               </div>
             </div>
@@ -3491,10 +3492,10 @@
           </div>
 
           <!-- Instant In-Results Search + Language-Aware Alphabetical Sort & Starting-Letter Filter Bar -->
-          <div id="inResultsSearchBarCard" class="bg-[#131f33] border border-slate-400/20 rounded-xl p-3 sm:p-3.5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+          <div id="inResultsSearchBarCard" class="bg-[#131f33] border border-slate-400/20 rounded-xl p-2.5 flex flex-col md:flex-row items-stretch md:items-center gap-2">
             <!-- Instant Search Box (Debounced ~180ms) -->
-            <div id="inResultsSearchBoxWrap" class="relative flex-1 min-w-0 flex items-center bg-[#0b1320] border border-slate-400/20 focus-within:border-[#10b981] rounded-xl px-3 min-h-[42px] gap-2 transition">
-              <i data-lucide="search" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <div id="inResultsSearchBoxWrap" class="relative flex-1 min-w-0 flex items-center bg-[#0b1320] border border-slate-400/20 focus-within:border-[#10b981] rounded-lg px-3 min-h-[36px] gap-2 transition">
+              <i data-lucide="search" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
               <input
                 type="text"
                 id="inResultsSearchInput"
@@ -3502,33 +3503,33 @@
                 spellcheck="false"
                 oninput="onInResultsSearchInput(this.value)"
                 placeholder="ابحث بالاسم، الحي، أو رقم الهاتف..."
-                class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none py-2"
+                class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none py-1.5"
               />
               <button
                 type="button"
                 id="btnClearInResultsSearch"
                 onclick="clearInResultsSearch()"
                 title="مسح البحث"
-                class="hidden shrink-0 w-7 h-7 rounded-lg bg-[#131f33] hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer transition"
+                class="hidden shrink-0 w-6 h-6 rounded-md bg-[#131f33] hover:bg-slate-700 text-slate-300 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer transition"
               >
                 ✕
               </button>
             </div>
 
             <!-- Sort & Starting-Letter Controls (Collapsed with mobile tools drawer on <= 768px) -->
-            <div id="inResultsSortDropdownsWrap" class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <div id="inResultsSortDropdownsWrap" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
               <select
                 id="resultsSortSelect"
                 onchange="onResultsSortModeChange(this.value)"
                 aria-label="ترتيب النتائج"
                 title="اختر طريقة ترتيب النتائج المعروضة"
-                class="flex-1 sm:flex-none min-h-[42px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer"
+                class="flex-1 sm:flex-none min-h-[36px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
               >
                 <option value="default">الترتيب: الافتراضي</option>
-                <option value="rating_desc">الترتيب: الأعلى تقييماً</option>
-                <option value="nearest">الترتيب: الأقرب</option>
-                <option value="alpha_asc">الترتيب: بالاسم (أ ← ي)</option>
-                <option value="alpha_desc">الترتيب: بالاسم (ي ← أ)</option>
+                <option value="rating_desc">الأعلى تقييماً</option>
+                <option value="nearest">الأقرب</option>
+                <option value="alpha_asc">بالاسم (أ ← ي)</option>
+                <option value="alpha_desc">بالاسم (ي ← أ)</option>
               </select>
 
               <select
@@ -3536,27 +3537,12 @@
                 onchange="onResultsLetterFilterChange(this.value)"
                 aria-label="تصفية حسب الحرف الأول"
                 title="تصفية النتائج حسب الحرف الأول من الاسم"
-                class="min-h-[42px] min-w-[104px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-xl px-3 py-2 text-xs font-semibold focus:outline-none cursor-pointer"
+                class="min-h-[36px] min-w-[96px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
               >
                 <option value="all">الحرف: الكل</option>
               </select>
 
-              <span id="inResultsFilterCountBadge" class="hidden px-2.5 py-1.5 rounded-lg bg-[#0b1320] border border-emerald-500/30 text-emerald-400 font-num font-bold text-xs whitespace-nowrap"></span>
-            </div>
-          </div>
-
-          <!-- Multi-Slot One-Tap Utility Filter Pills & Live Phone Coverage Strip (Hidden when 0 results) -->
-          <div id="resultsQuickFilterPillsBar" class="hidden bg-[#131f33] border border-slate-400/20 rounded-xl px-3 py-2 flex flex-wrap items-center gap-2">
-            <div class="capsule-pill-row" role="group" aria-label="فلاتر سريعة للنتائج">
-              <button type="button" id="resQuickPill_phone" onclick="toggleResultsQuickUtilityFilter('phone')" title="عرض المواقع التي تحتوي على رقم هاتف فقط" class="smart-pill capsule-pill-chip cursor-pointer">📞 بأرقام فقط</button>
-              <button type="button" id="resQuickPill_open" onclick="toggleResultsQuickUtilityFilter('open')" title="عرض المواقع المفتوحة الآن فقط" class="smart-pill capsule-pill-chip cursor-pointer">🟢 مفتوح الآن</button>
-              <button type="button" id="resQuickPill_highRating" onclick="toggleResultsQuickUtilityFilter('highRating')" title="عرض المواقع ذات التقييم 4.5 فأعلى" class="smart-pill capsule-pill-chip cursor-pointer">⭐ تقييم 4.5+</button>
-              <button type="button" id="resQuickPill_verifiedMap" onclick="toggleResultsQuickUtilityFilter('verifiedMap')" title="عرض المواقع الموثّقة بإحداثيات دقيقة على الخريطة" class="smart-pill capsule-pill-chip cursor-pointer">📍 موثّق بالخريطة</button>
-              <button type="button" id="btnResetQuickUtilityFilters" onclick="resetResultsQuickUtilityFilters()" title="إلغاء جميع الفلاتر السريعة" class="hidden capsule-pill-chip bg-[#0b1320] hover:bg-slate-800 border border-amber-400/40 text-amber-300 cursor-pointer transition">✕ الكل</button>
-            </div>
-            <div class="flex flex-wrap items-center gap-2 text-[11px] font-num mr-auto">
-              <span id="resPhoneCoverageChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-emerald-500/30 text-emerald-300 font-bold whitespace-nowrap">📞 الهواتف: 0 (0%)</span>
-              <span id="resActiveFilterChip" class="px-2.5 py-1 rounded-full bg-[#0b1320] border border-slate-400/20 text-slate-200 font-bold whitespace-nowrap">🔎 المعروض: 0 / 0</span>
+              <span id="inResultsFilterCountBadge" class="hidden px-2 py-1 rounded-lg bg-[#0b1320] border border-emerald-500/30 text-emerald-400 font-num font-bold text-xs whitespace-nowrap"></span>
             </div>
           </div>
 
@@ -4330,7 +4316,7 @@
         ? (drawer.classList.toggle('mobile-expanded', forceState), forceState)
         : drawer.classList.toggle('mobile-expanded');
       if (sortWrap) sortWrap.classList.toggle('mobile-expanded', expanded);
-      if (lbl) lbl.innerText = expanded ? 'فلترة وأدوات ▴' : 'فلترة وأدوات ▾';
+      if (lbl) lbl.innerText = expanded ? 'أدوات ▴' : 'أدوات ▾';
       if (btn) {
         btn.setAttribute('aria-expanded', expanded ? 'true' : 'false');
         btn.style.borderColor = expanded ? '#10b981' : '';
@@ -4424,7 +4410,7 @@
       }
       const primaryLabelEl = document.getElementById('btnPrimaryQuickSearchLabel');
       if (primaryLabelEl) {
-        primaryLabelEl.innerText = hasQuery ? 'ابحث الآن' : 'ابحث الآن (مسح شامل)';
+        primaryLabelEl.innerText = hasQuery ? 'بحث' : 'مسح شامل';
       }
       if (cityLabelEl) {
         const cityTxt = String(locEl?.value || '').trim() || String(window.lastAutoDetectedGpsCity || '').trim() || 'صنعاء';

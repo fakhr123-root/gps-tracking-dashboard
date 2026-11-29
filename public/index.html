@@ -56,8 +56,8 @@
     }
     .app-boot-card {
       background: #131f33;
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       border-radius: 16px;
       padding: 20px 28px;
       display: flex;
@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v45_context_aware_advanced_filter';
+      var CURRENT_APP_VER = 'v46_instant_visible_loader_fast_boot';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -177,8 +177,8 @@
       } catch (e) {}
     })();
   </script>
-  <!-- Tailwind CSS (Loaded immediately & cached by SW for instant styled paint) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <!-- Tailwind CSS (Deferred so #bootSplash "جاري التحميل..." paints instantly with zero blank screen) -->
+  <script defer src="https://cdn.tailwindcss.com"></script>
   <!-- Google Fonts: Cairo & Orbitron (Non-Blocking Async Load) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -278,8 +278,8 @@
     }
     .app-boot-card {
       background: #131f33;
-      border: 1px solid rgba(148, 163, 184, 0.16);
-      box-shadow: 0 10px 24px rgba(2, 6, 23, 0.5), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      border: 1px solid rgba(16, 185, 129, 0.35);
+      box-shadow: 0 12px 28px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.08);
       border-radius: 16px;
       padding: 20px 28px;
       display: flex;
@@ -1927,7 +1927,7 @@
       if (document.body) document.body.removeAttribute('data-ui-ready');
       var splash = document.getElementById('bootSplash');
       if (splash) splash.style.display = 'flex';
-      // Hard independent fallback timer (<= 2600ms) so "جاري التحميل..." can NEVER hang indefinitely
+      // Hard independent fallback timer (<= 1800ms) so "جاري التحميل..." is always visible immediately and never hangs
       window.__hardBootSplashTimer = setTimeout(function () {
         try {
           document.documentElement.classList.add('app-ready');
@@ -1935,7 +1935,7 @@
           var s = document.getElementById('bootSplash');
           if (s) s.style.display = 'none';
         } catch (e) {}
-      }, 2600);
+      }, 1800);
     })();
   </script>
 
@@ -12113,6 +12113,10 @@
       const markReady = () => {
         if (revealed) return;
         revealed = true;
+        if (window.__hardBootSplashTimer) {
+          clearTimeout(window.__hardBootSplashTimer);
+          window.__hardBootSplashTimer = null;
+        }
         if (!document.documentElement.classList.contains('app-ready')) {
           document.documentElement.classList.add('app-ready');
         }
@@ -12132,16 +12136,16 @@
         if (isTailwindStylesReady()) {
           requestAnimationFrame(() => requestAnimationFrame(markReady));
         } else {
-          setTimeout(checkLoop, 40);
+          setTimeout(checkLoop, 35);
         }
       };
       checkLoop();
 
-      // Guaranteed safety timer (700ms once window.load fires, or 2500ms hard cap if CDN is offline)
+      // Guaranteed fast safety timer (250ms once window.load fires, or 1800ms hard cap if CDN is slow/offline)
       window.addEventListener('load', () => {
-        setTimeout(markReady, 700);
+        setTimeout(markReady, 250);
       }, { once: true });
-      setTimeout(markReady, 2500);
+      setTimeout(markReady, 1800);
     }
 
     window.addEventListener('DOMContentLoaded', () => {

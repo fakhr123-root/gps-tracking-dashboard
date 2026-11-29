@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v52_adaptive_subcell_split_and_timeout';
+      var CURRENT_APP_VER = 'v53_clean_scan_panel_no_pct_bar';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2658,12 +2658,7 @@
           </div>
         </div>
 
-        <div class="w-full bg-[#0b1320] border border-slate-400/15 h-2 rounded-full overflow-hidden">
-          <div id="progressBar" class="bg-emerald-500 h-full w-0 transition-all duration-300 rounded-full"></div>
-        </div>
-
         <div class="scan-progress-metrics notranslate" translate="no">
-          <span id="progressPercentBadge" class="scan-metric-chip text-emerald-400 font-num font-bold">0%</span>
           <span id="progressRatio" class="scan-metric-chip text-slate-200 font-num font-semibold">0 موقع فريد</span>
           <span id="quadtreeCellsBadge" class="scan-metric-chip text-slate-400 font-num">الخلايا: 0 / 0</span>
           <span id="progressDualEngineBadge" class="scan-metric-chip text-slate-400 font-num">Google: 0 | OSM: 0</span>
@@ -6923,7 +6918,7 @@
       const progressRatio = document.getElementById('progressRatio');
 
       progressContainer.classList.remove('hidden');
-      progressBar.style.width = '2%';
+      if (progressBar) progressBar.style.width = '2%';
       const initPctBadge = document.getElementById('progressPercentBadge');
       if (initPctBadge) initPctBadge.innerText = '2%';
       const initQuadBadge = document.getElementById('quadtreeCellsBadge');
@@ -7154,7 +7149,7 @@
         const clamped = Math.min(Math.max(Math.floor(rawPercent), 0), maxCap);
         if (clamped > 0 || clamped === 100) hasKnownTotal = true;
         maxDisplayedProgressPercent = Math.max(maxDisplayedProgressPercent, clamped);
-        progressBar.style.width = `${maxDisplayedProgressPercent}%`;
+        if (progressBar) progressBar.style.width = `${maxDisplayedProgressPercent}%`;
         const pctEl = document.getElementById('progressPercentBadge');
         if (pctEl) pctEl.innerText = `${maxDisplayedProgressPercent}%`;
       }

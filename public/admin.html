@@ -192,7 +192,19 @@
     .kpi-emerald:hover,
     .kpi-blue:hover,
     .kpi-purple:hover {
-      border-color: rgba(16, 185, 129, 0.45);
+      border-color: rgba(16, 185, 129, 0.55);
+      transform: translateY(-2px);
+    }
+    .kpi-nav-card {
+      cursor: pointer;
+      outline: none;
+    }
+    .kpi-nav-card:focus-visible {
+      box-shadow: 0 0 0 2px #10b981, 0 10px 24px rgba(2, 6, 23, 0.5);
+    }
+    .kpi-nav-card.kpi-nav-active {
+      border-color: #10b981 !important;
+      box-shadow: 0 0 0 1px rgba(16, 185, 129, 0.5), 0 12px 26px rgba(16, 185, 129, 0.16) !important;
     }
     button:active:not(:disabled) {
       transform: translateY(1px);
@@ -421,48 +433,82 @@
           </div>
         </div>
 
-        <!-- 4 Clean Summary KPI Cards (2x2 on Phone, 4-col on Desktop) -->
-        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3">
-          <!-- Card 1: Top Active City -->
-          <div class="kpi-purple p-3.5 rounded-2xl flex items-center justify-between gap-2">
+        <!-- 4 Interactive Navigation KPI Summary Cards (2x2 on Phone, 4-col on Desktop) -->
+        <div class="grid grid-cols-2 lg:grid-cols-4 gap-3" role="navigation" aria-label="التنقل السريع عبر بطاقات الإحصائيات">
+          <!-- Card 1: Top Active City -> Live Radar Map -->
+          <div
+            id="kpiCard_city"
+            role="button"
+            tabindex="0"
+            onclick="navigateFromAdminKpiCard('city')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateFromAdminKpiCard('city');}"
+            title="اضغط للانتقال إلى خريطة الرادار المباشرة والتركيز على المدينة النشطة"
+            class="kpi-purple kpi-nav-card p-3.5 rounded-2xl flex items-center justify-between gap-2"
+          >
             <div class="text-right min-w-0">
               <p class="text-[11px] text-slate-400 font-bold">المدينة النشطة</p>
               <h3 id="statTopCity" class="text-base sm:text-xl font-black text-[#f1f5f9] mt-0.5 truncate">صنعاء</h3>
+              <span class="text-[9.5px] text-emerald-400/85 font-semibold">عرض على الخريطة ↗</span>
             </div>
             <div class="w-9 h-9 rounded-xl bg-[#0b1320] border border-[#10b981]/35 flex items-center justify-center text-[#10b981] shrink-0">
               <i data-lucide="map-pin" class="w-4 h-4"></i>
             </div>
           </div>
 
-          <!-- Card 2: Live Searches -->
-          <div class="kpi-blue p-3.5 rounded-2xl flex items-center justify-between gap-2">
+          <!-- Card 2: Live Searches -> Dedicated Search Queries Log -->
+          <div
+            id="kpiCard_searches"
+            role="button"
+            tabindex="0"
+            onclick="navigateFromAdminKpiCard('searches')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateFromAdminKpiCard('searches');}"
+            title="اضغط للانتقال مباشرة إلى سجل عمليات البحث (ماذا بحثوا)"
+            class="kpi-blue kpi-nav-card p-3.5 rounded-2xl flex items-center justify-between gap-2"
+          >
             <div class="text-right min-w-0">
               <p class="text-[11px] text-slate-400 font-bold">عمليات البحث</p>
               <h3 id="statTotalSearches" class="text-base sm:text-xl font-black font-num text-[#f1f5f9] mt-0.5">0</h3>
+              <span class="text-[9.5px] text-emerald-400/85 font-semibold">سجل عمليات البحث ↗</span>
             </div>
             <div class="w-9 h-9 rounded-xl bg-[#0b1320] border border-[#10b981]/35 flex items-center justify-center text-[#10b981] shrink-0">
               <i data-lucide="trending-up" class="w-4 h-4"></i>
             </div>
           </div>
 
-          <!-- Card 3: Active GPS Devices -->
-          <div class="kpi-emerald p-3.5 rounded-2xl flex items-center justify-between gap-2">
+          <!-- Card 3: Active GPS Devices -> Live GPS Sessions & Tracking View -->
+          <div
+            id="kpiCard_gps"
+            role="button"
+            tabindex="0"
+            onclick="navigateFromAdminKpiCard('gps')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateFromAdminKpiCard('gps');}"
+            title="اضغط لعرض الأجهزة المتصلة بـ GPS والإحداثيات الحية"
+            class="kpi-emerald kpi-nav-card p-3.5 rounded-2xl flex items-center justify-between gap-2"
+          >
             <div class="text-right min-w-0">
               <p class="text-[11px] text-emerald-300 font-bold">أجهزة GPS</p>
               <h3 id="statGpsVisitors" class="text-base sm:text-xl font-black font-num text-[#f1f5f9] mt-0.5">0</h3>
-              <p id="statGpsBreakdown" class="text-[10px] text-emerald-300/80 font-semibold truncate">بإحداثيات GPS حقيقية</p>
+              <p id="statGpsBreakdown" class="text-[10px] text-emerald-300/80 font-semibold truncate">الأجهزة النشطة ↗</p>
             </div>
             <div class="w-9 h-9 rounded-xl bg-[#0b1320] border border-[#10b981]/50 flex items-center justify-center text-[#10b981] shrink-0">
               <i data-lucide="compass" class="w-4 h-4"></i>
             </div>
           </div>
 
-          <!-- Card 4: Total Visitors -->
-          <div class="kpi-cyan p-3.5 rounded-2xl flex items-center justify-between gap-2">
+          <!-- Card 4: Total Visitors -> Separated Accounts (@username) & Visitors / Login Attempts -->
+          <div
+            id="kpiCard_visitors"
+            role="button"
+            tabindex="0"
+            onclick="navigateFromAdminKpiCard('visitors')"
+            onkeydown="if(event.key==='Enter'||event.key===' '){event.preventDefault();navigateFromAdminKpiCard('visitors');}"
+            title="اضغط لعرض قوائم الحسابات المسجّلة (@username) والزوار ومحاولات الدخول منفصلة"
+            class="kpi-cyan kpi-nav-card p-3.5 rounded-2xl flex items-center justify-between gap-2"
+          >
             <div class="text-right min-w-0">
               <p class="text-[11px] text-slate-400 font-bold">إجمالي الزوار</p>
               <h3 id="statTotalVisitors" class="text-base sm:text-xl font-black font-num text-[#f1f5f9] mt-0.5">0</h3>
-              <p id="statTotalVisitorsBreakdown" class="text-[10px] text-slate-400 font-semibold truncate">0 حسابات مسجلة</p>
+              <p id="statTotalVisitorsBreakdown" class="text-[10px] text-slate-400 font-semibold truncate">0 حسابات مسجلة ↗</p>
             </div>
             <div class="w-9 h-9 rounded-xl bg-[#0b1320] border border-slate-400/25 flex items-center justify-center text-[#10b981] shrink-0">
               <i data-lucide="users" class="w-4 h-4"></i>
@@ -712,23 +758,23 @@
             <div id="usernameFullDossierPanel" class="hidden pt-2.5 border-t border-[#10b981]/30"></div>
           </div>
 
-          <!-- CLEAN 4-TAB NAVIGATION BAR (Active / Registered / Pre-Login Devices / User Searches) -->
-          <div id="usersSubTabBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2">
-            <button type="button" id="usersSubTabBtn_registered" onclick="switchUsersSubTab('registered')" class="px-3 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition shadow-sm">
-              <span class="flex items-center gap-1.5"><span>👤</span><span>اليوزرات المسجّلة</span></span>
+          <!-- CLEAN 4-TAB SEPARATED LISTS BAR (Accounts @username | Active GPS | Visitors & Login Attempts | Search Queries) -->
+          <div id="usersSubTabBar" class="grid grid-cols-2 lg:grid-cols-4 gap-2.5">
+            <button type="button" id="usersSubTabBtn_registered" onclick="switchUsersSubTab('registered')" class="px-3.5 py-2.5 rounded-xl bg-emerald-500/20 border border-emerald-400/60 text-emerald-200 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition shadow-sm">
+              <span class="flex items-center gap-1.5"><span>👤</span><span>حسابات @username</span></span>
               <span id="usersSubTabCount_registered" class="px-2 py-0.5 rounded-full bg-emerald-500/25 text-emerald-200 text-[10px] font-num font-black">0</span>
             </button>
-            <button type="button" id="usersSubTabBtn_active" onclick="switchUsersSubTab('active')" class="px-3 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
-              <span class="flex items-center gap-1.5"><span>🟢</span><span>النشطون الآن</span></span>
-              <span id="usersSubTabCount_active" class="px-2 py-0.5 rounded-full bg-slate-800 text-emerald-300 text-[10px] font-num font-black">0</span>
+            <button type="button" id="usersSubTabBtn_active" onclick="switchUsersSubTab('active')" class="px-3.5 py-2.5 rounded-xl bg-[#131f33] hover:bg-slate-800 border border-slate-400/20 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
+              <span class="flex items-center gap-1.5"><span>🟢</span><span>أجهزة GPS النشطة</span></span>
+              <span id="usersSubTabCount_active" class="px-2 py-0.5 rounded-full bg-[#0b1320] text-emerald-300 text-[10px] font-num font-black">0</span>
             </button>
-            <button type="button" id="usersSubTabBtn_prelogin" onclick="switchUsersSubTab('prelogin')" class="px-3 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
-              <span class="flex items-center gap-1.5"><span>🚫</span><span>محاولات مرفوضة / قبل الدخول</span></span>
-              <span id="usersSubTabCount_prelogin" class="px-2 py-0.5 rounded-full bg-slate-800 text-amber-300 text-[10px] font-num font-black">0</span>
+            <button type="button" id="usersSubTabBtn_prelogin" onclick="switchUsersSubTab('prelogin')" class="px-3.5 py-2.5 rounded-xl bg-[#131f33] hover:bg-slate-800 border border-slate-400/20 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
+              <span class="flex items-center gap-1.5"><span>🚫</span><span>الزوار ومحاولات الدخول</span></span>
+              <span id="usersSubTabCount_prelogin" class="px-2 py-0.5 rounded-full bg-[#0b1320] text-amber-300 text-[10px] font-num font-black">0</span>
             </button>
-            <button type="button" id="usersSubTabBtn_searches" onclick="switchUsersSubTab('searches')" class="px-3 py-2.5 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-800 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
-              <span class="flex items-center gap-1.5"><span>🔍</span><span>ماذا بحثوا</span></span>
-              <span id="usersSubTabCount_searches" class="px-2 py-0.5 rounded-full bg-slate-800 text-cyan-300 text-[10px] font-num font-black">0</span>
+            <button type="button" id="usersSubTabBtn_searches" onclick="switchUsersSubTab('searches')" class="px-3.5 py-2.5 rounded-xl bg-[#131f33] hover:bg-slate-800 border border-slate-400/20 text-slate-300 text-xs font-extrabold flex items-center justify-between gap-2 cursor-pointer transition">
+              <span class="flex items-center gap-1.5"><span>🔍</span><span>عمليات البحث (ماذا بحثوا)</span></span>
+              <span id="usersSubTabCount_searches" class="px-2 py-0.5 rounded-full bg-[#0b1320] text-cyan-300 text-[10px] font-num font-black">0</span>
             </button>
           </div>
 
@@ -967,6 +1013,43 @@
         history.pushState({ adminGuard: true, step: stepName, ts: Date.now() }, '', location.href);
       } catch (e) {}
     }
+
+    function setActiveAdminKpiCard(cardKey) {
+      ['city', 'searches', 'gps', 'visitors'].forEach((k) => {
+        const el = document.getElementById(`kpiCard_${k}`);
+        if (el) el.classList.toggle('kpi-nav-active', k === cardKey);
+      });
+    }
+
+    function navigateFromAdminKpiCard(cardKey) {
+      setActiveAdminKpiCard(cardKey);
+      let scrollTargetId = 'section_radar';
+      if (cardKey === 'searches') {
+        switchAdminTab('searches');
+        scrollTargetId = 'section_searches';
+      } else if (cardKey === 'gps') {
+        switchAdminTab('visitors');
+        if (typeof switchUsersSubTab === 'function') switchUsersSubTab('active');
+        scrollTargetId = 'usersSubPanel_sessionsCard';
+      } else if (cardKey === 'visitors') {
+        switchAdminTab('visitors');
+        if (typeof switchUsersSubTab === 'function') switchUsersSubTab('registered');
+        scrollTargetId = 'usersSubTabBar';
+      } else {
+        switchAdminTab('radar');
+        if (typeof centerOnLatestVisitor === 'function') {
+          setTimeout(() => { try { centerOnLatestVisitor(); } catch (_) {} }, 140);
+        }
+        scrollTargetId = 'section_radar';
+      }
+      setTimeout(() => {
+        const target = document.getElementById(scrollTargetId);
+        if (target && typeof target.scrollIntoView === 'function') {
+          target.scrollIntoView({ behavior: 'smooth', block: 'start' });
+        }
+      }, 70);
+    }
+    window.navigateFromAdminKpiCard = navigateFromAdminKpiCard;
 
     function switchAdminTab(tabName, isBackStep = false) {
       if (!isBackStep && tabName !== currentAdminTab) {

@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v43_nonblocking_boot_fix';
+      var CURRENT_APP_VER = 'v44_live_cell_counter_sync';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -6973,12 +6973,36 @@
         }
       }
 
-      // UI Progress helpers: drive progress bar smoothly & genuinely in parallel with BOTH settled cells AND live extracted places
+      // UI Progress helpers: drive progress bar & live cell counter smoothly in parallel with settled cells AND live extracted places
       let lastKnownScannedCells = 0;
       let lastKnownTotalCells = 0;
+      let lastKnownSubdividedCells = 0;
       let lastKnownDeduplicatedTotal = 0;
+      let liveProcessedBatchCells = 0;
       if (progressBar) {
         progressBar.style.transition = 'width 0.35s ease-out';
+      }
+
+      function syncLiveCellCounterBadge(isFinalComplete = false) {
+        const qtBadge = document.getElementById('quadtreeCellsBadge');
+        const dqQt = document.getElementById('dqQuadtreeCellsValue');
+        const subTxt = lastKnownSubdividedCells > 0 ? ` (تفرع: ${lastKnownSubdividedCells})` : '';
+        let displayScanned = 0;
+        let displayTotal = 36;
+        if (lastKnownTotalCells > 0 && lastKnownScannedCells > 0) {
+          displayTotal = Math.max(lastKnownTotalCells, lastKnownScannedCells);
+          displayScanned = isFinalComplete ? displayTotal : lastKnownScannedCells;
+        } else {
+          const derivedCells = Math.max(liveProcessedBatchCells, fetchedPagesCount, Math.ceil(extractedPlaces.length / 25));
+          displayTotal = isFinalComplete ? Math.max(1, derivedCells) : Math.max(36, derivedCells + 4);
+          displayScanned = isFinalComplete ? displayTotal : Math.min(displayTotal - 1, derivedCells);
+        }
+        const badgeText = `🔲 الخلايا: ${displayScanned.toLocaleString()} / ${displayTotal.toLocaleString()}${subTxt}`;
+        if (qtBadge) {
+          qtBadge.classList.remove('hidden');
+          qtBadge.innerText = badgeText;
+        }
+        if (dqQt) dqQt.innerText = `${displayScanned.toLocaleString()} / ${displayTotal.toLocaleString()}${subTxt}`;
       }
 
       function hideScanLoadingSpinners() {
@@ -7007,10 +7031,14 @@
           if (typeof data.totalCells === 'number' && data.totalCells > 0) {
             lastKnownTotalCells = Math.max(data.totalCells, lastKnownScannedCells);
           }
+          if (typeof data.subdividedCells === 'number' && data.subdividedCells > 0) {
+            lastKnownSubdividedCells = Math.max(lastKnownSubdividedCells, data.subdividedCells);
+          }
           if (typeof data.deduplicatedTotal === 'number' && data.deduplicatedTotal > 0) {
             lastKnownDeduplicatedTotal = Math.max(lastKnownDeduplicatedTotal, data.deduplicatedTotal);
           }
         }
+        syncLiveCellCounterBadge(false);
 
         // 1. Cell/grid ratio progress (0..98)
         let cellPct = 0;
@@ -7048,6 +7076,7 @@
       function applyDynamicPageCounter(pageNum) {
         const nextPage = Math.max(fetchedPagesCount, Number(pageNum) || 0, Math.ceil(extractedPlaces.length / 20), 1);
         fetchedPagesCount = nextPage;
+        liveProcessedBatchCells = Math.max(liveProcessedBatchCells + 1, nextPage);
         syncParallelExtractionProgress(null);
       }
 
@@ -7153,7 +7182,8 @@
             }
             updateStats();
           }
-          // 3. Synchronize final progress badges with exact extractedPlaces.length
+          // 3. Synchronize final progress badges with exact extractedPlaces.length & finalized cell count
+          syncLiveCellCounterBadge(true);
           progressRatio.innerText = `✅ صافي بدون تكرار: ${extractedPlaces.length.toLocaleString()} موقع`;
           const netBadgeFinal = document.getElementById('telemetryNetDedupBadge');
           if (netBadgeFinal) netBadgeFinal.innerText = `✅ الإجمالي الصافي: ${extractedPlaces.length.toLocaleString()}`;

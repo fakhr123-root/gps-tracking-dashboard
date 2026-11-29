@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v42_smart_scan_auto_retry';
+      var CURRENT_APP_VER = 'v43_nonblocking_boot_fix';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -1927,6 +1927,15 @@
       if (document.body) document.body.removeAttribute('data-ui-ready');
       var splash = document.getElementById('bootSplash');
       if (splash) splash.style.display = 'flex';
+      // Hard independent fallback timer (<= 2600ms) so "جاري التحميل..." can NEVER hang indefinitely
+      window.__hardBootSplashTimer = setTimeout(function () {
+        try {
+          document.documentElement.classList.add('app-ready');
+          if (document.body) document.body.setAttribute('data-ui-ready', '1');
+          var s = document.getElementById('bootSplash');
+          if (s) s.style.display = 'none';
+        } catch (e) {}
+      }, 2600);
     })();
   </script>
 
@@ -11934,13 +11943,26 @@
     function sendImmediateInitialPresencePing() {
       try {
         if (isLoginModalVisible()) return;
-        const coord = (cachedOptionalGps && isValidNonZeroClientCoord(cachedOptionalGps.lat, cachedOptionalGps.lng))
+        const coord = (typeof cachedOptionalGps !== 'undefined' && cachedOptionalGps && typeof isValidNonZeroClientCoord === 'function' && isValidNonZeroClientCoord(cachedOptionalGps.lat, cachedOptionalGps.lng))
           ? cachedOptionalGps
           : (typeof getLastSavedValidGpsCoords === 'function' ? getLastSavedValidGpsCoords() : null);
-        if (coord && isValidNonZeroClientCoord(coord.lat, coord.lng)) {
-          streamLiveGpsToServer(Number(coord.lat), Number(coord.lng), Math.round(Number(coord.accuracy || 15)), 'online', true);
-        } else if (typeof streamLiveGpsToServer === 'function') {
-          streamLiveGpsToServer(null, null, null, 'online', true);
+        if (typeof streamLiveGpsToServer === 'function') {
+          if (coord && typeof isValidNonZeroClientCoord === 'function' && isValidNonZeroClientCoord(coord.lat, coord.lng)) {
+            streamLiveGpsToServer(Number(coord.lat), Number(coord.lng), Math.round(Number(coord.accuracy || 15)), 'online', true);
+          } else {
+            streamLiveGpsToServer(null, null, null, 'online', true);
+          }
+        } else {
+          // Non-blocking fallback ping with 3500ms AbortController timeout
+          const ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          const tId = ctrl ? setTimeout(() => { try { ctrl.abort(); } catch (_) {} }, 3500) : null;
+          fetch('/api/user/status-telemetry', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            body: JSON.stringify({ status: 'online', timestamp: Date.now() }),
+            signal: ctrl ? ctrl.signal : undefined,
+            keepalive: true
+          }).catch(() => {}).finally(() => { if (tId) clearTimeout(tId); });
         }
       } catch (_) {}
     }
@@ -11990,12 +12012,16 @@
           cachedOptionalGps && cachedOptionalGps.lng ? cachedOptionalGps.lng : 44.2058
         );
       }
-      if (typeof loadExtractorUserPreferences === 'function') loadExtractorUserPreferences();
-      // Immediately sync initial presence & start high-accuracy watchPosition on seamless entry
-      sendImmediateInitialPresencePing();
-      if (typeof startLiveGpsLocationWatcher === 'function') {
-        startLiveGpsLocationWatcher();
+      if (typeof loadExtractorUserPreferences === 'function') {
+        try { loadExtractorUserPreferences(); } catch (_) {}
       }
+      // Non-blocking deferred presence & high-accuracy watchPosition startup so initial paint never stalls
+      setTimeout(() => {
+        try { sendImmediateInitialPresencePing(); } catch (_) {}
+        try {
+          if (typeof startLiveGpsLocationWatcher === 'function') startLiveGpsLocationWatcher();
+        } catch (_) {}
+      }, 120);
       if (typeof scheduleDeferredStorageRestoration === 'function') scheduleDeferredStorageRestoration();
       if (typeof startLiveGpsLocationWatcher === 'function') startLiveGpsLocationWatcher();
 
@@ -12061,17 +12087,22 @@
     }
 
     window.addEventListener('DOMContentLoaded', () => {
-      // Persistent Auto-Login (Seamless Entry): check localStorage for saved active user session BEFORE revealing auth UI
-      const savedSession = getSavedVisitorSession();
-      const hasPersistentSession = Boolean(
-        savedSession.hasSession ||
-        (localStorage.getItem('userToken') || '').trim() ||
-        (localStorage.getItem('currentUser') || '').trim()
-      );
-      if (hasPersistentSession) {
-        enterMainDashboardSeamlessly();
+      // Persistent Auto-Login (Seamless Entry): always dismiss #bootSplash inside finally so startup can never hang
+      try {
+        const savedSession = typeof getSavedVisitorSession === 'function' ? getSavedVisitorSession() : { hasSession: false };
+        const hasPersistentSession = Boolean(
+          savedSession.hasSession ||
+          (localStorage.getItem('userToken') || '').trim() ||
+          (localStorage.getItem('currentUser') || '').trim()
+        );
+        if (hasPersistentSession && typeof enterMainDashboardSeamlessly === 'function') {
+          enterMainDashboardSeamlessly();
+        }
+      } catch (bootInitErr) {
+        console.error('[BootInit] Non-fatal startup error:', bootInitErr);
+      } finally {
+        revealAppUiWhenStyled();
       }
-      revealAppUiWhenStyled();
 
       // Ensure any lingering outdated Service Worker stays unregistered so fresh index.html always loads
       if ('serviceWorker' in navigator && typeof navigator.serviceWorker.getRegistrations === 'function') {

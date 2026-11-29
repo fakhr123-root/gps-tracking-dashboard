@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v36_compact_capsule_search_ui';
+      var CURRENT_APP_VER = 'v37_prominent_search_btn';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2404,6 +2404,19 @@
               </div>
             </div>
 
+            <!-- Prominent Primary Search Action Button directly below Capsule Search Bar -->
+            <div class="flex justify-center pt-0.5">
+              <button
+                type="button"
+                id="btnPrimaryQuickSearch"
+                onclick="triggerPrimaryManualSearch(event)"
+                class="w-full sm:w-auto sm:min-w-[240px] min-h-[46px] px-8 py-2.5 rounded-full bg-[#10b981] hover:bg-emerald-400 active:scale-[0.99] text-[#0b1320] font-extrabold text-sm inline-flex items-center justify-center gap-2.5 cursor-pointer transition shadow-lg shadow-emerald-500/20 disabled:opacity-60 disabled:cursor-wait"
+              >
+                <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+                <span id="btnPrimaryQuickSearchLabel">ابحث الآن</span>
+              </button>
+            </div>
+
             <!-- Row 1: Quick Category Pills -->
             <div class="capsule-pill-row" aria-label="الفئات السريعة">
               <button type="button" data-cat-key="grocery" data-cat-en="Grocery" onclick="triggerCategorySearch('بقالة', this)" class="cat-pill capsule-pill-chip cursor-pointer">بقالات</button>
@@ -3451,6 +3464,17 @@
       document.getElementById('btnNeighborhoodToggle')?.classList.remove('active');
     }
 
+    function triggerPrimaryManualSearch(ev) {
+      if (ev && ev.preventDefault) ev.preventDefault();
+      const manualQ = String(document.getElementById('queryInput')?.value || '').trim();
+      if (manualQ.length > 0) {
+        handleSearch(ev);
+      } else {
+        startLocationAwareComprehensiveScan(false);
+      }
+    }
+    window.triggerPrimaryManualSearch = triggerPrimaryManualSearch;
+
     function toggleCapsuleLocationEditor() {
       const row = document.getElementById('capsuleLocationEditRow');
       if (!row) return;
@@ -3500,6 +3524,10 @@
         quickBtn.classList.remove('hidden');
         quickBtn.style.display = '';
         quickBtn.title = hasQuery ? 'بحث سريع (أو Enter)' : 'بدء المسح الشامل (أو Enter)';
+      }
+      const primaryLabelEl = document.getElementById('btnPrimaryQuickSearchLabel');
+      if (primaryLabelEl) {
+        primaryLabelEl.innerText = hasQuery ? 'ابحث الآن' : 'ابحث الآن (مسح شامل)';
       }
       if (cityLabelEl) {
         const cityTxt = String(locEl?.value || '').trim() || String(window.lastAutoDetectedGpsCity || '').trim() || 'صنعاء';

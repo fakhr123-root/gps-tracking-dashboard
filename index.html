@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v34_parallel_progress_sync';
+      var CURRENT_APP_VER = 'v35_direct_manual_search_input';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2244,7 +2244,8 @@
                   spellcheck="false"
                   oninput="onQueryInputChange(this.value)"
                   onchange="onQueryInputChange(this.value)"
-                  placeholder="ابحث عن أي نشاط (بقالة، صيدلية، مطعم، شركة...)"
+                  enterkeyhint="search"
+                  placeholder="اكتب أي نشاط أو كلمة بحث يدوياً (بقالة، صيدلية، مطعم، شركة...)"
                   class="w-full bg-transparent text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
                 />
               </div>
@@ -2257,9 +2258,10 @@
                   id="locationInput"
                   autocomplete="off"
                   spellcheck="false"
+                  enterkeyhint="search"
                   value=""
-                  oninput="window.userManuallyEditedLocation = this.value.trim().length > 0 && this.value.trim() !== window.lastAutoDetectedGpsCity;"
-                  placeholder="المدينة أو الدولة (تلقائي)"
+                  oninput="window.userManuallyEditedLocation = this.value.trim().length > 0 && this.value.trim() !== window.lastAutoDetectedGpsCity; syncPrimarySearchActionButton();"
+                  placeholder="اكتب المدينة أو الدولة يدوياً (أو تلقائي)"
                   class="w-full bg-transparent text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
                 />
               </div>
@@ -2382,7 +2384,9 @@
                       id="neighborhoodInput"
                       autocomplete="off"
                       spellcheck="false"
-                      placeholder="الحي / الشارع (اختياري)"
+                      enterkeyhint="search"
+                      oninput="syncPrimarySearchActionButton()"
+                      placeholder="اكتب الحي أو الشارع يدوياً (اختياري)"
                       class="w-full bg-transparent text-xs text-white placeholder-slate-500 focus:outline-none"
                     />
                   </div>
@@ -11488,19 +11492,24 @@
       }, { passive: true });
     })();
 
-    // Smart single-button toggle initialization & Enter key routing for #queryInput
+    // Direct manual text search & Enter-key routing across #queryInput, #locationInput, and #neighborhoodInput
       syncPrimarySearchActionButton();
       if (typeof updateAdaptiveScanSpeedUI === 'function') updateAdaptiveScanSpeedUI();
       applySavedUserAvatarUI();
       const queryInputEl = document.getElementById('queryInput');
-      if (queryInputEl && !queryInputEl.dataset.smartToggleBound) {
-        queryInputEl.dataset.smartToggleBound = '1';
-        queryInputEl.addEventListener('input', syncPrimarySearchActionButton);
-        queryInputEl.addEventListener('change', syncPrimarySearchActionButton);
-        queryInputEl.addEventListener('keydown', (ev) => {
+      const locationInputEl = document.getElementById('locationInput');
+      const neighborhoodInputEl = document.getElementById('neighborhoodInput');
+
+      function bindManualSearchEnterTrigger(inputEl) {
+        if (!inputEl || inputEl.dataset.manualEnterBound === '1') return;
+        inputEl.dataset.manualEnterBound = '1';
+        inputEl.addEventListener('input', syncPrimarySearchActionButton);
+        inputEl.addEventListener('change', syncPrimarySearchActionButton);
+        inputEl.addEventListener('keydown', (ev) => {
           if (ev.key === 'Enter') {
             ev.preventDefault();
-            if (String(queryInputEl.value || '').trim().length > 0) {
+            const manualQ = String(document.getElementById('queryInput')?.value || '').trim();
+            if (manualQ.length > 0) {
               handleSearch(ev);
             } else {
               startLocationAwareComprehensiveScan(false);
@@ -11508,6 +11517,9 @@
           }
         });
       }
+      bindManualSearchEnterTrigger(queryInputEl);
+      bindManualSearchEnterTrigger(locationInputEl);
+      bindManualSearchEnterTrigger(neighborhoodInputEl);
 
       updateOfflineOverlayState(navigator.onLine === false);
       initDelegatedResultsCardListeners();

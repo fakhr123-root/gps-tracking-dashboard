@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v57_compact_buttons_clean_layout';
+      var CURRENT_APP_VER = 'v58_pure_black_light_3d_5col';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2197,6 +2197,277 @@
     body {
       top: 0px !important;
     }
+    /* ==================== PURE BLACK DARK / CLEAN LIGHT AUTO THEME + 3D STANDALONE CONTROLS + 5-COL CARDS ==================== */
+    :root {
+      --gr-bg: #000000;
+      --gr-surface: #0f1722;
+      --gr-surface-2: #152030;
+      --gr-border: rgba(148, 163, 184, 0.22);
+      --gr-border-strong: rgba(148, 163, 184, 0.34);
+      --gr-text: #f1f5f9;
+      --gr-text-muted: #94a3b8;
+      --gr-accent: #10b981;
+      --gr-shadow-3d: 0 8px 22px rgba(0, 0, 0, 0.72), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+      --gr-btn-shadow-3d: 0 3px 10px rgba(0, 0, 0, 0.6), inset 0 1px 0 rgba(255, 255, 255, 0.08);
+    }
+
+    html[data-theme="light"] {
+      --gr-bg: #f8fafc;
+      --gr-surface: #ffffff;
+      --gr-surface-2: #f1f5f9;
+      --gr-border: rgba(15, 23, 42, 0.13);
+      --gr-border-strong: rgba(15, 23, 42, 0.24);
+      --gr-text: #0f172a;
+      --gr-text-muted: #475569;
+      --gr-accent: #10b981;
+      --gr-shadow-3d: 0 6px 18px rgba(15, 23, 42, 0.08), 0 1px 3px rgba(15, 23, 42, 0.06), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+      --gr-btn-shadow-3d: 0 2px 6px rgba(15, 23, 42, 0.08), inset 0 1px 0 rgba(255, 255, 255, 0.95);
+    }
+
+    html,
+    body,
+    #bootSplash,
+    #visitorGateModal {
+      background-color: var(--gr-bg) !important;
+      color: var(--gr-text) !important;
+    }
+
+    #appSidebar {
+      background: var(--gr-surface) !important;
+      border-left-color: var(--gr-border) !important;
+    }
+    html[dir="ltr"] #appSidebar {
+      border-right-color: var(--gr-border) !important;
+    }
+
+    /* 3D Standalone Cards & Surfaces */
+    .studio-card,
+    .portal-modal-card,
+    .app-boot-card,
+    .scan-progress-card {
+      background: var(--gr-surface) !important;
+      border: 1px solid var(--gr-border) !important;
+      box-shadow: var(--gr-shadow-3d) !important;
+    }
+
+    /* Remove Heavy Outer Wrapper Rectangles around Controls (Keep Standalone 3D Controls Directly on Page Background) */
+    #view-search > .studio-card,
+    .results-toolbar-card,
+    #inResultsSearchBarCard {
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+      padding-left: 0 !important;
+      padding-right: 0 !important;
+    }
+    #view-search > .studio-card {
+      padding-top: 4px !important;
+      padding-bottom: 4px !important;
+    }
+    .results-toolbar-card,
+    #inResultsSearchBarCard {
+      padding-top: 0 !important;
+      padding-bottom: 0 !important;
+    }
+
+    /* Standalone 3D Depth on Individual Controls, Buttons, Inputs & Pills */
+    .capsule-search-bar,
+    #inResultsSearchBoxWrap,
+    #resultsSortSelect,
+    .results-segmented-switch,
+    .top-section-tabs,
+    .btn-secondary,
+    .smart-pill,
+    .cat-pill,
+    #topHeaderBackBtn,
+    #btnToggleMobileResultsTools,
+    #btnToggleMobileSearchSecondary,
+    #btnStartComprehensiveScan,
+    #btnToggleCapsuleOptions,
+    #btnPauseResumeScan,
+    .theme-switcher-pill {
+      background: var(--gr-surface) !important;
+      border: 1px solid var(--gr-border) !important;
+      box-shadow: var(--gr-btn-shadow-3d) !important;
+      color: var(--gr-text) !important;
+    }
+    .capsule-search-bar:focus-within,
+    #inResultsSearchBoxWrap:focus-within,
+    #resultsSortSelect:focus {
+      border-color: var(--gr-accent) !important;
+      box-shadow: 0 0 0 2px rgba(16, 185, 129, 0.2), var(--gr-btn-shadow-3d) !important;
+    }
+    .smart-pill.active,
+    .cat-pill.active,
+    .results-seg-btn.active,
+    .top-section-tab-btn.active {
+      background: var(--gr-accent) !important;
+      border-color: var(--gr-accent) !important;
+      color: #000000 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.32) !important;
+    }
+
+    /* Compact Theme Switcher Pill (Header + Settings) */
+    .theme-switcher-pill {
+      display: inline-flex;
+      align-items: center;
+      padding: 2px;
+      gap: 2px;
+      border-radius: 10px;
+      min-height: 34px;
+      user-select: none;
+      -webkit-user-select: none;
+    }
+    .theme-opt-btn {
+      display: inline-flex;
+      align-items: center;
+      justify-content: center;
+      gap: 4px;
+      min-height: 28px;
+      padding: 2px 8px;
+      border-radius: 7px;
+      font-size: 11px;
+      font-weight: 700;
+      color: var(--gr-text-muted);
+      background: transparent;
+      cursor: pointer;
+      transition: background-color 0.15s ease, color 0.15s ease;
+      white-space: nowrap;
+    }
+    .theme-opt-btn:hover {
+      color: var(--gr-text);
+    }
+    .theme-opt-btn.active {
+      background: var(--gr-accent) !important;
+      color: #000000 !important;
+      box-shadow: 0 2px 6px rgba(16, 185, 129, 0.3);
+    }
+
+    /* Crisp Light Mode Readability & Contrast Overrides */
+    html[data-theme="light"] #appTopHeader {
+      border-bottom-color: var(--gr-border) !important;
+    }
+    html[data-theme="light"] .text-white,
+    html[data-theme="light"] .text-slate-100,
+    html[data-theme="light"] .text-slate-200,
+    html[data-theme="light"] .text-\[\#f1f5f9\] {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] .text-slate-300,
+    html[data-theme="light"] .text-slate-400,
+    html[data-theme="light"] .text-slate-500 {
+      color: #475569 !important;
+    }
+    html[data-theme="light"] .bg-\[\#0b1320\],
+    html[data-theme="light"] .bg-\[\#0e1522\],
+    html[data-theme="light"] .bg-\[\#111827\],
+    html[data-theme="light"] .bg-\[\#131f33\],
+    html[data-theme="light"] .bg-slate-900,
+    html[data-theme="light"] .bg-slate-800 {
+      background-color: var(--gr-surface) !important;
+    }
+    html[data-theme="light"] .border-slate-800,
+    html[data-theme="light"] .border-slate-800\/80,
+    html[data-theme="light"] .border-slate-700,
+    html[data-theme="light"] .border-slate-400\/20,
+    html[data-theme="light"] .border-slate-400\/15 {
+      border-color: var(--gr-border) !important;
+    }
+    html[data-theme="light"] input,
+    html[data-theme="light"] textarea,
+    html[data-theme="light"] select {
+      color: #0f172a !important;
+    }
+    html[data-theme="light"] input::placeholder,
+    html[data-theme="light"] textarea::placeholder {
+      color: #64748b !important;
+    }
+    html[data-theme="light"] #visitorNameInput,
+    html[data-theme="light"] #visitorPasswordInput {
+      background-color: #f8fafc !important;
+      border-color: rgba(15, 23, 42, 0.22) !important;
+      color: #0f172a !important;
+      box-shadow: inset 0 1px 3px rgba(15, 23, 42, 0.08) !important;
+    }
+    html[data-theme="light"] .sidebar-nav-btn {
+      color: #334155;
+    }
+    html[data-theme="light"] .sidebar-nav-btn:hover {
+      background: rgba(15, 23, 42, 0.06);
+      color: #0f172a;
+    }
+    html[data-theme="light"] .sidebar-nav-btn.active {
+      background: rgba(16, 185, 129, 0.14);
+      color: #047857;
+    }
+    html[data-theme="light"] .bg-emerald-600,
+    html[data-theme="light"] .bg-\[\#10b981\] {
+      color: #ffffff !important;
+    }
+    html[data-theme="light"] #btnPrimaryQuickSearch,
+    html[data-theme="light"] button[onclick*="exportToExcel"] {
+      color: #052e16 !important;
+    }
+    html[data-theme="light"] #desktopResultsTableWrapper thead th {
+      background: #f1f5f9 !important;
+      color: #0f172a !important;
+    }
+
+    /* 5-Column Compact 3D Result Card Grid on Wide Desktop (Steps Down Gracefully: 5 -> 4 -> 3 -> 2 -> 1) */
+    #bentoCardsWrapper {
+      display: grid !important;
+      grid-template-columns: repeat(1, minmax(0, 1fr)) !important;
+      gap: 10px !important;
+    }
+    @media (min-width: 520px) {
+      #bentoCardsWrapper {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      }
+    }
+    @media (min-width: 769px) {
+      #bentoCardsWrapper {
+        grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+      }
+    }
+    @media (min-width: 1024px) {
+      #bentoCardsWrapper {
+        grid-template-columns: repeat(4, minmax(0, 1fr)) !important;
+      }
+    }
+    @media (min-width: 1280px) {
+      #bentoCardsWrapper {
+        grid-template-columns: repeat(5, minmax(0, 1fr)) !important;
+        gap: 10px !important;
+      }
+      #bentoCardsWrapper .studio-card {
+        padding: 10px 11px !important;
+        border-radius: 12px !important;
+      }
+      #bentoCardsWrapper .studio-card h3 {
+        font-size: 12.5px !important;
+        line-height: 1.35 !important;
+      }
+    }
+
+    /* Keep Mobile Compact Theme Switcher & Standalone Controls Clean */
+    @media (max-width: 768px) {
+      #headerThemeSwitcher {
+        min-height: 30px !important;
+        padding: 2px !important;
+      }
+      #headerThemeSwitcher .theme-opt-btn {
+        min-height: 24px !important;
+        padding: 1px 6px !important;
+        font-size: 10.5px !important;
+      }
+      #mobileResultsToolsDrawer.mobile-expanded,
+      #mobileSearchSecondaryControls.mobile-expanded {
+        background: var(--gr-surface) !important;
+        border-color: var(--gr-border) !important;
+      }
+    }
+
     /* Fail-safe: permanently hide any legacy manual "Fetch Missing Phones" button */
     button[onclick*="enrichMissingPhonesFromWeb"],
     #btnEnrichMissingPhones,
@@ -2206,6 +2477,50 @@
       pointer-events: none !important;
     }
   </style>
+  <script>
+    // Synchronously apply pure-black dark / clean-light / system-auto theme before first paint
+    (function initGeoRadarThemeSync() {
+      var STORAGE_KEY = 'georadar_theme_mode';
+      var mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
+      function resolveTheme(mode) {
+        if (mode === 'light') return 'light';
+        if (mode === 'dark') return 'dark';
+        return (mql && mql.matches) ? 'light' : 'dark';
+      }
+      function applyThemeMode(mode) {
+        var normalized = (mode === 'dark' || mode === 'light' || mode === 'auto') ? mode : 'auto';
+        try { localStorage.setItem(STORAGE_KEY, normalized); } catch (_) {}
+        var resolved = resolveTheme(normalized);
+        document.documentElement.setAttribute('data-theme', resolved);
+        document.documentElement.setAttribute('data-theme-mode', normalized);
+        if (document.body) {
+          document.body.classList.toggle('theme-light', resolved === 'light');
+          document.body.classList.toggle('theme-dark', resolved !== 'light');
+        }
+        document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
+          var isAct = btn.getAttribute('data-theme-choice') === normalized;
+          btn.classList.toggle('active', isAct);
+          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
+        });
+      }
+      var saved = 'auto';
+      try { saved = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
+      applyThemeMode(saved);
+      window.setAppThemeMode = applyThemeMode;
+      if (mql && typeof mql.addEventListener === 'function') {
+        mql.addEventListener('change', function () {
+          var cur = 'auto';
+          try { cur = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
+          if (cur === 'auto') applyThemeMode('auto');
+        });
+      }
+      document.addEventListener('DOMContentLoaded', function () {
+        var cur = 'auto';
+        try { cur = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
+        applyThemeMode(cur);
+      });
+    })();
+  </script>
 </head>
 <body class="text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
   <!-- Calm 3-Color Official 3D Boot Loading Overlay (Prevents any full-page raw/unstyled HTML flash on mobile reload) -->
@@ -2460,7 +2775,17 @@
         </div>
       </div>
 
-      <!-- 2. Change Password Section -->
+      <!-- 2. Appearance / Theme Switcher -->
+      <div class="space-y-2 pb-4 border-b border-slate-800/80">
+        <label class="block text-xs font-semibold text-slate-200">المظهر (الثيم)</label>
+        <div id="settingsThemeSwitcher" class="theme-switcher-pill w-full grid grid-cols-3" role="group" aria-label="اختيار المظهر">
+          <button type="button" data-theme-choice="dark" onclick="setAppThemeMode('dark')" class="theme-opt-btn">داكن</button>
+          <button type="button" data-theme-choice="light" onclick="setAppThemeMode('light')" class="theme-opt-btn">مشمس</button>
+          <button type="button" data-theme-choice="auto" onclick="setAppThemeMode('auto')" class="theme-opt-btn active">تلقائي</button>
+        </div>
+      </div>
+
+      <!-- 3. Change Password Section -->
       <form onsubmit="handleUserChangePassword(event)" class="space-y-3 pb-4 border-b border-slate-800/80">
         <label class="block text-xs font-semibold text-slate-200 flex items-center gap-1.5">
           <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
@@ -2753,9 +3078,16 @@
             </div>
           </div>
 
-          <button type="button" onclick="optionalRefreshPage()" title="تحديث الصفحة" aria-label="تحديث الصفحة" class="w-10 h-10 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0">
+          <button type="button" onclick="optionalRefreshPage()" title="تحديث الصفحة" aria-label="تحديث الصفحة" class="w-9 h-9 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
+
+          <!-- Compact Theme Switcher (Dark / Light / Auto) -->
+          <div id="headerThemeSwitcher" class="theme-switcher-pill" role="group" aria-label="تبديل المظهر">
+            <button type="button" data-theme-choice="dark" onclick="setAppThemeMode('dark')" class="theme-opt-btn" title="الوضع الداكن (أسود نقي)">داكن</button>
+            <button type="button" data-theme-choice="light" onclick="setAppThemeMode('light')" class="theme-opt-btn" title="الوضع الفاتح (مشمس)">مشمس</button>
+            <button type="button" data-theme-choice="auto" onclick="setAppThemeMode('auto')" class="theme-opt-btn active" title="تلقائي حسب النظام">تلقائي</button>
+          </div>
 
           <!-- Customizable Circular User Avatar Trigger (Standard Vector Silhouette Fallback + Custom Photo) -->
           <div class="relative">
@@ -2927,9 +3259,6 @@
             </button>
             <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3 py-1 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
               إيقاف
-            </button>
-            <button type="button" onclick="switchAppView('view-results')" class="px-3 py-1 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs cursor-pointer transition">
-              النتائج
             </button>
           </div>
         </div>
@@ -3381,17 +3710,17 @@
                 type="button"
                 onclick="exportToExcel()"
                 title="تصدير جميع النتائج والإحداثيات وأرقام الهواتف مباشرة إلى ملف Excel"
-                class="min-h-[34px] px-3 py-1.5 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm shrink-0"
+                class="min-h-[34px] px-3.5 py-1.5 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#000000] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm shrink-0"
               >
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Excel</span>
+                <span>تصدير Excel</span>
               </button>
 
               <button
                 type="button"
                 id="btnToggleMobileResultsTools"
                 onclick="toggleMobileResultsToolsDrawer()"
-                class="md:hidden min-h-[34px] px-3 py-1.5 rounded-lg bg-[#0b1320] border border-slate-400/25 text-slate-200 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
+                class="md:hidden min-h-[34px] px-3 py-1.5 rounded-lg text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
               >
                 <span id="mobileResultsToolsLabel">أدوات ▾</span>
               </button>
@@ -3400,19 +3729,6 @@
             <!-- Secondary Filter, Map & Export Tools (Always visible on desktop; collapsed behind "أدوات ▾" on mobile) -->
             <div id="mobileResultsToolsDrawer" class="flex flex-wrap items-center gap-2">
               <div class="results-toolbar-group" role="group" aria-label="الفلترة والترتيب">
-                <button
-                  type="button"
-                  id="btnToggleStrictRelevance"
-                  onclick="toggleStrictQueryRelevanceFilter()"
-                  aria-pressed="true"
-                  title="إخفاء المنشآت غير المرتبطة بكلمة البحث الحالية"
-                  style="border-color: #10b981; background-color: rgba(16, 185, 129, 0.16);"
-                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-                >
-                  <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                  <span>مطابق للبحث</span>
-                  <span id="strictRelevanceCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold"></span>
-                </button>
                 <button
                   type="button"
                   id="btnToggleSubLabelRefinement"
@@ -3516,38 +3832,27 @@
               </button>
             </div>
 
-            <!-- Sort & Starting-Letter Controls (Collapsed with mobile tools drawer on <= 768px) -->
-            <div id="inResultsSortDropdownsWrap" class="flex flex-wrap sm:flex-nowrap items-center gap-1.5 shrink-0">
+            <!-- Single Clean Sort Selector (Collapsed with mobile tools drawer on <= 768px) -->
+            <div id="inResultsSortDropdownsWrap" class="flex items-center gap-1.5 shrink-0">
               <select
                 id="resultsSortSelect"
                 onchange="onResultsSortModeChange(this.value)"
                 aria-label="ترتيب النتائج"
                 title="اختر طريقة ترتيب النتائج المعروضة"
-                class="flex-1 sm:flex-none min-h-[36px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
+                class="flex-1 sm:flex-none min-h-[36px] rounded-lg px-3 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
               >
-                <option value="default">الترتيب: الافتراضي</option>
-                <option value="rating_desc">الأعلى تقييماً</option>
-                <option value="nearest">الأقرب</option>
-                <option value="alpha_asc">بالاسم (أ ← ي)</option>
-                <option value="alpha_desc">بالاسم (ي ← أ)</option>
-              </select>
-
-              <select
-                id="resultsLetterSelect"
-                onchange="onResultsLetterFilterChange(this.value)"
-                aria-label="تصفية حسب الحرف الأول"
-                title="تصفية النتائج حسب الحرف الأول من الاسم"
-                class="min-h-[36px] min-w-[96px] bg-[#0b1320] text-[#f1f5f9] border border-slate-400/20 focus:border-[#10b981] rounded-lg px-2.5 py-1.5 text-xs font-semibold focus:outline-none cursor-pointer"
-              >
-                <option value="all">الحرف: الكل</option>
+                <option value="default">الترتيب: الأحدث</option>
+                <option value="rating_desc">الترتيب: الأعلى تقييماً</option>
+                <option value="nearest">الترتيب: الأقرب</option>
+                <option value="open_now">الترتيب: المتاح الآن</option>
               </select>
 
               <span id="inResultsFilterCountBadge" class="hidden px-2 py-1 rounded-lg bg-[#0b1320] border border-emerald-500/30 text-emerald-400 font-num font-bold text-xs whitespace-nowrap"></span>
             </div>
           </div>
 
-          <!-- Compact Responsive Bento Cards Grid (1-column readable on mobile, multi-column on desktop) -->
-          <div id="bentoCardsWrapper" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 xl:grid-cols-4 gap-3">
+          <!-- Compact Responsive 5-Column 3D Bento Cards Grid -->
+          <div id="bentoCardsWrapper" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-4 xl:grid-cols-5 gap-2.5">
             <div class="col-span-full studio-card p-8 sm:p-10 rounded-xl text-center space-y-3">
               <div class="text-sm font-bold text-white">لا توجد نتائج معروضة حالياً</div>
               <p class="text-xs text-slate-400 max-w-md mx-auto">
@@ -6882,6 +7187,15 @@
               const rb = parseFloat(String(b?.rating || '').replace(/[^\d.]/g, '')) || 0;
               if (rb !== ra) return rb - ra;
               return (Number(b?.reviews || b?.reviewsCount || 0)) - (Number(a?.reviews || a?.reviewsCount || 0));
+            }
+            if (resultsSortMode === 'open_now') {
+              const oa = /مفتوح|open|24/i.test(String(a?.openState || a?.hours || '')) ? 1 : 0;
+              const ob = /مفتوح|open|24/i.test(String(b?.openState || b?.hours || '')) ? 1 : 0;
+              if (ob !== oa) return ob - oa;
+              const ra = parseFloat(String(a?.rating || '').replace(/[^\d.]/g, '')) || 0;
+              const rb = parseFloat(String(b?.rating || '').replace(/[^\d.]/g, '')) || 0;
+              if (rb !== ra) return rb - ra;
+              return 0;
             }
             if (resultsSortMode === 'nearest') {
               const da = (typeof a?.distanceKm === 'number' && isFinite(a.distanceKm)) ? a.distanceKm : Infinity;

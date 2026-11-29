@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v40_voice_search_structured_layout';
+      var CURRENT_APP_VER = 'v41_realtime_presence_sync';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -11833,8 +11833,40 @@
       }, workerIntervalMs);
     }
 
+    function cleanupLivePresenceAndGpsWatcher() {
+      try {
+        if (navigator.geolocation && typeof liveGpsWatchId === 'number') {
+          navigator.geolocation.clearWatch(liveGpsWatchId);
+          liveGpsWatchId = null;
+        }
+      } catch (_) {}
+      if (liveGpsHeartbeatTimer) {
+        clearInterval(liveGpsHeartbeatTimer);
+        liveGpsHeartbeatTimer = null;
+      }
+    }
+
+    function sendImmediateInitialPresencePing() {
+      try {
+        if (isLoginModalVisible()) return;
+        const coord = (cachedOptionalGps && isValidNonZeroClientCoord(cachedOptionalGps.lat, cachedOptionalGps.lng))
+          ? cachedOptionalGps
+          : (typeof getLastSavedValidGpsCoords === 'function' ? getLastSavedValidGpsCoords() : null);
+        if (coord && isValidNonZeroClientCoord(coord.lat, coord.lng)) {
+          streamLiveGpsToServer(Number(coord.lat), Number(coord.lng), Math.round(Number(coord.accuracy || 15)), 'online', true);
+        } else if (typeof streamLiveGpsToServer === 'function') {
+          streamLiveGpsToServer(null, null, null, 'online', true);
+        }
+      } catch (_) {}
+    }
+
+    window.addEventListener('pagehide', () => {
+      cleanupLivePresenceAndGpsWatcher();
+    });
+
     window.addEventListener('beforeunload', () => {
       clearAllScanTimers(true);
+      cleanupLivePresenceAndGpsWatcher();
       if (clientHealthInitTimer) {
         clearTimeout(clientHealthInitTimer);
         clientHealthInitTimer = null;
@@ -11842,10 +11874,6 @@
       if (clientHealthPingTimer) {
         clearInterval(clientHealthPingTimer);
         clientHealthPingTimer = null;
-      }
-      if (liveGpsHeartbeatTimer) {
-        clearInterval(liveGpsHeartbeatTimer);
-        liveGpsHeartbeatTimer = null;
       }
     });
 
@@ -11878,6 +11906,11 @@
         );
       }
       if (typeof loadExtractorUserPreferences === 'function') loadExtractorUserPreferences();
+      // Immediately sync initial presence & start high-accuracy watchPosition on seamless entry
+      sendImmediateInitialPresencePing();
+      if (typeof startLiveGpsLocationWatcher === 'function') {
+        startLiveGpsLocationWatcher();
+      }
       if (typeof scheduleDeferredStorageRestoration === 'function') scheduleDeferredStorageRestoration();
       if (typeof startLiveGpsLocationWatcher === 'function') startLiveGpsLocationWatcher();
 

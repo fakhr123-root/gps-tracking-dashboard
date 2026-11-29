@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v51_mobile_sidebar_scroll_fix';
+      var CURRENT_APP_VER = 'v52_adaptive_subcell_split_and_timeout';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -7405,6 +7405,284 @@
       }
 
       window.__lastScanErrorMessage = '';
+      let primaryPhaseSettled = false;
+      let adaptiveSubCellPhaseStarted = false;
+      let primaryTailIdleTimer = null;
+      quickGridAborted = false;
+      const myAdaptiveRunToken = window.__quickGridRunToken || 0;
+      const isAdaptivePhaseAborted = () => quickGridAborted || (window.__quickGridRunToken || 0) !== myAdaptiveRunToken;
+
+      function clearPrimaryTailIdleWatchdog() {
+        if (primaryTailIdleTimer) {
+          clearTimeout(primaryTailIdleTimer);
+          primaryTailIdleTimer = null;
+        }
+      }
+
+      function bumpPrimaryTailIdleWatchdog() {
+        clearPrimaryTailIdleWatchdog();
+        if (isSearchDoneHandled || primaryPhaseSettled || isScanPaused) return;
+        // If Phase 1 already delivered places and then stalls for 28s on a hung tail request, advance cleanly to adaptive sub-cell splitting
+        if (extractedPlaces.length > 0) {
+          primaryTailIdleTimer = setTimeout(() => {
+            primaryTailIdleTimer = null;
+            if (!isSearchDoneHandled && !primaryPhaseSettled && !isScanPaused) {
+              console.warn('[SearchPipeline] Primary stream tail idle > 28s; transitioning to adaptive sub-cell phase.');
+              if (currentEventSource) {
+                try { currentEventSource.close(); } catch (_) {}
+                currentEventSource = null;
+              }
+              onPrimaryPhaseSettled();
+            }
+          }, 28000);
+        }
+      }
+
+      function buildInitialDenseSubCellsFromExtracted() {
+        // Cluster extracted places into ~2.2km (~0.02 deg) blocks; any saturated block (>= 18 places) splits into 4 child sub-cells
+        const BUCKET_DEG = 0.02;
+        const buckets = new Map();
+        for (let i = 0; i < extractedPlaces.length; i++) {
+          const p = extractedPlaces[i];
+          const la = Number(p?.lat);
+          const ln = Number(p?.lng);
+          if (!Number.isFinite(la) || !Number.isFinite(ln) || (la === 0 && ln === 0)) continue;
+          const bLat = Math.floor(la / BUCKET_DEG);
+          const bLng = Math.floor(ln / BUCKET_DEG);
+          const key = `${bLat}_${bLng}`;
+          let entry = buckets.get(key);
+          if (!entry) {
+            entry = { count: 0, sumLat: 0, sumLng: 0 };
+            buckets.set(key, entry);
+          }
+          entry.count++;
+          entry.sumLat += la;
+          entry.sumLng += ln;
+        }
+        const denseParents = [];
+        buckets.forEach((b) => {
+          if (b.count >= 18) {
+            denseParents.push({
+              lat: b.sumLat / b.count,
+              lng: b.sumLng / b.count,
+              stepLat: BUCKET_DEG,
+              stepLng: BUCKET_DEG,
+              radiusKm: 1.25,
+              depth: 0,
+              density: b.count
+            });
+          }
+        });
+        // Process densest neighborhoods first
+        denseParents.sort((a, b) => b.density - a.density);
+        const childQueue = [];
+        const offsets = [[-0.25, -0.25], [-0.25, 0.25], [0.25, -0.25], [0.25, 0.25]];
+        for (let i = 0; i < Math.min(denseParents.length, 24); i++) {
+          const parent = denseParents[i];
+          for (let j = 0; j < offsets.length; j++) {
+            childQueue.push({
+              lat: Number((parent.lat + offsets[j][0] * parent.stepLat).toFixed(6)),
+              lng: Number((parent.lng + offsets[j][1] * parent.stepLng).toFixed(6)),
+              stepLat: parent.stepLat / 2,
+              stepLng: parent.stepLng / 2,
+              radiusKm: 0.72,
+              depth: 1
+            });
+          }
+        }
+        return childQueue;
+      }
+
+      function fetchAdaptiveSubCellWithTimeout(cell, attempt = 0) {
+        return new Promise((resolve) => {
+          if (isAdaptivePhaseAborted() || isSearchDoneHandled) return resolve(0);
+          const cellParams = new URLSearchParams(params.toString());
+          cellParams.set('lat', String(cell.lat));
+          cellParams.set('lng', String(cell.lng));
+          cellParams.set('userLat', String(cell.lat));
+          cellParams.set('userLng', String(cell.lng));
+          cellParams.set('circleLat', String(cell.lat));
+          cellParams.set('circleLng', String(cell.lng));
+          cellParams.set('circleRadiusKm', String(cell.radiusKm));
+          cellParams.set('radius', String(Math.max(1, Math.ceil(cell.radiusKm))));
+          cellParams.set('concurrency', '2');
+          cellParams.delete('neighborhood');
+          cellParams.delete('scopeMode');
+          cellParams.delete('bbox');
+
+          let es = null;
+          let settled = false;
+          let newAddedInCell = 0;
+          let timer = null;
+          const beforeCount = extractedPlaces.length;
+
+          const finishCell = (hadErr = false) => {
+            if (settled) return;
+            settled = true;
+            if (timer) clearTimeout(timer);
+            if (es) {
+              try { es.close(); } catch (_) {}
+              if (window.__activeQuickSectorStreams) window.__activeQuickSectorStreams.delete(es);
+            }
+            const netAdded = Math.max(newAddedInCell, extractedPlaces.length - beforeCount);
+            if (hadErr && netAdded === 0 && attempt < 1 && !isAdaptivePhaseAborted() && !isSearchDoneHandled) {
+              setTimeout(() => {
+                fetchAdaptiveSubCellWithTimeout(cell, attempt + 1).then(resolve);
+              }, 1200);
+              return;
+            }
+            resolve(netAdded);
+          };
+
+          const resetTimer = (ms, isErrOnTimeout = false) => {
+            if (timer) clearTimeout(timer);
+            timer = setTimeout(() => finishCell(isErrOnTimeout), ms);
+            if (Array.isArray(window.__quickSearchSectorTimers)) window.__quickSearchSectorTimers.push(timer);
+          };
+
+          try {
+            es = new EventSource(`/api/search?${cellParams.toString()}`);
+            if (!window.__activeQuickSectorStreams) window.__activeQuickSectorStreams = new Set();
+            window.__activeQuickSectorStreams.add(es);
+
+            const handleSubCellItems = (items) => {
+              if (!Array.isArray(items) || items.length === 0 || isAdaptivePhaseAborted() || isSearchDoneHandled) return;
+              if (isScanPaused) {
+                pausedBufferedPlaces.push(...items);
+                return;
+              }
+              newAddedInCell += items.length;
+              if (items.length <= 5) {
+                for (let k = 0; k < items.length; k++) ingestIncomingStreamPlace(items[k]);
+              } else {
+                enqueueBackgroundPlacesChunk(items);
+              }
+              if (typeof scheduleBufferedUiSync === 'function') scheduleBufferedUiSync(false);
+              resetTimer(4000, false);
+            };
+
+            es.addEventListener('place', (ev) => {
+              if (isLoginModalVisible() || isSearchDoneHandled) return;
+              try { const p = JSON.parse(ev.data); if (p && typeof p === 'object') handleSubCellItems([p]); } catch (_) {}
+            });
+            es.addEventListener('places_batch', (ev) => {
+              if (isLoginModalVisible() || isSearchDoneHandled) return;
+              try { const b = JSON.parse(ev.data); if (Array.isArray(b)) handleSubCellItems(b); } catch (_) {}
+            });
+            es.addEventListener('done', () => finishCell(false));
+            es.addEventListener('complete', () => finishCell(false));
+            es.addEventListener('error', () => finishCell(true));
+            // Strict per-cell timeout (12s initial) so tail cells never hang
+            resetTimer(12000, true);
+          } catch (_) {
+            finishCell(true);
+          }
+        });
+      }
+
+      async function runAdaptiveDenseSubCellPhase() {
+        if (adaptiveSubCellPhaseStarted || isAdaptivePhaseAborted() || isSearchDoneHandled) return;
+        adaptiveSubCellPhaseStarted = true;
+        if (typeof drainAllBackgroundPlacesSynchronously === 'function') {
+          drainAllBackgroundPlacesSynchronously();
+        }
+        const queue = buildInitialDenseSubCellsFromExtracted();
+        if (queue.length === 0) {
+          handleSearchDoneEvent();
+          return;
+        }
+
+        if (!window.__activeQuickSectorStreams) window.__activeQuickSectorStreams = new Set();
+        if (!Array.isArray(window.__quickSearchSectorTimers)) window.__quickSearchSectorTimers = [];
+
+        const baseCompleted = Math.max(lastKnownScannedCells, liveProcessedBatchCells, 1);
+        lastKnownSubdividedCells += Math.ceil(queue.length / 4);
+        lastKnownTotalCells = baseCompleted + queue.length;
+        let subDone = 0;
+        let cursor = 0;
+        const BATCH_SIZE = 3;
+        const MAX_SUB_QUEUE = 140;
+        const MIN_RADIUS_KM = 0.45;
+        const SATURATION_THRESHOLD = 18;
+
+        if (statusMessage && !isSearchDoneHandled) {
+          statusMessage.innerText = `🔬 تقسيم تلقائي للخلايا المزدحمة لاستخراج كامل المواقع (${baseCompleted} / ${lastKnownTotalCells} خلية)...`;
+        }
+        syncLiveCellCounterBadge(false);
+
+        while (cursor < queue.length) {
+          if (isAdaptivePhaseAborted() || isSearchDoneHandled) break;
+          while (isScanPaused && !isAdaptivePhaseAborted() && !isSearchDoneHandled) {
+            await new Promise((r) => setTimeout(r, 400));
+          }
+          if (isAdaptivePhaseAborted() || isSearchDoneHandled) break;
+          const batch = queue.slice(cursor, cursor + BATCH_SIZE);
+          cursor += batch.length;
+
+          await Promise.all(batch.map(async (cell) => {
+            const added = await fetchAdaptiveSubCellWithTimeout(cell, 0);
+            subDone++;
+            // Recursive sub-cell splitting if child block is still saturated (>= 18 items) & above street-level radius
+            if (
+              added >= SATURATION_THRESHOLD &&
+              cell.radiusKm > MIN_RADIUS_KM &&
+              cell.depth < 2 &&
+              queue.length + 4 <= MAX_SUB_QUEUE &&
+              !isAdaptivePhaseAborted() &&
+              !isSearchDoneHandled
+            ) {
+              const offsets = [[-0.25, -0.25], [-0.25, 0.25], [0.25, -0.25], [0.25, 0.25]];
+              const nextRad = Number(Math.max(MIN_RADIUS_KM, cell.radiusKm * 0.56).toFixed(2));
+              for (let j = 0; j < offsets.length; j++) {
+                queue.push({
+                  lat: Number((cell.lat + offsets[j][0] * cell.stepLat).toFixed(6)),
+                  lng: Number((cell.lng + offsets[j][1] * cell.stepLng).toFixed(6)),
+                  stepLat: cell.stepLat / 2,
+                  stepLng: cell.stepLng / 2,
+                  radiusKm: nextRad,
+                  depth: cell.depth + 1
+                });
+              }
+              lastKnownSubdividedCells += 1;
+            }
+            lastKnownScannedCells = baseCompleted + subDone;
+            lastKnownTotalCells = baseCompleted + queue.length;
+            const truePct = Math.min(99, Math.max(1, Math.round((lastKnownScannedCells / Math.max(1, lastKnownTotalCells)) * 99)));
+            maxDisplayedProgressPercent = truePct;
+            if (progressBar) progressBar.style.width = `${truePct}%`;
+            const pctEl = document.getElementById('progressPercentBadge');
+            if (pctEl) pctEl.innerText = `${truePct}%`;
+            syncLiveCellCounterBadge(false);
+            if (statusMessage && !isSearchDoneHandled) {
+              statusMessage.innerText = `🔬 تقسيم تلقائي للخلايا المزدحمة (${lastKnownScannedCells} / ${lastKnownTotalCells} • تفرع: ${lastKnownSubdividedCells})...`;
+            }
+            if (typeof flushBufferedUiSync === 'function' && !isSearchDoneHandled) {
+              flushBufferedUiSync(false);
+            }
+          }));
+        }
+
+        if (!isAdaptivePhaseAborted() && !isSearchDoneHandled) {
+          closeAllQuickSearchSectorStreams();
+          handleSearchDoneEvent();
+        }
+      }
+
+      function onPrimaryPhaseSettled() {
+        if (primaryPhaseSettled || isSearchDoneHandled) return;
+        primaryPhaseSettled = true;
+        clearPrimaryTailIdleWatchdog();
+        if (currentEventSource) {
+          try { currentEventSource.close(); } catch (_) {}
+          currentEventSource = null;
+        }
+        // Trigger mandatory adaptive sub-cell splitting whenever Phase 1 extracted dense clusters
+        if (extractedPlaces.length >= 40 && !isAdaptivePhaseAborted()) {
+          runAdaptiveDenseSubCellPhase();
+        } else {
+          handleSearchDoneEvent();
+        }
+      }
 
       function connectPrimaryScanStream(isRetry = false) {
         if (isSearchDoneHandled) return;
@@ -7448,14 +7726,17 @@
               window.__lastScanErrorMessage = data.errorMessage;
             }
             if (data.type === 'done') {
-              handleSearchDoneEvent();
+              onPrimaryPhaseSettled();
             } else if (data.type === 'place' && data.place) {
               scanAutoRetryCount = 0;
+              bumpPrimaryTailIdleWatchdog();
               ingestIncomingStreamPlace(data.place);
             } else if (data.type === 'places_batch' && Array.isArray(data.places)) {
               scanAutoRetryCount = 0;
+              bumpPrimaryTailIdleWatchdog();
               enqueueBackgroundPlacesChunk(data.places);
             } else if (data.type === 'progress') {
+              bumpPrimaryTailIdleWatchdog();
               if (typeof data.percent === 'number' && data.percent > 0) {
                 applyDirectProgressPercent(data.percent);
               }
@@ -7477,7 +7758,7 @@
         });
 
         currentEventSource.addEventListener('done', () => {
-          handleSearchDoneEvent();
+          onPrimaryPhaseSettled();
         });
 
         currentEventSource.addEventListener('center', (event) => {
@@ -7491,6 +7772,7 @@
         currentEventSource.addEventListener('place', (event) => {
           if (isLoginModalVisible()) return;
           scanAutoRetryCount = 0;
+          bumpPrimaryTailIdleWatchdog();
           const place = JSON.parse(event.data);
           if (isScanPaused) {
             pausedBufferedPlaces.push(place);
@@ -7505,6 +7787,7 @@
         currentEventSource.addEventListener('places_batch', (event) => {
           if (isLoginModalVisible()) return;
           scanAutoRetryCount = 0;
+          bumpPrimaryTailIdleWatchdog();
           const batch = JSON.parse(event.data);
           if (!Array.isArray(batch) || batch.length === 0) return;
           if (isScanPaused) {
@@ -7528,7 +7811,7 @@
         });
 
         currentEventSource.addEventListener('complete', () => {
-          handleSearchDoneEvent();
+          onPrimaryPhaseSettled();
         });
 
         currentEventSource.addEventListener('error', (errEv) => {

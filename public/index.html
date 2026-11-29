@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v38_results_toolbar_segmented_view';
+      var CURRENT_APP_VER = 'v39_mobile_ui_overhaul';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -770,26 +770,240 @@
       border: 1px solid rgba(16, 185, 129, 0.28) !important;
     }
     @media (max-width: 768px) {
+      /* 1. Compact 2-Row Mobile Top Header */
+      #appTopHeader {
+        padding: 6px 10px !important;
+        gap: 6px !important;
+        flex-wrap: wrap !important;
+      }
+      #appTopHeader > div:first-child {
+        order: 1;
+        gap: 6px !important;
+      }
+      #appTopHeader > div:last-child {
+        order: 1;
+        gap: 6px !important;
+        flex-wrap: nowrap !important;
+      }
+      #appTopHeader > nav.top-section-tabs {
+        order: 2;
+        width: 100% !important;
+        display: grid !important;
+        grid-template-columns: repeat(3, minmax(0, 1fr));
+        gap: 4px;
+        padding: 3px;
+      }
+      #appTopHeader .top-section-tab-btn {
+        min-height: 36px !important;
+        padding: 4px 8px !important;
+        font-size: 13px !important;
+        font-weight: 700 !important;
+        justify-content: center;
+      }
+      #topHeaderBackBtn {
+        min-height: 34px !important;
+        padding: 4px 10px !important;
+        font-size: 12px !important;
+      }
+      #appTopHeader .user-avatar-trigger {
+        width: 34px !important;
+        height: 34px !important;
+        min-width: 34px !important;
+        min-height: 34px !important;
+      }
+      #appTopHeader > div:last-child > div:first-child {
+        min-height: 34px !important;
+        padding: 3px 8px !important;
+        gap: 6px !important;
+        font-size: 12px !important;
+      }
+      #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] {
+        width: 34px !important;
+        height: 34px !important;
+      }
+
+      /* 2. Streamlined Mobile Capsule Search View */
+      #view-search > .studio-card {
+        padding: 12px !important;
+        gap: 10px !important;
+      }
+      #searchForm {
+        display: flex;
+        flex-direction: column;
+        gap: 10px;
+      }
       .capsule-search-bar {
-        padding: 0.3rem 0.65rem 0.3rem 0.3rem;
-        gap: 0.35rem;
+        padding: 4px 10px 4px 6px;
+        gap: 6px;
+      }
+      #queryInput {
+        font-size: 14px !important;
+        padding-top: 6px !important;
+        padding-bottom: 6px !important;
       }
       .capsule-city-pill {
-        padding: 0.3rem 0.6rem;
-        font-size: 0.72rem;
-        max-width: 112px;
-        overflow: hidden;
-        text-overflow: ellipsis;
+        padding: 4px 10px !important;
+        font-size: 12px !important;
+        white-space: nowrap !important;
+        min-width: max-content !important;
+        max-width: none !important;
+        overflow: visible !important;
+        flex-shrink: 0 !important;
+      }
+      #capsuleCityPillLabel {
+        max-width: none !important;
+        overflow: visible !important;
+        text-overflow: clip !important;
+      }
+      /* Hide redundant inner circular submit button on mobile */
+      #searchBtn {
+        display: none !important;
+      }
+      #btnPrimaryQuickSearch {
+        height: 42px !important;
+        min-height: 42px !important;
+        font-size: 14px !important;
+        padding-top: 0 !important;
+        padding-bottom: 0 !important;
       }
       .capsule-pill-row {
         flex-wrap: nowrap;
         overflow-x: auto;
         -webkit-overflow-scrolling: touch;
         scrollbar-width: none;
+        gap: 8px;
         padding-bottom: 2px;
       }
       .capsule-pill-row::-webkit-scrollbar {
         display: none;
+      }
+      .capsule-pill-chip {
+        padding: 6px 12px !important;
+        font-size: 12px !important;
+        min-height: 32px !important;
+        white-space: nowrap !important;
+      }
+      #mobileSearchSecondaryControls:not(.mobile-expanded) {
+        display: none !important;
+      }
+
+      /* 3. Ultra-Slim Mobile Live Scan Progress Banner */
+      #progressContainer {
+        padding: 8px 10px !important;
+        gap: 6px !important;
+      }
+      #progressContainer .scan-progress-top {
+        gap: 6px !important;
+        align-items: center !important;
+      }
+      #statusMessage {
+        font-size: 12px !important;
+        min-width: 0 !important;
+        line-height: 1.35 !important;
+      }
+      #progressContainer .scan-progress-actions button {
+        height: 32px !important;
+        min-height: 32px !important;
+        padding: 0 10px !important;
+        font-size: 11px !important;
+        border-radius: 9999px !important;
+      }
+      #progressContainer .scan-progress-metrics {
+        gap: 4px !important;
+      }
+      #progressContainer .scan-metric-chip {
+        font-size: 11px !important;
+        padding: 2px 7px !important;
+      }
+
+      /* 4. Decluttered Mobile Results Toolbar (3 Essential Controls + Collapsible Tools Drawer) */
+      .results-toolbar-card {
+        flex-direction: column !important;
+        align-items: stretch !important;
+        gap: 8px !important;
+        padding: 10px !important;
+      }
+      .results-mobile-primary-row {
+        display: flex !important;
+        align-items: center !important;
+        justify-content: space-between !important;
+        gap: 6px !important;
+        width: 100% !important;
+      }
+      .results-mobile-primary-row .results-segmented-switch {
+        min-height: 36px !important;
+        padding: 2px !important;
+        flex: 1 1 auto;
+      }
+      .results-mobile-primary-row .results-seg-btn {
+        flex: 1;
+        min-height: 32px !important;
+        padding: 4px 8px !important;
+        font-size: 12px !important;
+      }
+      #mobileResultsToolsDrawer:not(.mobile-expanded) {
+        display: none !important;
+      }
+      #mobileResultsToolsDrawer.mobile-expanded {
+        display: flex !important;
+        flex-direction: column !important;
+        gap: 8px !important;
+        padding-top: 8px;
+        border-top: 1px solid rgba(148, 163, 184, 0.15);
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group {
+        display: grid !important;
+        grid-template-columns: repeat(2, minmax(0, 1fr));
+        gap: 6px;
+        width: 100%;
+      }
+      #mobileResultsToolsDrawer .results-toolbar-group > button {
+        width: 100%;
+        min-height: 38px !important;
+        justify-content: center;
+        font-size: 12px !important;
+      }
+      #inResultsSearchBarCard {
+        padding: 8px !important;
+        gap: 6px !important;
+      }
+      #inResultsSearchBoxWrap {
+        min-height: 36px !important;
+        height: 36px !important;
+      }
+      #inResultsSearchInput {
+        font-size: 13px !important;
+        padding-top: 4px !important;
+        padding-bottom: 4px !important;
+      }
+      #inResultsSortDropdownsWrap:not(.mobile-expanded) {
+        display: none !important;
+      }
+
+      /* Mobile Cards & Table Polish */
+      #bentoCardsWrapper {
+        grid-template-columns: 1fr !important;
+        gap: 8px !important;
+      }
+      #bentoCardsWrapper .studio-card {
+        padding: 10px !important;
+        gap: 6px !important;
+      }
+      #bentoCardsWrapper .studio-card h3 {
+        font-size: 13.5px !important;
+        line-height: 1.35 !important;
+      }
+      #desktopResultsTableWrapper thead th {
+        position: sticky;
+        top: 0;
+        z-index: 5;
+        background: #0b1320;
+      }
+      #desktopResultsTableWrapper th,
+      #desktopResultsTableWrapper td {
+        padding: 6px 8px !important;
+        font-size: 11.5px !important;
+        white-space: nowrap;
       }
     }
 
@@ -2512,45 +2726,61 @@
               <button type="button" data-cat-key="pool" data-cat-en="Swimming Pools & Clubs" onclick="triggerCategorySearch('مسابح ونوادي', this)" class="cat-pill capsule-pill-chip cursor-pointer">مسابح</button>
             </div>
 
-            <!-- Row 2: Scope & Quick Filter Pills -->
-            <div class="capsule-pill-row" aria-label="نطاق وفلاتر سريعة">
-              <button type="button" id="pill_all_quick" onclick="resetCapsuleQuickFilters()" class="smart-pill active capsule-pill-chip cursor-pointer">الكل</button>
-              <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill capsule-pill-chip cursor-pointer">مع هاتف</button>
-              <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح الآن</button>
-              <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة كاملة</button>
-              <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة لتحديد منطقة</button>
-            </div>
-
-            <!-- Row 3: Quick Action Pills (Excel + الإحداثيات, مسح شامل, خيارات) -->
-            <div class="flex flex-wrap items-center gap-2 pt-0.5">
+            <!-- Mobile-Only Collapsible Secondary Options Trigger ("خيارات متقدمة ▾") -->
+            <div class="md:hidden pt-0.5">
               <button
                 type="button"
-                onclick="exportToExcel()"
-                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
-              >
-                <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>Excel + الإحداثيات</span>
-              </button>
-
-              <button
-                type="button"
-                id="btnStartComprehensiveScan"
-                onclick="startLocationAwareComprehensiveScan(false)"
-                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-[#10b981]/45 text-[#10b981] hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
-              >
-                <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
-                <span>بدء المسح الشامل</span>
-              </button>
-
-              <button
-                type="button"
-                id="btnToggleCapsuleOptions"
-                onclick="toggleCapsuleAdvancedOptions()"
-                class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-400/25 text-slate-200 hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                id="btnToggleMobileSearchSecondary"
+                onclick="toggleMobileSearchSecondaryControls()"
+                class="w-full min-h-[36px] px-3.5 py-1.5 rounded-full bg-[#0b1320] border border-slate-400/20 text-slate-300 hover:text-white text-xs font-semibold inline-flex items-center justify-center gap-1.5 cursor-pointer transition"
               >
                 <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
-                <span>خيارات</span>
+                <span id="mobileSearchSecondaryToggleLabel">خيارات متقدمة ▾</span>
               </button>
+            </div>
+
+            <!-- Secondary Scope, Filter & Action Rows (Always visible on desktop; collapsible on mobile <= 768px) -->
+            <div id="mobileSearchSecondaryControls" class="space-y-3">
+              <!-- Row 2: Scope & Quick Filter Pills -->
+              <div class="capsule-pill-row" aria-label="نطاق وفلاتر سريعة">
+                <button type="button" id="pill_all_quick" onclick="resetCapsuleQuickFilters()" class="smart-pill active capsule-pill-chip cursor-pointer">الكل</button>
+                <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill capsule-pill-chip cursor-pointer">مع هاتف</button>
+                <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح الآن</button>
+                <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة كاملة</button>
+                <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة لتحديد منطقة</button>
+              </div>
+
+              <!-- Row 3: Quick Action Pills (Excel + الإحداثيات, مسح شامل, خيارات) -->
+              <div class="flex flex-wrap items-center gap-2 pt-0.5">
+                <button
+                  type="button"
+                  onclick="exportToExcel()"
+                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition shadow-sm"
+                >
+                  <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>Excel + الإحداثيات</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btnStartComprehensiveScan"
+                  onclick="startLocationAwareComprehensiveScan(false)"
+                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-[#10b981]/45 text-[#10b981] hover:text-emerald-300 font-bold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <i data-lucide="radar" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>بدء المسح الشامل</span>
+                </button>
+
+                <button
+                  type="button"
+                  id="btnToggleCapsuleOptions"
+                  onclick="toggleCapsuleAdvancedOptions()"
+                  class="min-h-[38px] px-4 py-1.5 rounded-full bg-[#0b1320] hover:bg-slate-800 border border-slate-400/25 text-slate-200 hover:text-white font-semibold text-xs inline-flex items-center gap-1.5 cursor-pointer transition"
+                >
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
+                  <span>خيارات</span>
+                </button>
+              </div>
             </div>
 
             <!-- 4. Collapsible Advanced Options Panel (Toggled by "خيارات") -->
@@ -2776,10 +3006,10 @@
       <!-- ==================== VIEW 3: RESULTS & TABLE (#view-results) ==================== -->
       <section id="view-results" class="app-view-panel w-full space-y-4">
         <div id="resultsSectionAnchor" class="w-full space-y-4">
-          <!-- Clean Grouped Results & Export Toolbar (View Group | Filter & Sort Group | Export Group) -->
+          <!-- Clean Grouped Results & Export Toolbar (Mobile Row 1: 3 Essential Controls + Collapsible Tools Drawer) -->
           <div class="results-toolbar-card flex flex-wrap items-center justify-between gap-3">
-            <!-- Group 1: View Switcher ([ جدول | بطاقات ] + عرض الخريطة) -->
-            <div class="results-toolbar-group" role="group" aria-label="طريقة عرض النتائج">
+            <!-- Mobile Row 1 (3 Essential Controls: [ جدول | بطاقات ] + تصدير Excel + فلترة وأدوات ▾) -->
+            <div class="results-mobile-primary-row flex flex-wrap items-center gap-2">
               <div class="results-segmented-switch" role="tablist" aria-label="التبديل بين عرض الجدول وعرض البطاقات">
                 <button
                   type="button"
@@ -2806,74 +3036,85 @@
                   <span>بطاقات</span>
                 </button>
               </div>
-              <button
-                type="button"
-                onclick="switchAppView('view-map')"
-                title="عرض المواقع المستخرجة على الخريطة التفاعلية"
-                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span>عرض الخريطة</span>
-              </button>
-            </div>
 
-            <!-- Group 2: Filter & Sort Controls -->
-            <div class="results-toolbar-group" role="group" aria-label="الفلترة والترتيب">
-              <button
-                type="button"
-                id="btnToggleStrictRelevance"
-                onclick="toggleStrictQueryRelevanceFilter()"
-                aria-pressed="true"
-                title="إخفاء المنشآت غير المرتبطة بكلمة البحث الحالية"
-                style="border-color: #10b981; background-color: rgba(16, 185, 129, 0.16);"
-                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span>مطابق للبحث فقط</span>
-                <span id="strictRelevanceCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold"></span>
-              </button>
-              <button
-                type="button"
-                id="btnToggleSubLabelRefinement"
-                onclick="toggleSubLabelRefinementPanel()"
-                title="فتح لوحة عزل المسميات وترتيب أولوياتها في العرض وملف Excel"
-                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span>فلترة وترتيب متقدم</span>
-                <span id="subLabelRefinementActiveBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold">مفعّل</span>
-              </button>
-            </div>
-
-            <!-- Group 3: Export Controls -->
-            <div class="results-toolbar-group" role="group" aria-label="خيارات التصدير والنسخ">
               <button
                 type="button"
                 onclick="exportToExcel()"
                 title="تصدير جميع النتائج والإحداثيات وأرقام الهواتف مباشرة إلى ملف Excel"
-                class="mobile-span-2 min-h-[42px] px-4 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm"
+                class="min-h-[36px] md:min-h-[42px] px-3 md:px-4 py-1.5 md:py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shadow-sm shrink-0"
               >
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>تصدير Excel</span>
               </button>
+
               <button
                 type="button"
-                onclick="copyAllPhones()"
-                title="نسخ جميع أرقام الهواتف المستخرجة إلى الحافظة بضغطة واحدة"
-                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                id="btnToggleMobileResultsTools"
+                onclick="toggleMobileResultsToolsDrawer()"
+                class="md:hidden min-h-[36px] px-3 py-1.5 rounded-xl bg-[#0b1320] border border-slate-400/25 text-slate-200 hover:text-white text-xs font-bold inline-flex items-center justify-center gap-1 cursor-pointer transition whitespace-nowrap shrink-0"
               >
-                <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span>نسخ الأرقام</span>
+                <span id="mobileResultsToolsLabel">فلترة وأدوات ▾</span>
               </button>
-              <button
-                type="button"
-                onclick="switchAppView('view-export')"
-                title="فتح إعدادات وصيغ التصدير المتقدمة (Excel، CSV، JSON، واتساب)"
-                class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
-              >
-                <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
-                <span>إعدادات التصدير</span>
-              </button>
+            </div>
+
+            <!-- Secondary Filter, Map & Export Tools (Always visible on desktop; collapsed behind "فلترة وأدوات ▾" on mobile) -->
+            <div id="mobileResultsToolsDrawer" class="flex flex-wrap items-center gap-2.5">
+              <div class="results-toolbar-group" role="group" aria-label="الفلترة والترتيب">
+                <button
+                  type="button"
+                  id="btnToggleStrictRelevance"
+                  onclick="toggleStrictQueryRelevanceFilter()"
+                  aria-pressed="true"
+                  title="إخفاء المنشآت غير المرتبطة بكلمة البحث الحالية"
+                  style="border-color: #10b981; background-color: rgba(16, 185, 129, 0.16);"
+                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="filter" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span>مطابق للبحث فقط</span>
+                  <span id="strictRelevanceCountBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold"></span>
+                </button>
+                <button
+                  type="button"
+                  id="btnToggleSubLabelRefinement"
+                  onclick="toggleSubLabelRefinementPanel()"
+                  title="فتح لوحة عزل المسميات وترتيب أولوياتها في العرض وملف Excel"
+                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span>فلترة وترتيب متقدم</span>
+                  <span id="subLabelRefinementActiveBadge" class="hidden px-1.5 py-0.5 rounded-md bg-emerald-600 text-white font-num text-[10px] font-bold">مفعّل</span>
+                </button>
+              </div>
+
+              <div class="results-toolbar-group" role="group" aria-label="الخريطة والنسخ والتصدير">
+                <button
+                  type="button"
+                  onclick="switchAppView('view-map')"
+                  title="عرض المواقع المستخرجة على الخريطة التفاعلية"
+                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="map-pin" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span>عرض الخريطة</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="copyAllPhones()"
+                  title="نسخ جميع أرقام الهواتف المستخرجة إلى الحافظة بضغطة واحدة"
+                  class="btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="copy" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span>نسخ الأرقام</span>
+                </button>
+                <button
+                  type="button"
+                  onclick="switchAppView('view-export')"
+                  title="فتح إعدادات وصيغ التصدير المتقدمة (Excel، CSV، JSON، واتساب)"
+                  class="mobile-span-2 btn-secondary min-h-[42px] px-3.5 py-2 text-xs font-semibold inline-flex items-center gap-1.5 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
+                  <span>إعدادات التصدير</span>
+                </button>
+              </div>
             </div>
           </div>
 
@@ -2911,9 +3152,9 @@
           </div>
 
           <!-- Instant In-Results Search + Language-Aware Alphabetical Sort & Starting-Letter Filter Bar -->
-          <div class="bg-[#131f33] border border-slate-400/20 rounded-xl p-3 sm:p-3.5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
+          <div id="inResultsSearchBarCard" class="bg-[#131f33] border border-slate-400/20 rounded-xl p-3 sm:p-3.5 flex flex-col md:flex-row items-stretch md:items-center gap-2.5">
             <!-- Instant Search Box (Debounced ~180ms) -->
-            <div class="relative flex-1 min-w-0 flex items-center bg-[#0b1320] border border-slate-400/20 focus-within:border-[#10b981] rounded-xl px-3 min-h-[42px] gap-2 transition">
+            <div id="inResultsSearchBoxWrap" class="relative flex-1 min-w-0 flex items-center bg-[#0b1320] border border-slate-400/20 focus-within:border-[#10b981] rounded-xl px-3 min-h-[42px] gap-2 transition">
               <i data-lucide="search" class="w-4 h-4 text-emerald-400 shrink-0"></i>
               <input
                 type="text"
@@ -2935,8 +3176,8 @@
               </button>
             </div>
 
-            <!-- Sort & Starting-Letter Controls -->
-            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
+            <!-- Sort & Starting-Letter Controls (Collapsed with mobile tools drawer on <= 768px) -->
+            <div id="inResultsSortDropdownsWrap" class="flex flex-wrap sm:flex-nowrap items-center gap-2 shrink-0">
               <select
                 id="resultsSortSelect"
                 onchange="onResultsSortModeChange(this.value)"
@@ -3600,6 +3841,31 @@
       }
     }
     window.triggerPrimaryManualSearch = triggerPrimaryManualSearch;
+
+    function toggleMobileSearchSecondaryControls() {
+      const box = document.getElementById('mobileSearchSecondaryControls');
+      const lbl = document.getElementById('mobileSearchSecondaryToggleLabel');
+      if (!box) return;
+      const expanded = box.classList.toggle('mobile-expanded');
+      if (lbl) lbl.innerText = expanded ? 'خيارات متقدمة ▴' : 'خيارات متقدمة ▾';
+    }
+    window.toggleMobileSearchSecondaryControls = toggleMobileSearchSecondaryControls;
+
+    function toggleMobileResultsToolsDrawer() {
+      const drawer = document.getElementById('mobileResultsToolsDrawer');
+      const sortWrap = document.getElementById('inResultsSortDropdownsWrap');
+      const lbl = document.getElementById('mobileResultsToolsLabel');
+      const btn = document.getElementById('btnToggleMobileResultsTools');
+      if (!drawer) return;
+      const expanded = drawer.classList.toggle('mobile-expanded');
+      if (sortWrap) sortWrap.classList.toggle('mobile-expanded', expanded);
+      if (lbl) lbl.innerText = expanded ? 'فلترة وأدوات ▴' : 'فلترة وأدوات ▾';
+      if (btn) {
+        btn.style.borderColor = expanded ? '#10b981' : '';
+        btn.style.color = expanded ? '#10b981' : '';
+      }
+    }
+    window.toggleMobileResultsToolsDrawer = toggleMobileResultsToolsDrawer;
 
     function toggleCapsuleLocationEditor() {
       const row = document.getElementById('capsuleLocationEditRow');
@@ -6376,9 +6642,14 @@
       const progressRatio = document.getElementById('progressRatio');
 
       progressContainer.classList.remove('hidden');
-      progressBar.style.width = '0%';
+      progressBar.style.width = '2%';
       const initPctBadge = document.getElementById('progressPercentBadge');
-      if (initPctBadge) initPctBadge.innerText = '0%';
+      if (initPctBadge) initPctBadge.innerText = '2%';
+      const initQuadBadge = document.getElementById('quadtreeCellsBadge');
+      if (initQuadBadge) {
+        initQuadBadge.classList.remove('hidden');
+        initQuadBadge.innerText = '🔲 الخلايا: 0 / 36';
+      }
       progressRatio.innerText = drawnCircleState
         ? (query ? `جارٍ استخراج (${query}) داخل الدائرة...` : `جارٍ المسح الشامل للدائرة المرسومة...`)
         : `جارٍ استخراج المنطقة كاملة...`;

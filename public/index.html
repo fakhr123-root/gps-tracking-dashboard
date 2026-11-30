@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v63_narrow_compact_desktop_sidebar';
+      var CURRENT_APP_VER = 'v64_auto_infinite_scroll_batches';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -7428,9 +7428,7 @@
         clearMapMarkers();
       }
 
-      const existingDomCount = append ? bentoContainer.children.length : 0;
-      const remainingDomCapacity = Math.max(0, MAX_PAGE_WINDOW_CARDS - existingDomCount);
-      const cappedBatch = Array.isArray(placesBatch) ? placesBatch.slice(0, remainingDomCapacity) : [];
+      const cappedBatch = Array.isArray(placesBatch) ? placesBatch : [];
       const renderCount = cappedBatch.length;
       if (renderCount <= 0) return;
 
@@ -7444,7 +7442,9 @@
         const built = buildPlaceDomElements(place, displayIndex, distKm);
         if (built.card) cardFragment.appendChild(built.card);
         if (built.tr) trFragment.appendChild(built.tr);
-        addMapMarker(place, displayIndex, false);
+        if (displayIndex <= 600) {
+          addMapMarker(place, displayIndex, false);
+        }
       }
 
       bentoContainer.appendChild(cardFragment);
@@ -7500,27 +7500,14 @@
         return;
       }
 
-      const renderedInCurrentPage = visibleRenderCount - currentPageStartIndex;
-      // Hard cap DOM at 50 cards per page! Clicking "Show More / Next 50" cleanly replaces DOM & map markers with the next 50!
-      if (renderedInCurrentPage >= MAX_PAGE_WINDOW_CARDS) {
-        if (!userInitiated) {
-          updateSentinelVisibility(true);
-          return;
-        }
-        // User clicked "الدفعة التالية" -> replace DOM with the next 50-card page window!
-        jumpToResultsPageWindow(visibleRenderCount);
-        return;
-      }
-
       isScrollBatchLocked = true;
       if (scrollBatchLockTimer) clearTimeout(scrollBatchLockTimer);
       scrollBatchLockTimer = setTimeout(() => {
         scrollBatchLockTimer = null;
         isScrollBatchLocked = false;
-      }, 140);
+      }, 120);
 
-      const remainingInWindow = MAX_PAGE_WINDOW_CARDS - renderedInCurrentPage;
-      const stepSize = Math.min(BATCH_LOAD_SIZE, remainingInWindow);
+      const stepSize = Math.min(BATCH_LOAD_SIZE, filtered.length - visibleRenderCount);
       const nextBatch = filtered.slice(visibleRenderCount, visibleRenderCount + stepSize);
       if (nextBatch.length === 0) {
         updateSentinelVisibility(false);
@@ -7551,16 +7538,9 @@
         if (btnFirst) btnFirst.classList.toggle('hidden', currentPageStartIndex < MAX_PAGE_WINDOW_CARDS);
         if (btnLoad) btnLoad.classList.toggle('hidden', !hasNext);
 
-        const renderedInCurrentPage = visibleRenderCount - currentPageStartIndex;
-        if (btnLoadLbl) {
-          if (renderedInCurrentPage >= MAX_PAGE_WINDOW_CARDS) {
-            const nextStart = visibleRenderCount + 1;
-            const nextEnd = Math.min(total, visibleRenderCount + MAX_PAGE_WINDOW_CARDS);
-            btnLoadLbl.innerText = `⬅️ الانتقال للدفعة التالية (${nextStart} - ${nextEnd})`;
-          } else {
-            const nextStep = Math.min(BATCH_LOAD_SIZE, MAX_PAGE_WINDOW_CARDS - renderedInCurrentPage, total - visibleRenderCount);
-            btnLoadLbl.innerText = `⬅️ عرض المزيد (+${nextStep} موقع)`;
-          }
+        if (btnLoadLbl && hasNext) {
+          const nextStep = Math.min(BATCH_LOAD_SIZE, total - visibleRenderCount);
+          btnLoadLbl.innerText = `عرض المزيد (+${nextStep} موقع)`;
         }
         if (sentinelText) {
           sentinelText.innerText = `معروض حالياً المواقع (${currentPageStartIndex + 1} - ${visibleRenderCount}) من أصل ${total} موقع مستخرج`;
@@ -7570,11 +7550,61 @@
       }
     }
 
+    function checkAutoInfiniteScrollTrigger() {
+      const resultsView = document.getElementById('view-results');
+      if (!resultsView || !resultsView.classList.contains('active-view')) return;
+      if (isScrollBatchLocked) return;
+      const filtered = getActiveFilteredPlaces();
+      if (visibleRenderCount >= filtered.length) return;
+
+      const tableWrap = document.getElementById('desktopResultsTableWrapper');
+      if (isTableView && tableWrap && !tableWrap.classList.contains('hidden')) {
+        if (tableWrap.scrollHeight > tableWrap.clientHeight + 20) {
+          if (tableWrap.scrollTop + tableWrap.clientHeight >= tableWrap.scrollHeight - 240) {
+            renderNextBatchCards(false);
+            return;
+          }
+        }
+      }
+
+      const sentinel = document.getElementById('resultsInfiniteSentinel');
+      if (sentinel && !sentinel.classList.contains('hidden')) {
+        const rect = sentinel.getBoundingClientRect();
+        if (rect.top <= window.innerHeight + 380) {
+          renderNextBatchCards(false);
+          return;
+        }
+      }
+
+      if (window.innerHeight + window.scrollY >= document.documentElement.scrollHeight - 420) {
+        renderNextBatchCards(false);
+      }
+    }
+
     function initInfiniteScrollObserver() {
-      // Disabled automatic infinite appending so DOM strictly stays capped at 50 items; pagination buttons load the next/prev 50
       if (sentinelObserver) {
         sentinelObserver.disconnect();
         sentinelObserver = null;
+      }
+      const sentinel = document.getElementById('resultsInfiniteSentinel');
+      if (sentinel && typeof IntersectionObserver === 'function') {
+        sentinelObserver = new IntersectionObserver((entries) => {
+          for (let i = 0; i < entries.length; i++) {
+            if (entries[i].isIntersecting) {
+              checkAutoInfiniteScrollTrigger();
+              break;
+            }
+          }
+        }, { root: null, rootMargin: '360px 0px', threshold: 0.01 });
+        sentinelObserver.observe(sentinel);
+      }
+      if (!window.__infiniteScrollFallbackBound) {
+        window.__infiniteScrollFallbackBound = true;
+        window.addEventListener('scroll', checkAutoInfiniteScrollTrigger, { passive: true });
+        const tableWrap = document.getElementById('desktopResultsTableWrapper');
+        if (tableWrap) {
+          tableWrap.addEventListener('scroll', checkAutoInfiniteScrollTrigger, { passive: true });
+        }
       }
     }
 

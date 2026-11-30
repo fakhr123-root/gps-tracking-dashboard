@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v62_dark_mode_only_locked';
+      var CURRENT_APP_VER = 'v63_narrow_compact_desktop_sidebar';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -1510,66 +1510,69 @@
       display: none;
     }
 
-    /* Desktop (> 768px): Slimmer, Compact Sidebar Spacing & Item Heights */
+    /* Desktop (> 768px): Narrow, Compact Sidebar Spacing & Zero Empty Void Above Footer */
     @media (min-width: 769px) {
       #appSidebar {
-        width: 208px;
+        width: clamp(190px, 15vw, 212px) !important;
+        justify-content: flex-start !important;
         user-select: none;
         -webkit-user-select: none;
       }
       #appSidebar > div:first-child {
-        padding: 12px 10px !important;
+        padding: 10px 8px !important;
+        flex: 0 1 auto !important;
       }
       #appSidebar > div:first-child > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 10px !important;
+        margin-top: 8px !important;
       }
       #appSidebar > div:first-child > div:first-child {
-        padding-bottom: 10px !important;
+        padding-bottom: 8px !important;
       }
       #appSidebar > div:first-child > div:first-child .w-8.h-8 {
-        width: 28px !important;
-        height: 28px !important;
+        width: 26px !important;
+        height: 26px !important;
       }
       #appSidebar nav > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 3px !important;
+        margin-top: 2px !important;
       }
       #appSidebar .sidebar-nav-btn {
-        padding: 0.42rem 0.6rem !important;
-        min-height: 32px;
-        gap: 0.45rem !important;
-        border-radius: 0.5rem !important;
-        font-size: 0.78rem !important;
+        padding: 6px 10px !important;
+        min-height: 30px;
+        gap: 6px !important;
+        border-radius: 8px !important;
+        font-size: 12.5px !important;
         line-height: 1.25;
       }
       #appSidebar .sidebar-nav-btn svg,
       #appSidebar .sidebar-tool-btn svg {
-        width: 15px !important;
-        height: 15px !important;
+        width: 14px !important;
+        height: 14px !important;
       }
       #appSidebar #sidebarResultsCountBadge {
         font-size: 10px !important;
         padding: 1px 6px !important;
       }
       #appSidebar > div:first-child > div:last-child {
-        padding-top: 10px !important;
+        padding-top: 8px !important;
       }
       #appSidebar > div:first-child > div:last-child > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 4px !important;
+        margin-top: 3px !important;
       }
       #appSidebar .sidebar-tool-btn {
-        padding: 0.42rem 0.6rem !important;
-        min-height: 32px;
-        gap: 0.45rem !important;
-        border-radius: 0.5rem !important;
-        font-size: 0.75rem !important;
+        padding: 6px 10px !important;
+        min-height: 30px;
+        gap: 6px !important;
+        border-radius: 8px !important;
+        font-size: 12.5px !important;
         line-height: 1.25;
       }
       #appSidebar #sidebarTranslateSlot {
         padding: 4px 6px !important;
-        min-height: 32px !important;
+        min-height: 30px !important;
         font-size: 11px !important;
       }
       #appSidebar > div:last-child {
+        margin-top: 4px !important;
         padding: 8px 10px !important;
         font-size: 10.5px !important;
       }
@@ -1581,7 +1584,8 @@
         position: sticky;
         top: 0;
         height: 100vh;
-        width: 208px;
+        width: clamp(190px, 15vw, 212px) !important;
+        justify-content: flex-start !important;
         transform: translateX(0) !important;
       }
       #appSidebar.collapsed {

@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v61_pagination_anchor_and_table_fix';
+      var CURRENT_APP_VER = 'v62_dark_mode_only_locked';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2672,47 +2672,20 @@
     }
   </style>
   <script>
-    // Synchronously apply pure-black dark / clean-light / system-auto theme before first paint
-    (function initGeoRadarThemeSync() {
-      var STORAGE_KEY = 'georadar_theme_mode';
-      var mql = window.matchMedia ? window.matchMedia('(prefers-color-scheme: light)') : null;
-      function resolveTheme(mode) {
-        if (mode === 'light') return 'light';
-        if (mode === 'dark') return 'dark';
-        return (mql && mql.matches) ? 'light' : 'dark';
-      }
-      function applyThemeMode(mode) {
-        var normalized = (mode === 'dark' || mode === 'light' || mode === 'auto') ? mode : 'auto';
-        try { localStorage.setItem(STORAGE_KEY, normalized); } catch (_) {}
-        var resolved = resolveTheme(normalized);
-        document.documentElement.setAttribute('data-theme', resolved);
-        document.documentElement.setAttribute('data-theme-mode', normalized);
+    // Permanently lock UI to pure dark mode (ignore prefers-color-scheme and clear any saved light mode)
+    (function lockGeoRadarDarkThemeOnly() {
+      function enforceDark() {
+        try { localStorage.removeItem('georadar_theme_mode'); } catch (_) {}
+        document.documentElement.setAttribute('data-theme', 'dark');
+        document.documentElement.setAttribute('data-theme-mode', 'dark');
         if (document.body) {
-          document.body.classList.toggle('theme-light', resolved === 'light');
-          document.body.classList.toggle('theme-dark', resolved !== 'light');
+          document.body.classList.remove('theme-light');
+          document.body.classList.add('theme-dark');
         }
-        document.querySelectorAll('[data-theme-choice]').forEach(function (btn) {
-          var isAct = btn.getAttribute('data-theme-choice') === normalized;
-          btn.classList.toggle('active', isAct);
-          btn.setAttribute('aria-pressed', isAct ? 'true' : 'false');
-        });
       }
-      var saved = 'auto';
-      try { saved = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
-      applyThemeMode(saved);
-      window.setAppThemeMode = applyThemeMode;
-      if (mql && typeof mql.addEventListener === 'function') {
-        mql.addEventListener('change', function () {
-          var cur = 'auto';
-          try { cur = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
-          if (cur === 'auto') applyThemeMode('auto');
-        });
-      }
-      document.addEventListener('DOMContentLoaded', function () {
-        var cur = 'auto';
-        try { cur = localStorage.getItem(STORAGE_KEY) || 'auto'; } catch (_) {}
-        applyThemeMode(cur);
-      });
+      enforceDark();
+      window.setAppThemeMode = enforceDark;
+      document.addEventListener('DOMContentLoaded', enforceDark);
     })();
   </script>
 </head>
@@ -2969,17 +2942,7 @@
         </div>
       </div>
 
-      <!-- 2. Appearance / Theme Switcher -->
-      <div class="space-y-2 pb-4 border-b border-slate-800/80">
-        <label class="block text-xs font-semibold text-slate-200">المظهر (الثيم)</label>
-        <div id="settingsThemeSwitcher" class="theme-switcher-pill w-full grid grid-cols-3" role="group" aria-label="اختيار المظهر">
-          <button type="button" data-theme-choice="dark" onclick="setAppThemeMode('dark')" class="theme-opt-btn">داكن</button>
-          <button type="button" data-theme-choice="light" onclick="setAppThemeMode('light')" class="theme-opt-btn">مشمس</button>
-          <button type="button" data-theme-choice="auto" onclick="setAppThemeMode('auto')" class="theme-opt-btn active">تلقائي</button>
-        </div>
-      </div>
-
-      <!-- 3. Change Password Section -->
+      <!-- 2. Change Password Section -->
       <form onsubmit="handleUserChangePassword(event)" class="space-y-3 pb-4 border-b border-slate-800/80">
         <label class="block text-xs font-semibold text-slate-200 flex items-center gap-1.5">
           <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
@@ -3275,13 +3238,6 @@
           <button type="button" onclick="optionalRefreshPage()" title="تحديث الصفحة" aria-label="تحديث الصفحة" class="w-9 h-9 rounded-xl flex items-center justify-center transition cursor-pointer shrink-0">
             <i data-lucide="refresh-cw" class="w-4 h-4"></i>
           </button>
-
-          <!-- Compact Theme Switcher (Dark / Light / Auto) -->
-          <div id="headerThemeSwitcher" class="theme-switcher-pill" role="group" aria-label="تبديل المظهر">
-            <button type="button" data-theme-choice="dark" onclick="setAppThemeMode('dark')" class="theme-opt-btn" title="الوضع الداكن (أسود نقي)">داكن</button>
-            <button type="button" data-theme-choice="light" onclick="setAppThemeMode('light')" class="theme-opt-btn" title="الوضع الفاتح (مشمس)">مشمس</button>
-            <button type="button" data-theme-choice="auto" onclick="setAppThemeMode('auto')" class="theme-opt-btn active" title="تلقائي حسب النظام">تلقائي</button>
-          </div>
 
           <!-- Customizable Circular User Avatar Trigger (Standard Vector Silhouette Fallback + Custom Photo) -->
           <div class="relative">

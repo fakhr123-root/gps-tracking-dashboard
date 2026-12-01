@@ -48,12 +48,12 @@ function createMainWindow() {
     }
   });
 
-  // Safety timeout: if remote host stalls (e.g. ISP timeout/offline), switch seamlessly to local bundle
+  // Safety timeout (>4s): if remote host stalls (e.g. slow/offline network), switch seamlessly to local bundle
   const fallbackTimer = setTimeout(() => {
     if (!remoteLoaded && !fellBackToLocal) {
       loadLocalFallback();
     }
-  }, 7000);
+  }, 4000);
 
   win.on('closed', () => clearTimeout(fallbackTimer));
 

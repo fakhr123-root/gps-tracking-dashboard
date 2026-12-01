@@ -36,6 +36,20 @@ jobs:
         with:
           enablement: true
 
+      - name: Generate public/version.json for OTA update detection
+        run: |
+          SHORT_SHA="${GITHUB_SHA::7}"
+          NOW_ISO="$(date -u +"%Y-%m-%dT%H:%M:%SZ")"
+          cat > public/version.json <<EOF
+          {
+            "version": "2.0.${GITHUB_RUN_NUMBER}",
+            "build": "${SHORT_SHA}",
+            "runNumber": ${GITHUB_RUN_NUMBER},
+            "updatedAt": "${NOW_ISO}"
+          }
+          EOF
+          cat public/version.json
+
       - name: Upload public directory as Pages artifact
         uses: actions/upload-pages-artifact@v3
         with:

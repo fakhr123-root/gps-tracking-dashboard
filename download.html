@@ -4,11 +4,11 @@
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
   <meta name="theme-color" content="#0b1116">
-  <meta name="description" content="بوابة تحميل GeoRadar الشاملة للأجهزة المدعومة (Android, Windows, Linux, Chrome PWA) — مستخرج خرائط جوجل وبيانات الأماكن والهواتف.">
-  <meta name="keywords" content="تحميل GeoRadar, GeoRadar APK, GeoRadar Windows, GeoRadar Linux, مستخرج خرائط جوجل, Download GeoRadar">
+  <meta name="description" content="بوابة تحميل GeoRadar الشاملة بدون قيود لجميع الأجهزة المسموح بها (Android, Windows, Linux, macOS, Web) — مستخرج خرائط جوجل وبيانات الأماكن والهواتف.">
+  <meta name="keywords" content="تحميل GeoRadar, GeoRadar APK, GeoRadar Windows, GeoRadar Linux, GeoRadar macOS, مستخرج خرائط جوجل, Download GeoRadar">
   <meta name="robots" content="index, follow">
-  <meta property="og:title" content="تحميل GeoRadar — بوابة التحميل الذكية (Android وWindows وLinux)">
-  <meta property="og:description" content="رابط تحميل واحد ذكي يكتشف جهازك تلقائياً ويعرض النسخة المناسبة من GeoRadar (Android APK، Windows EXE، Linux/Chrome PWA).">
+  <meta property="og:title" content="تحميل GeoRadar — بوابة التحميل الشاملة بدون قيود (Android وWindows وLinux وmacOS وWeb)">
+  <meta property="og:description" content="رابط تحميل واحد يكتشف جهازك تلقائياً ويتيح التنزيل الفوري بدون قيود لجميع الأجهزة المسموح بها (Android APK، Windows EXE، Linux، macOS، Web PWA).">
   <meta property="og:type" content="website">
   <meta property="og:url" content="https://fakhr123-root.github.io/gps-tracking-dashboard/download.html">
   <meta property="og:image" content="https://fakhr123-root.github.io/gps-tracking-dashboard/icons/icon-512.png">
@@ -17,7 +17,7 @@
   <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
   <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
   <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
-  <title>تحميل GeoRadar | بوابة التحميل الذكية (Android وWindows وLinux)</title>
+  <title>تحميل GeoRadar | تنزيل مباشر بدون قيود لجميع الأجهزة المسموح بها</title>
   <script type="application/ld+json">
     {
       "@context": "https://schema.org",
@@ -31,7 +31,7 @@
           "@type": "SoftwareApplication",
           "name": "GeoRadar",
           "applicationCategory": "BusinessApplication",
-          "operatingSystem": "Android, Windows, Linux, Web",
+          "operatingSystem": "Android, Windows, Linux, macOS, Web",
           "url": "https://fakhr123-root.github.io/gps-tracking-dashboard/download.html",
           "installUrl": "https://fakhr123-root.github.io/gps-tracking-dashboard/",
           "downloadUrl": "https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk",
@@ -74,12 +74,15 @@
     .section-title { margin: 28px 0 12px; font-size: 15px; color: #94a3b8; font-weight: 700; }
     .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; }
     .card { background: #0f1722; border: 1px solid rgba(148,163,184,0.22); border-radius: 16px; padding: 18px; box-shadow: 0 10px 24px rgba(0,0,0,0.48); display: flex; flex-direction: column; justify-content: space-between; gap: 14px; }
-    .card.is-current { border-color: #10b981; box-shadow: 0 0 0 1px rgba(16,185,129,0.35), 0 12px 26px rgba(0,0,0,0.55); }
+    .card.is-current { border-color: #10b981; background: linear-gradient(180deg, rgba(16,185,129,0.09), #0f1722 65%); box-shadow: 0 0 0 1px rgba(16,185,129,0.38), 0 12px 26px rgba(0,0,0,0.55); grid-column: 1 / -1; }
+    .current-badge { display: inline-flex; align-items: center; gap: 6px; font-size: 11.5px; font-weight: 800; padding: 4px 10px; border-radius: 999px; background: rgba(16,185,129,0.16); border: 1px solid rgba(16,185,129,0.45); color: #34d399; margin-bottom: 10px; }
+    .card-actions { display: flex; flex-direction: column; gap: 8px; }
+    .card.is-current .card-actions { flex-direction: row; flex-wrap: wrap; }
     .card h2 { margin: 0 0 6px; font-size: 15.5px; color: #fff; }
     .card p { margin: 0; font-size: 13px; color: #94a3b8; line-height: 1.65; }
     .notice-box { margin-top: 28px; background: #0f1722; border: 1px solid rgba(245,158,11,0.45); border-radius: 18px; padding: 26px 20px; text-align: center; }
     .notice-box h1 { margin: 0 0 10px; font-size: 20px; color: #fbbf24; }
-    .notice-box p { margin: 0 auto; max-width: 520px; color: #cbd5e1; font-size: 13.5px; line-height: 1.7; }
+    .notice-box p { margin: 0 auto; max-width: 560px; color: #cbd5e1; font-size: 13.5px; line-height: 1.7; }
     footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid rgba(148,163,184,0.16); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: #64748b; }
     footer a { color: #94a3b8; text-decoration: none; }
   </style>
@@ -100,67 +103,35 @@
     </header>
 
     <main>
-      <!-- Disallowed / Unsupported Device Gate Notice -->
+      <!-- Disallowed / Banned Device Notice (Zero Download Buttons) -->
       <section id="disallowedDeviceNotice" class="hidden notice-box" role="alert">
-        <h1>هذا الجهاز أو النظام غير مدرج ضمن الأجهزة المسموح بها حالياً</h1>
+        <h1>التحميل غير متاح لهذا الجهاز حالياً</h1>
         <p id="disallowedDeviceSub">
-          الأنظمة المسموح بتحميل GeoRadar عليها حالياً هي: <strong>Android</strong> و<strong>Windows</strong> و<strong>Linux</strong>.
+          هذا النظام غير مدرج ضمن قائمة الأجهزة المسموح بها حالياً.
         </p>
       </section>
 
-      <!-- Smart Universal Download Portal (Shown for Allowed Platforms) -->
+      <!-- Unrestricted Multi-Device Download Portal (Shown for Allowed Platforms) -->
       <div id="allowedPortalWrap">
         <section class="app-banner">
           <img class="app-icon-3d" src="./icons/icon-512.png" alt="GeoRadar 3D Icon">
           <div style="flex:1;min-width:240px;">
-            <h1 id="heroTitle" style="margin:0;font-size:clamp(20px,3.6vw,28px);">تحميل وتثبيت GeoRadar لجهازك</h1>
+            <h1 id="heroTitle" style="margin:0;font-size:clamp(20px,3.6vw,28px);">تحميل وتثبيت GeoRadar بدون قيود</h1>
             <div class="meta-pills">
               <span id="detectedOsPill" class="pill pill-em">النظام المكتشف: جارٍ الفحص...</span>
               <span id="liveVersionPill" class="pill">الإصدار: الأحدث</span>
+              <span class="pill pill-em">تنزيل مباشر بدون قيود</span>
               <span class="pill">مجاني 100%</span>
             </div>
             <p id="heroDesc" style="margin:0 0 14px;color:#94a3b8;font-size:13.5px;line-height:1.65;">
-              اختر التثبيت الفوري عبر المتصفح أو التحميل المباشر للنسخة المستقلة المناسبة لجهازك.
+              التحميل والتثبيت مفتوح ومباشر لجميع الأجهزة المسموح بها — اختر التثبيت الفوري عبر المتصفح أو التنزيل المباشر للنسخة المستقلة.
             </p>
             <div id="heroActions" class="hero-actions"></div>
           </div>
         </section>
 
-        <h2 class="section-title">جميع المنصات المدعومة (Android / Windows / Linux)</h2>
-        <section class="grid">
-          <article id="card_android" class="card">
-            <div>
-              <h2>📱 أندرويد (Android)</h2>
-              <p>تثبيت فوري عبر Chrome بدون متجر، أو تحميل ملف <strong>GeoRadar.apk</strong> المستقل بدعم GPS الأصلي والتحديثات التلقائية.</p>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت فوري عبر Chrome (PWA)</button>
-              <a class="btn btn-sec" href="https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk" rel="noopener">تحميل GeoRadar.apk</a>
-            </div>
-          </article>
-
-          <article id="card_windows" class="card">
-            <div>
-              <h2>💻 ويندوز (Windows)</h2>
-              <p>نسخة سطح مكتب مستقلة <strong>GeoRadar-Windows.exe</strong> بواجهة 5 أعمدة وتحديثات تلقائية، أو تثبيت فوري عبر Chrome / Edge.</p>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <a class="btn btn-primary" href="https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar-Windows.exe" rel="noopener">تحميل GeoRadar-Windows.exe</a>
-              <button type="button" class="btn btn-sec" onclick="triggerPortalPwaInstall()">🌐 تثبيت عبر Chrome / Edge (PWA)</button>
-            </div>
-          </article>
-
-          <article id="card_linux" class="card">
-            <div>
-              <h2>🐧 لينكس (Linux)</h2>
-              <p>تثبيت فوري كتطبيق سطح مكتب مستقل عبر Chrome أو Chromium (قائمة المتصفح ⋮ ← تثبيت التطبيق / Create Shortcut) ليعمل بنافذة كاملة.</p>
-            </div>
-            <div style="display:flex;flex-direction:column;gap:8px;">
-              <button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت تطبيق الويب (Chrome / Chromium)</button>
-              <a class="btn btn-sec" href="./guide.html">دليل التثبيت على Linux</a>
-            </div>
-          </article>
-        </section>
+        <h2 id="allowedSectionTitle" class="section-title">جميع الأجهزة والمنصات المسموح بها (تنزيل مباشر بدون قيود)</h2>
+        <section id="allowedDevicesGrid" class="grid"></section>
       </div>
     </main>
 
@@ -175,10 +146,64 @@
   </div>
 
   <script>
-    // Configurable Allowed-Device Guard
-    const ALLOWED_PLATFORMS = ['android', 'windows', 'linux'];
+    // Configurable list of allowed (non-banned) platforms.
+    // Any platform not listed here is excluded from downloads and shown a clear notice with zero download buttons.
+    const ALLOWED_PLATFORMS = ['android', 'windows', 'linux', 'macos', 'web'];
     const APK_URL = 'https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk';
     const EXE_URL = 'https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar-Windows.exe';
+
+    const PLATFORM_CATALOG = {
+      android: {
+        label: 'Android',
+        title: '📱 أندرويد (Android)',
+        heroTitle: 'تثبيت GeoRadar لهاتفك الأندرويد (Android)',
+        heroDesc: 'متاح للتنزيل بدون قيود: ثبّت فوراً بضغطة واحدة عبر Chrome (PWA) بدون متجر، أو نزّل ملف GeoRadar.apk المستقل بدعم GPS الأصلي.',
+        desc: 'تثبيت فوري عبر Chrome بدون متجر، أو تحميل مباشر لملف <strong>GeoRadar.apk</strong> المستقل بدعم GPS الأصلي والتحديثات التلقائية.',
+        actionsHtml:
+          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت فوري عبر Chrome (PWA)</button>' +
+          '<a class="btn btn-sec" href="' + APK_URL + '" rel="noopener">تحميل GeoRadar.apk مباشرةً</a>'
+      },
+      windows: {
+        label: 'Windows',
+        title: '💻 ويندوز (Windows)',
+        heroTitle: 'تحميل GeoRadar لجهازك الويندوز (Windows)',
+        heroDesc: 'متاح للتنزيل بدون قيود: نزّل برنامج سطح المكتب المستقل GeoRadar-Windows.exe مباشرةً، أو ثبّت نسخة الويب الفورية عبر Chrome / Edge.',
+        desc: 'نسخة سطح مكتب مستقلة <strong>GeoRadar-Windows.exe</strong> بواجهة 5 أعمدة وتحديثات تلقائية، أو تثبيت فوري عبر Chrome / Edge.',
+        actionsHtml:
+          '<a class="btn btn-primary" href="' + EXE_URL + '" rel="noopener">💻 تحميل GeoRadar-Windows.exe مباشرةً</a>' +
+          '<button type="button" class="btn btn-sec" onclick="triggerPortalPwaInstall()">🌐 تثبيت عبر Chrome / Edge (PWA)</button>'
+      },
+      linux: {
+        label: 'Linux',
+        title: '🐧 لينكس (Linux)',
+        heroTitle: 'تثبيت GeoRadar لنظام لينكس (Linux)',
+        heroDesc: 'متاح للتنزيل بدون قيود: ثبّت GeoRadar كتطبيق سطح مكتب مستقل عبر Chrome أو Chromium بنقرة واحدة أو افتحه مباشرةً في المتصفح.',
+        desc: 'تثبيت فوري كتطبيق سطح مكتب مستقل عبر Chrome أو Chromium (قائمة المتصفح ⋮ ← تثبيت التطبيق / Create Shortcut) ليعمل بنافذة كاملة.',
+        actionsHtml:
+          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت تطبيق سطح المكتب (Chrome / Chromium)</button>' +
+          '<a class="btn btn-sec" href="./index.html">فتح التطبيق مباشرةً</a>'
+      },
+      macos: {
+        label: 'macOS',
+        title: '🖥️ ماك (macOS)',
+        heroTitle: 'تثبيت GeoRadar لجهازك الماك (macOS)',
+        heroDesc: 'متاح للتنزيل بدون قيود: ثبّت GeoRadar كتطبيق سطح مكتب مستقل عبر Chrome / Edge أو افتحه مباشرةً بكامل المميزات.',
+        desc: 'تثبيت مباشر كتطبيق سطح مكتب مستقل على macOS عبر Chrome أو Edge أو Safari (إضافة إلى Dock) مع تحديثات تلقائية مستمرة.',
+        actionsHtml:
+          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت كتطبيق macOS (PWA)</button>' +
+          '<a class="btn btn-sec" href="./index.html">فتح التطبيق مباشرةً</a>'
+      },
+      web: {
+        label: 'Web',
+        title: '🌐 تطبيق الويب الشامل (Chrome / PWA)',
+        heroTitle: 'تشغيل وتثبيت GeoRadar عبر الويب (Web / PWA)',
+        heroDesc: 'متاح للتنزيل بدون قيود: شغّل GeoRadar فوراً في متصفحك أو ثبّته كتطبيق مستقل بضغطة واحدة مع مزامنة وتحديثات تلقائية.',
+        desc: 'وصول فوري عبر أي متصفح حديث مع إمكانية التثبيت السريع كتطبيق ويب مستقل (PWA) بدون أي قيود أو تحميل إضافي.',
+        actionsHtml:
+          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت فوري (PWA)</button>' +
+          '<a class="btn btn-sec" href="./index.html">فتح التطبيق الآن</a>'
+      }
+    };
 
     let deferredPwaPrompt = null;
     window.addEventListener('beforeinstallprompt', (e) => {
@@ -204,52 +229,70 @@
       if (/Win/i.test(plat) || /Windows/i.test(ua)) return 'windows';
       if (/Mac/i.test(plat) || /Macintosh/i.test(ua)) return 'macos';
       if (/Linux|X11/i.test(plat) || /Linux/i.test(ua)) return 'linux';
-      return 'linux';
+      return 'web';
     }
 
     (function initSmartDownloadPortal() {
       const osKey = detectVisitorPlatform();
-      const osLabels = { android: 'Android', windows: 'Windows', linux: 'Linux', macos: 'macOS', ios: 'iOS' };
-      const osLabel = osLabels[osKey] || osKey;
+      const allLabels = { android: 'Android', windows: 'Windows', linux: 'Linux', macos: 'macOS', web: 'Web', ios: 'iOS' };
+      const osLabel = allLabels[osKey] || osKey;
+      const allowedList = ALLOWED_PLATFORMS.filter(k => Boolean(PLATFORM_CATALOG[k]));
 
       const allowedWrap = document.getElementById('allowedPortalWrap');
       const disallowedBox = document.getElementById('disallowedDeviceNotice');
-      if (!ALLOWED_PLATFORMS.includes(osKey)) {
-        if (allowedWrap) allowedWrap.classList.add('hidden');
+
+      // Block disallowed / banned platforms completely (zero download buttons)
+      if (!allowedList.includes(osKey)) {
+        if (allowedWrap) {
+          allowedWrap.innerHTML = '';
+          allowedWrap.classList.add('hidden');
+        }
         if (disallowedBox) disallowedBox.classList.remove('hidden');
         const sub = document.getElementById('disallowedDeviceSub');
-        if (sub) sub.innerHTML = 'النظام المكتشف: <strong>' + osLabel + '</strong>. الأنظمة المسموح بها حالياً: <strong>' + ALLOWED_PLATFORMS.map(k => osLabels[k] || k).join('، ') + '</strong>.';
+        if (sub) {
+          sub.innerHTML =
+            'النظام المكتشف: <strong>' + osLabel + '</strong> — التحميل غير مفعّل لهذا النظام حالياً.<br>' +
+            'الأجهزة المسموح بتحميل GeoRadar عليها بدون قيود هي: <strong>' +
+            allowedList.map(k => PLATFORM_CATALOG[k].label).join('، ') +
+            '</strong>.';
+        }
         return;
       }
 
+      const currentMeta = PLATFORM_CATALOG[osKey];
       const osPill = document.getElementById('detectedOsPill');
-      if (osPill) osPill.innerText = 'النظام المكتشف: ' + osLabel + ' ✓';
-
-      const curCard = document.getElementById('card_' + osKey);
-      if (curCard) curCard.classList.add('is-current');
+      if (osPill) osPill.innerText = 'جهازك الحالي: ' + currentMeta.label + ' ✓';
 
       const heroTitle = document.getElementById('heroTitle');
       const heroDesc = document.getElementById('heroDesc');
       const heroActions = document.getElementById('heroActions');
+      if (heroTitle) heroTitle.innerText = currentMeta.heroTitle;
+      if (heroDesc) heroDesc.innerText = currentMeta.heroDesc;
+      if (heroActions) heroActions.innerHTML = currentMeta.actionsHtml;
 
-      if (osKey === 'android') {
-        heroTitle.innerText = 'تثبيت GeoRadar لهاتفك الأندرويد (Android)';
-        heroDesc.innerText = 'يمكنك التثبيت الفوري بضغطة واحدة عبر Chrome بدون متجر، أو تحميل ملف GeoRadar.apk المستقل.';
-        heroActions.innerHTML =
-          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت فوري عبر Chrome (موصى به)</button>' +
-          '<a class="btn btn-sec" href="' + APK_URL + '" rel="noopener">تحميل GeoRadar.apk</a>';
-      } else if (osKey === 'windows') {
-        heroTitle.innerText = 'تحميل GeoRadar لجهازك الويندوز (Windows)';
-        heroDesc.innerText = 'نزّل برنامج سطح المكتب المستقل GeoRadar-Windows.exe أو ثبّت نسخة الويب الفورية عبر Chrome / Edge.';
-        heroActions.innerHTML =
-          '<a class="btn btn-primary" href="' + EXE_URL + '" rel="noopener">💻 تحميل GeoRadar-Windows.exe</a>' +
-          '<button type="button" class="btn btn-sec" onclick="triggerPortalPwaInstall()">📲 تثبيت عبر Chrome / Edge</button>';
-      } else {
-        heroTitle.innerText = 'تثبيت GeoRadar لنظام لينكس (Linux)';
-        heroDesc.innerText = 'ثبّت GeoRadar كتطبيق سطح مكتب مستقل عبر Chrome أو Chromium بنقرة واحدة مع دعم كامل للبحث والتصدير.';
-        heroActions.innerHTML =
-          '<button type="button" class="btn btn-primary" onclick="triggerPortalPwaInstall()">📲 تثبيت تطبيق الويب (Chrome / Chromium)</button>' +
-          '<a class="btn btn-sec" href="./index.html">فتح التطبيق مباشرةً</a>';
+      const sectionTitle = document.getElementById('allowedSectionTitle');
+      if (sectionTitle) {
+        sectionTitle.innerText = 'جميع الأجهزة المسموح بها (' + allowedList.map(k => PLATFORM_CATALOG[k].label).join(' / ') + ') — تنزيل مباشر بدون قيود';
+      }
+
+      // Render visitor's current device card FIRST, followed by all other allowed (non-banned) devices
+      const orderedPlatforms = [osKey, ...allowedList.filter(k => k !== osKey)];
+      const grid = document.getElementById('allowedDevicesGrid');
+      if (grid) {
+        grid.innerHTML = orderedPlatforms.map(key => {
+          const item = PLATFORM_CATALOG[key];
+          const isCurrent = key === osKey;
+          return (
+            '<article id="card_' + key + '" class="card' + (isCurrent ? ' is-current' : '') + '">' +
+              '<div>' +
+                (isCurrent ? '<div class="current-badge">✓ جهازك الحالي — متاح للتنزيل بدون قيود</div>' : '') +
+                '<h2>' + item.title + '</h2>' +
+                '<p>' + item.desc + '</p>' +
+              '</div>' +
+              '<div class="card-actions">' + item.actionsHtml + '</div>' +
+            '</article>'
+          );
+        }).join('');
       }
 
       // Load live version info from ./version.json

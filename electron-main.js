@@ -1,7 +1,10 @@
 'use strict';
 
-const { app, BrowserWindow, shell } = require('electron');
+const { app, BrowserWindow, shell, session } = require('electron');
 const path = require('path');
+
+const LIVE_OTA_URL = 'https://fakhr123-root.github.io/gps-tracking-dashboard/';
+const LOCAL_FALLBACK_HTML = path.join(__dirname, 'public', 'index.html');
 
 function createMainWindow() {
   const win = new BrowserWindow({
@@ -10,7 +13,7 @@ function createMainWindow() {
     minWidth: 900,
     minHeight: 620,
     title: 'GeoRadar - مستخرج خرائط جوجل',
-    backgroundColor: '#000000',
+    backgroundColor: '#0b1116',
     autoHideMenuBar: true,
     icon: path.join(__dirname, 'public', 'icons', 'icon-512.png'),
     webPreferences: {
@@ -20,7 +23,39 @@ function createMainWindow() {
     }
   });
 
-  win.loadFile(path.join(__dirname, 'public', 'index.html'));
+  let fellBackToLocal = false;
+  let remoteLoaded = false;
+
+  function loadLocalFallback() {
+    if (fellBackToLocal || win.isDestroyed()) return;
+    fellBackToLocal = true;
+    win.loadFile(LOCAL_FALLBACK_HTML).catch(() => {});
+  }
+
+  // Fallback seamlessly to bundled public/index.html if offline or remote URL fails to load
+  win.webContents.on('did-fail-load', (_event, errorCode, _errorDescription, validatedURL, isMainFrame) => {
+    if (!isMainFrame) return;
+    if (errorCode === -3) return; // Ignore intentional ERR_ABORTED
+    if (String(validatedURL || '').startsWith('http')) {
+      loadLocalFallback();
+    }
+  });
+
+  win.webContents.on('did-finish-load', () => {
+    const curUrl = win.webContents.getURL() || '';
+    if (curUrl.startsWith('http')) {
+      remoteLoaded = true;
+    }
+  });
+
+  // Safety timeout: if remote host stalls (e.g. ISP timeout/offline), switch seamlessly to local bundle
+  const fallbackTimer = setTimeout(() => {
+    if (!remoteLoaded && !fellBackToLocal) {
+      loadLocalFallback();
+    }
+  }, 7000);
+
+  win.on('closed', () => clearTimeout(fallbackTimer));
 
   win.webContents.setWindowOpenHandler(({ url }) => {
     if (/^https?:\/\//i.test(url)) {
@@ -28,6 +63,16 @@ function createMainWindow() {
       return { action: 'deny' };
     }
     return { action: 'allow' };
+  });
+
+  // Load live GitHub Pages URL with fresh cache-busting query so desktop always receives latest OTA updates
+  session.defaultSession.clearCache().catch(() => {}).finally(() => {
+    if (!win.isDestroyed() && !fellBackToLocal) {
+      const freshUrl = LIVE_OTA_URL + '?v=' + Date.now();
+      win.loadURL(freshUrl, { extraHeaders: 'pragma: no-cache\nCache-Control: no-cache\n' }).catch(() => {
+        loadLocalFallback();
+      });
+    }
   });
 }
 

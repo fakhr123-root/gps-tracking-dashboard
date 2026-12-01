@@ -159,7 +159,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v71_fast_standalone_mobile_search';
+      var CURRENT_APP_VER = 'v72_4s_phone_timeout_overpass_nwr';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -13403,6 +13403,29 @@
       const sessionToken = autoPhoneFetchSessionToken;
       isAutoPhoneWorkerBusy = true;
 
+      const resolveBatchMissingToUnavailable = () => {
+        let updated = false;
+        for (const p of batch) {
+          p.phoneCheckAttempted = true;
+          p.__phoneEnrichChecked = true;
+          if (!placeHasValidPhone(p) && (p.phone === LAZY_PHONE_PLACEHOLDER || !p.phone)) {
+            p.phone = '';
+            updatePlacePhoneInDom(p);
+            updated = true;
+          }
+        }
+        if (updated) updateStats();
+      };
+
+      // In standalone Capacitor/APK/Pages mode, never spin on "جاري جلب الرقم..." — resolve immediately to "غير متوفر"
+      if (typeof window.isGeoRadarStandaloneMode === 'function' && window.isGeoRadarStandaloneMode()) {
+        resolveBatchMissingToUnavailable();
+        isAutoPhoneWorkerBusy = false;
+        return;
+      }
+
+      const enrichCtrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+      let enrichTimer = null;
       try {
         const payloadPlaces = batch.map(p => ({
           id: p.id,
@@ -13414,16 +13437,28 @@
           website: p.website || ''
         }));
 
-        const res = await fetch('/api/enrich-phones', {
-          method: 'POST',
-          headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify({ places: payloadPlaces })
+        const timeoutPromise = new Promise((_, reject) => {
+          enrichTimer = setTimeout(() => {
+            if (enrichCtrl) { try { enrichCtrl.abort(); } catch (_) {} }
+            reject(new Error('Phone enrichment 4000ms deadline exceeded'));
+          }, 4000);
         });
+
+        const res = await Promise.race([
+          fetch('/api/enrich-phones', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            signal: enrichCtrl ? enrichCtrl.signal : undefined,
+            body: JSON.stringify({ places: payloadPlaces })
+          }),
+          timeoutPromise
+        ]);
+        if (enrichTimer) clearTimeout(enrichTimer);
 
         // Abort applying results if the user started a new search or cleared results
         if (sessionToken !== autoPhoneFetchSessionToken) return;
 
-        if (res.ok) {
+        if (res && res.ok) {
           const data = await res.json();
           const enrichedList = Array.isArray(data.enriched) ? data.enriched : [];
           const enrichedMap = new Map(enrichedList.map(item => [item.id, item]));
@@ -13432,7 +13467,6 @@
           let newlyAddedUniquePhones = 0;
 
           for (const p of batch) {
-            // Mark as checked regardless of outcome so empty places are never re-checked
             p.phoneCheckAttempted = true;
             p.__phoneEnrichChecked = true;
 
@@ -13448,11 +13482,10 @@
               p.phoneVerified = true;
               p.phoneSource = (match && match.phoneSource) || 'بحث الويب العلني';
 
-              // Only increments liveExtractedPhonesTotal for NEW, UNIQUE phone numbers
               newlyAddedUniquePhones += registerPlaceUniquePhones(p);
               updatePlacePhoneInDom(p);
               anyDomUpdated = true;
-            } else if (p.phone === LAZY_PHONE_PLACEHOLDER) {
+            } else if (p.phone === LAZY_PHONE_PLACEHOLDER || !p.phone) {
               p.phone = '';
               updatePlacePhoneInDom(p);
               anyDomUpdated = true;
@@ -13462,10 +13495,16 @@
           if (anyDomUpdated || newlyAddedUniquePhones > 0) {
             updateStats();
           }
+        } else {
+          resolveBatchMissingToUnavailable();
         }
       } catch (batchErr) {
-        // Silent fail on network/transient error; do not interrupt user
+        if (enrichTimer) clearTimeout(enrichTimer);
+        if (sessionToken === autoPhoneFetchSessionToken) {
+          resolveBatchMissingToUnavailable();
+        }
       } finally {
+        if (enrichTimer) clearTimeout(enrichTimer);
         isAutoPhoneWorkerBusy = false;
       }
     }
@@ -14303,43 +14342,43 @@
       function buildOverpassFiltersForQuery(rawQuery) {
         var q = String(rawQuery || '').trim().toLowerCase();
         if (!q) {
-          return ['node["name"]["shop"]', 'way["name"]["shop"]', 'node["name"]["amenity"]', 'way["name"]["amenity"]', 'node["name"]["office"]', 'node["name"]["tourism"]', 'node["name"]["healthcare"]'];
+          return ['nwr["name"]["shop"]', 'nwr["name"]["amenity"]', 'nwr["name"]["office"]', 'nwr["name"]["tourism"]', 'nwr["name"]["healthcare"]'];
         }
         if (/بقال|سوبرماركت|سوبر ماركت|تموين|grocery|supermarket/.test(q)) {
-          return ['node["shop"~"convenience|supermarket|grocery|general"]', 'way["shop"~"convenience|supermarket|grocery|general"]', 'node["name"~"بقال|سوبر|تموين|ماركت",i]'];
+          return ['nwr["shop"~"convenience|supermarket|grocery|general|department_store"]', 'nwr["name"~"بقال|سوبر|تموين|ماركت",i]'];
         }
         if (/صيدل|دواء|pharmacy/.test(q)) {
-          return ['node["amenity"="pharmacy"]', 'way["amenity"="pharmacy"]', 'node["healthcare"="pharmacy"]', 'node["name"~"صيدل",i]'];
+          return ['nwr["amenity"="pharmacy"]', 'nwr["healthcare"="pharmacy"]', 'nwr["name"~"صيدل",i]'];
         }
         if (/مطعم|مطاعم|كافيه|مقهى|مطبخ|restaurant|cafe/.test(q)) {
-          return ['node["amenity"~"restaurant|fast_food|cafe"]', 'way["amenity"~"restaurant|fast_food|cafe"]', 'node["name"~"مطعم|بوفيه|كافيه|مقهى",i]'];
+          return ['nwr["amenity"~"restaurant|fast_food|cafe"]', 'nwr["name"~"مطعم|بوفيه|كافيه|مقهى",i]'];
         }
         if (/مستشف|عياد|طبي|مركز صحي|hospital|clinic/.test(q)) {
-          return ['node["amenity"~"hospital|clinic|doctors|dentist"]', 'way["amenity"~"hospital|clinic"]', 'node["healthcare"]', 'node["name"~"مستشف|عياد|طبي",i]'];
+          return ['nwr["amenity"~"hospital|clinic|doctors|dentist"]', 'nwr["healthcare"]', 'nwr["name"~"مستشف|عياد|طبي",i]'];
         }
         if (/بنك|صراف|مصرف|bank|exchange/.test(q)) {
-          return ['node["amenity"~"bank|bureau_de_change|atm"]', 'way["amenity"~"bank|bureau_de_change"]', 'node["name"~"بنك|صراف|مصرف",i]'];
+          return ['nwr["amenity"~"bank|bureau_de_change|atm"]', 'nwr["name"~"بنك|صراف|مصرف",i]'];
         }
         if (/فندق|فنادق|أجنحة|hotel/.test(q)) {
-          return ['node["tourism"~"hotel|guest_house|hostel|motel"]', 'way["tourism"~"hotel|guest_house"]', 'node["name"~"فندق|أجنحة",i]'];
+          return ['nwr["tourism"~"hotel|guest_house|hostel|motel"]', 'nwr["name"~"فندق|أجنحة",i]'];
         }
         if (/شرك|مؤسس|مكتب|company|office/.test(q)) {
-          return ['node["office"]', 'way["office"]', 'node["name"~"شركة|مؤسسة|مكتب",i]'];
+          return ['nwr["office"]', 'nwr["name"~"شركة|مؤسسة|مكتب",i]'];
         }
         if (/مول|مركز تجاري|سوق|mall/.test(q)) {
-          return ['node["shop"~"mall|department_store"]', 'way["shop"~"mall|department_store"]', 'node["amenity"="marketplace"]', 'node["name"~"مول|مركز تجاري",i]'];
+          return ['nwr["shop"~"mall|department_store"]', 'nwr["amenity"="marketplace"]', 'nwr["name"~"مول|مركز تجاري",i]'];
         }
         if (/جوال|تلفون|هاتف|موبايل|إلكترون|mobile|phone/.test(q)) {
-          return ['node["shop"~"mobile_phone|electronics|computer"]', 'way["shop"~"mobile_phone|electronics"]', 'node["name"~"جوال|تلفون|موبايل|إلكترون",i]'];
+          return ['nwr["shop"~"mobile_phone|electronics|computer"]', 'nwr["name"~"جوال|تلفون|موبايل|إلكترون",i]'];
         }
         if (/حكوم|وزار|محكم|نياب|جمرك|government|court/.test(q)) {
-          return ['node["office"="government"]', 'way["office"="government"]', 'node["amenity"~"courthouse|townhall|police|public_building"]'];
+          return ['nwr["office"="government"]', 'nwr["amenity"~"courthouse|townhall|police|public_building"]'];
         }
         if (/مسبح|نادي|صالة|قاعة|pool|club|hall/.test(q)) {
-          return ['node["leisure"~"swimming_pool|sports_centre|fitness_centre"]', 'way["leisure"~"swimming_pool|sports_centre"]', 'node["amenity"~"events_venue|community_centre"]'];
+          return ['nwr["leisure"~"swimming_pool|sports_centre|fitness_centre"]', 'nwr["amenity"~"events_venue|community_centre"]'];
         }
         var safeEsc = q.replace(/["\\]/g, '').slice(0, 48);
-        return ['node["name"~"' + safeEsc + '",i]', 'way["name"~"' + safeEsc + '",i]'];
+        return ['nwr["name"~"' + safeEsc + '",i]'];
       }
 
       async function queryOverpassBbox(bbox, rawQuery, maxLimit) {
@@ -14347,7 +14386,7 @@
         var filters = buildOverpassFiltersForQuery(rawQuery);
         var bboxStr = s.toFixed(5) + ',' + w.toFixed(5) + ',' + n.toFixed(5) + ',' + e.toFixed(5);
         var cap = maxLimit || 250;
-        var ql = '[out:json][timeout:10];(' + filters.map(function (f) { return f + '(' + bboxStr + ');'; }).join('') + ');out center ' + cap + ';';
+        var ql = '[out:json][timeout:12];(' + filters.map(function (f) { return f + '(' + bboxStr + ');'; }).join('') + ');out center ' + cap + ';';
 
         function raceMirrorsOnce() {
           var controllers = [];
@@ -14396,7 +14435,7 @@
         var lat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
         var lng = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
         if (!name || !isFinite(lat) || !isFinite(lng)) return null;
-        var phone = String(tags.phone || tags['contact:phone'] || tags.mobile || tags['contact:mobile'] || tags['contact:whatsapp'] || '').trim();
+        var phone = String(tags.phone || tags['contact:phone'] || tags['contact:mobile'] || tags.mobile || tags.whatsapp || tags['contact:whatsapp'] || tags['phone:1'] || tags.telephone || '').trim();
         var city = String(tags['addr:city'] || tags['addr:state'] || fallbackCity || '').trim();
         var district = String(tags['addr:suburb'] || tags['addr:neighbourhood'] || tags['addr:district'] || tags['addr:street'] || '').trim();
         var addr = [tags['addr:street'], district, city].filter(Boolean).join('، ') || city;
@@ -14412,6 +14451,8 @@
           lng: Number(Number(lng).toFixed(6)),
           phone: phone,
           phones: phone ? [phone] : [],
+          phoneCheckAttempted: true,
+          __phoneEnrichChecked: true,
           website: tags.website || tags['contact:website'] || '',
           hours: tags.opening_hours || '',
           source: 'OpenStreetMap (مباشر)'

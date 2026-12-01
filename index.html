@@ -159,7 +159,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v73_native_one_click_gps_permission';
+      var CURRENT_APP_VER = 'v74_live_ota_update_banner';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -14972,6 +14972,111 @@
           navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
         });
       }
+    })();
+  </script>
+  <!-- Sleek Dark-Mode In-App OTA Update Notification Banner -->
+  <div id="geoRadarLiveUpdateBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[100030] w-[calc(100%-24px)] max-w-[440px] bg-[#0f1722] border border-emerald-500/50 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5 text-right" role="status" aria-live="polite">
+    <div class="flex items-center gap-2 min-w-0">
+      <span class="w-2.5 h-2.5 rounded-full bg-[#10b981] shrink-0"></span>
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold text-slate-100 truncate">🚀 يتوفر تحديث جديد لبرنامج GeoRadar</div>
+        <div id="geoRadarLiveUpdateSub" class="text-[10.5px] text-slate-400 truncate">اضغط للتحديث الفوري دون إعادة التثبيت</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="applyGeoRadarLiveUpdateNow()" class="px-3 py-1.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs cursor-pointer transition whitespace-nowrap">
+        تحديث الآن
+      </button>
+      <button type="button" onclick="document.getElementById('geoRadarLiveUpdateBanner')?.classList.add('hidden')" aria-label="إغلاق" class="w-7 h-7 rounded-lg bg-[#0b1320] text-slate-400 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer">
+        ✕
+      </button>
+    </div>
+  </div>
+  <script>
+    // Live OTA Update Watcher (polls version.json on startup & every 3 minutes + listens for SW activation)
+    (function initGeoRadarLiveUpdateWatcher() {
+      var BUILD_KEY = 'georadar_known_live_build';
+      var REMOTE_VERSION_URL = 'https://fakhr123-root.github.io/gps-tracking-dashboard/version.json';
+      var pendingNewBuild = null;
+
+      function showUpdateBanner(buildInfo) {
+        var banner = document.getElementById('geoRadarLiveUpdateBanner');
+        var sub = document.getElementById('geoRadarLiveUpdateSub');
+        if (!banner) return;
+        if (sub && buildInfo && buildInfo.version) {
+          sub.innerText = 'الإصدار ' + buildInfo.version + ' (' + (buildInfo.build || 'جديد') + ') جاهز الآن';
+        }
+        banner.classList.remove('hidden');
+      }
+
+      window.applyGeoRadarLiveUpdateNow = async function () {
+        if (pendingNewBuild) {
+          try { localStorage.setItem(BUILD_KEY, pendingNewBuild); } catch (_) {}
+        }
+        try {
+          if ('caches' in window) {
+            var keys = await caches.keys();
+            await Promise.all(keys.map(function (k) { return caches.delete(k); }));
+          }
+        } catch (_) {}
+        try {
+          if ('serviceWorker' in navigator) {
+            var regs = await navigator.serviceWorker.getRegistrations();
+            for (var i = 0; i < regs.length; i++) {
+              if (regs[i].waiting) regs[i].waiting.postMessage({ type: 'SKIP_WAITING' });
+            }
+          }
+        } catch (_) {}
+        window.location.reload();
+      };
+
+      async function fetchVersionWithTimeout(url) {
+        var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+        var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 4000) : null;
+        try {
+          var res = await fetch(url + '?t=' + Date.now(), {
+            cache: 'no-store',
+            signal: ctrl ? ctrl.signal : undefined
+          });
+          if (timer) clearTimeout(timer);
+          if (!res.ok) return null;
+          return await res.json();
+        } catch (_) {
+          if (timer) clearTimeout(timer);
+          return null;
+        }
+      }
+
+      async function checkGeoRadarLiveUpdate() {
+        if (navigator.onLine === false) return;
+        var data = await fetchVersionWithTimeout(REMOTE_VERSION_URL);
+        if (!data && String(window.location.protocol || '').startsWith('http')) {
+          data = await fetchVersionWithTimeout('./version.json');
+        }
+        if (!data || !data.build || data.build === 'initial') return;
+        var known = '';
+        try { known = localStorage.getItem(BUILD_KEY) || ''; } catch (_) {}
+        if (!known) {
+          try { localStorage.setItem(BUILD_KEY, data.build); } catch (_) {}
+          return;
+        }
+        if (known !== data.build) {
+          pendingNewBuild = data.build;
+          showUpdateBanner(data);
+        }
+      }
+      window.checkGeoRadarLiveUpdate = checkGeoRadarLiveUpdate;
+
+      if ('serviceWorker' in navigator) {
+        navigator.serviceWorker.addEventListener('message', function (ev) {
+          if (ev && ev.data && ev.data.type === 'GEORADAR_SW_UPDATED') {
+            showUpdateBanner({ version: 'جديد', build: ev.data.cacheName || 'OTA' });
+          }
+        });
+      }
+
+      setTimeout(checkGeoRadarLiveUpdate, 3500);
+      setInterval(checkGeoRadarLiveUpdate, 180000);
     })();
   </script>
 </body>

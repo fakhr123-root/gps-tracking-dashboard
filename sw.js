@@ -1,5 +1,5 @@
 // GeoRadar 3D Studio - Smart Hybrid Online/Offline PWA & Background GPS Keep-Alive Service Worker
-const CACHE_NAME = 'georadar-hybrid-shell-v22';
+const CACHE_NAME = 'georadar-hybrid-shell-v23';
 const APP_SHELL_ASSETS = [
   './',
   './index.html',
@@ -34,7 +34,13 @@ self.addEventListener('activate', (event) => {
           if (k !== CACHE_NAME) return caches.delete(k);
         })
       )
-    ).then(() => self.clients.claim())
+    ).then(() => self.clients.claim()).then(() =>
+      self.clients.matchAll({ type: 'window', includeUncontrolled: true }).then((clients) => {
+        clients.forEach((client) => {
+          try { client.postMessage({ type: 'GEORADAR_SW_UPDATED', cacheName: CACHE_NAME }); } catch (_) {}
+        });
+      })
+    )
   );
 });
 
@@ -67,8 +73,12 @@ self.addEventListener('fetch', (event) => {
   if (req.method !== 'GET') return;
 
   const url = new URL(req.url);
-  // Never intercept or cache live API / SSE endpoints
+  // Never intercept or cache live API / SSE endpoints or version.json
   if (url.pathname.startsWith('/api/')) return;
+  if (/\/version\.json$/i.test(url.pathname)) {
+    event.respondWith(fetch(new Request(req, { cache: 'no-store' })));
+    return;
+  }
 
   const isNavHtml = req.mode === 'navigate' || url.pathname === '/' || url.pathname === '/index.html' || url.pathname === '/admin.html';
   const isShellCode = /\.(css|js|mjs|html)$/i.test(url.pathname);

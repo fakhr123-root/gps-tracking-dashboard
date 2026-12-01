@@ -2,7 +2,7 @@
 <html lang="ar" dir="rtl">
 <head>
   <meta charset="UTF-8">
-  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <style id="critical-reload-shield">
     html, body {
       background-color: #0b1320 !important;
@@ -153,7 +153,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v68_pwa_seo_desktop_mobile_release';
+      var CURRENT_APP_VER = 'v69_fluid_viewport_safe_area';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2797,6 +2797,62 @@
       }
     }
 
+    /* ==================== FLUID DYNAMIC DEVICE, ORIENTATION & SAFE-AREA LAYOUT ==================== */
+    html[data-device="mobile"] body,
+    html[data-device="tablet"] body {
+      overflow-x: clip !important;
+      max-width: 100vw;
+    }
+    html[data-device="mobile"] .app-main-content {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+      padding-left: clamp(8px, 2.6vw, 14px) !important;
+      padding-right: clamp(8px, 2.6vw, 14px) !important;
+      gap: clamp(8px, 2.2vw, 12px) !important;
+    }
+    html[data-device="mobile"] #visitorGateModal {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+    }
+    html[data-device="mobile"] #appSidebar {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 10px) !important;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 16px) !important;
+    }
+    html[data-device="mobile"] #appTopHeader {
+      padding: clamp(6px, 1.8vw, 10px) clamp(8px, 2.4vw, 12px) !important;
+      gap: clamp(5px, 1.5vw, 8px) !important;
+      flex-wrap: wrap !important;
+    }
+    html[data-device="mobile"] .results-mobile-primary-row {
+      flex-wrap: wrap !important;
+      gap: clamp(5px, 1.6vw, 8px) !important;
+    }
+    html[data-device="mobile"] #queryInput,
+    html[data-device="mobile"] #inResultsSearchInput {
+      font-size: clamp(13px, 3.6vw, 15px) !important;
+    }
+    html[data-device="mobile"] .capsule-pill-chip {
+      font-size: clamp(11px, 3vw, 12.5px) !important;
+      padding: clamp(4px, 1.2vw, 6px) clamp(9px, 2.6vw, 12px) !important;
+    }
+    html[data-device="mobile"] #btnPrimaryQuickSearch {
+      font-size: clamp(12.5px, 3.4vw, 14px) !important;
+      min-height: clamp(38px, 10vw, 44px) !important;
+    }
+    html[data-device="mobile"][data-orientation="landscape"] #bentoCardsWrapper:not(.hidden) {
+      grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+      gap: 8px !important;
+    }
+    html[data-device="tablet"] .app-main-content {
+      padding-top: calc(env(safe-area-inset-top, 0px) + 14px) !important;
+      padding-bottom: calc(env(safe-area-inset-bottom, 0px) + 12px) !important;
+      padding-left: clamp(12px, 2.5vw, 22px) !important;
+      padding-right: clamp(12px, 2.5vw, 22px) !important;
+    }
+    html[data-device="tablet"] #bentoCardsWrapper:not(.hidden) {
+      grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
+    }
+
     /* Fail-safe: permanently hide any legacy manual "Fetch Missing Phones" button */
     button[onclick*="enrichMissingPhonesFromWeb"],
     #btnEnrichMissingPhones,
@@ -2806,6 +2862,74 @@
       pointer-events: none !important;
     }
   </style>
+  <script>
+    // Dynamic Device, Orientation & Runtime Detector (updates <html> attributes & window.geoRadarViewport)
+    (function initGeoRadarDynamicViewport() {
+      function detectRuntime() {
+        try {
+          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+            return 'capacitor';
+          }
+          var proto = String(window.location.protocol || '');
+          if (proto === 'capacitor:') return 'capacitor';
+          if (proto === 'file:' || /Electron/i.test(navigator.userAgent || '')) return 'standalone';
+          if ((window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true) {
+            return 'standalone';
+          }
+        } catch (_) {}
+        return 'browser';
+      }
+
+      function readSafeInset(prop) {
+        try {
+          var probe = document.createElement('div');
+          probe.style.cssText = 'position:fixed;visibility:hidden;pointer-events:none;padding-' + prop + ':env(safe-area-inset-' + prop + ',0px);';
+          (document.body || document.documentElement).appendChild(probe);
+          var val = parseFloat(getComputedStyle(probe)['padding-' + prop]) || 0;
+          probe.remove();
+          return Math.round(val);
+        } catch (_) {
+          return 0;
+        }
+      }
+
+      function syncViewportState() {
+        var vv = window.visualViewport;
+        var w = Math.round((vv && vv.width) || window.innerWidth || document.documentElement.clientWidth || 390);
+        var h = Math.round((vv && vv.height) || window.innerHeight || document.documentElement.clientHeight || 844);
+        var isCoarse = Boolean(window.matchMedia && window.matchMedia('(pointer: coarse)').matches);
+        var device = (w <= 768 || (isCoarse && w <= 820)) ? 'mobile' : (w <= 1024 ? 'tablet' : 'desktop');
+        var orientation = w > h ? 'landscape' : 'portrait';
+        var runtime = detectRuntime();
+        var root = document.documentElement;
+        root.setAttribute('data-device', device);
+        root.setAttribute('data-orientation', orientation);
+        root.setAttribute('data-runtime', runtime);
+        window.geoRadarViewport = {
+          width: w,
+          height: h,
+          device: device,
+          orientation: orientation,
+          runtime: runtime,
+          safeTop: readSafeInset('top'),
+          safeBottom: readSafeInset('bottom')
+        };
+      }
+
+      syncViewportState();
+      var rafId = 0;
+      function scheduleSync() {
+        if (rafId) cancelAnimationFrame(rafId);
+        rafId = requestAnimationFrame(syncViewportState);
+      }
+      window.addEventListener('resize', scheduleSync, { passive: true });
+      window.addEventListener('orientationchange', scheduleSync, { passive: true });
+      if (window.visualViewport && typeof window.visualViewport.addEventListener === 'function') {
+        window.visualViewport.addEventListener('resize', scheduleSync, { passive: true });
+      }
+      document.addEventListener('DOMContentLoaded', syncViewportState);
+    })();
+  </script>
   <script>
     // Permanently lock UI to pure dark mode (ignore prefers-color-scheme and clear any saved light mode)
     (function lockGeoRadarDarkThemeOnly() {

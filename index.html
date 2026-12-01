@@ -159,7 +159,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v70_3d_pin_icon_ambient_dark_bg';
+      var CURRENT_APP_VER = 'v71_fast_standalone_mobile_search';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -14264,7 +14264,7 @@
       var OVERPASS_MIRRORS = [
         'https://overpass-api.de/api/interpreter',
         'https://overpass.kumi.systems/api/interpreter',
-        'https://overpass.private.coffee/api/interpreter'
+        'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
       ];
 
       function jsonResponse(obj, status) {
@@ -14277,16 +14277,16 @@
       var nativeFetch = window.fetch.bind(window);
 
       async function fetchJsonWithRetry(url, options, maxRetries) {
-        var retries = typeof maxRetries === 'number' ? maxRetries : 2;
+        var retries = typeof maxRetries === 'number' ? maxRetries : 1;
         for (var attempt = 0; attempt <= retries; attempt++) {
           var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
-          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, (options && options.timeoutMs) || 14000) : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, (options && options.timeoutMs) || 8000) : null;
           try {
             var res = await nativeFetch(url, Object.assign({}, options || {}, ctrl ? { signal: ctrl.signal } : {}));
             if (timer) clearTimeout(timer);
             if (res.status === 429 || res.status === 503 || res.status === 504) {
               if (attempt < retries) {
-                await new Promise(function (r) { setTimeout(r, 900 * Math.pow(2, attempt)); });
+                await new Promise(function (r) { setTimeout(r, 400 + attempt * 400); });
                 continue;
               }
             }
@@ -14295,7 +14295,7 @@
           } catch (err) {
             if (timer) clearTimeout(timer);
             if (attempt >= retries) throw err;
-            await new Promise(function (r) { setTimeout(r, 700 * Math.pow(2, attempt)); });
+            await new Promise(function (r) { setTimeout(r, 400 + attempt * 400); });
           }
         }
       }
@@ -14303,65 +14303,91 @@
       function buildOverpassFiltersForQuery(rawQuery) {
         var q = String(rawQuery || '').trim().toLowerCase();
         if (!q) {
-          return ['nwr["name"]["shop"]', 'nwr["name"]["amenity"]', 'nwr["name"]["office"]', 'nwr["name"]["tourism"]', 'nwr["name"]["healthcare"]'];
+          return ['node["name"]["shop"]', 'way["name"]["shop"]', 'node["name"]["amenity"]', 'way["name"]["amenity"]', 'node["name"]["office"]', 'node["name"]["tourism"]', 'node["name"]["healthcare"]'];
         }
         if (/بقال|سوبرماركت|سوبر ماركت|تموين|grocery|supermarket/.test(q)) {
-          return ['nwr["shop"~"convenience|supermarket|grocery|general|department_store"]', 'nwr["name"~"بقال|سوبر|تموين|ماركت",i]'];
+          return ['node["shop"~"convenience|supermarket|grocery|general"]', 'way["shop"~"convenience|supermarket|grocery|general"]', 'node["name"~"بقال|سوبر|تموين|ماركت",i]'];
         }
         if (/صيدل|دواء|pharmacy/.test(q)) {
-          return ['nwr["amenity"="pharmacy"]', 'nwr["healthcare"="pharmacy"]', 'nwr["name"~"صيدل",i]'];
+          return ['node["amenity"="pharmacy"]', 'way["amenity"="pharmacy"]', 'node["healthcare"="pharmacy"]', 'node["name"~"صيدل",i]'];
         }
         if (/مطعم|مطاعم|كافيه|مقهى|مطبخ|restaurant|cafe/.test(q)) {
-          return ['nwr["amenity"~"restaurant|fast_food|cafe"]', 'nwr["name"~"مطعم|بوفيه|كافيه|مقهى",i]'];
+          return ['node["amenity"~"restaurant|fast_food|cafe"]', 'way["amenity"~"restaurant|fast_food|cafe"]', 'node["name"~"مطعم|بوفيه|كافيه|مقهى",i]'];
         }
         if (/مستشف|عياد|طبي|مركز صحي|hospital|clinic/.test(q)) {
-          return ['nwr["amenity"~"hospital|clinic|doctors|dentist"]', 'nwr["healthcare"]', 'nwr["name"~"مستشف|عياد|طبي",i]'];
+          return ['node["amenity"~"hospital|clinic|doctors|dentist"]', 'way["amenity"~"hospital|clinic"]', 'node["healthcare"]', 'node["name"~"مستشف|عياد|طبي",i]'];
         }
         if (/بنك|صراف|مصرف|bank|exchange/.test(q)) {
-          return ['nwr["amenity"~"bank|bureau_de_change|atm"]', 'nwr["name"~"بنك|صراف|مصرف",i]'];
+          return ['node["amenity"~"bank|bureau_de_change|atm"]', 'way["amenity"~"bank|bureau_de_change"]', 'node["name"~"بنك|صراف|مصرف",i]'];
         }
         if (/فندق|فنادق|أجنحة|hotel/.test(q)) {
-          return ['nwr["tourism"~"hotel|guest_house|hostel|motel"]', 'nwr["name"~"فندق|أجنحة",i]'];
+          return ['node["tourism"~"hotel|guest_house|hostel|motel"]', 'way["tourism"~"hotel|guest_house"]', 'node["name"~"فندق|أجنحة",i]'];
         }
         if (/شرك|مؤسس|مكتب|company|office/.test(q)) {
-          return ['nwr["office"]', 'nwr["name"~"شركة|مؤسسة|مكتب",i]'];
+          return ['node["office"]', 'way["office"]', 'node["name"~"شركة|مؤسسة|مكتب",i]'];
         }
         if (/مول|مركز تجاري|سوق|mall/.test(q)) {
-          return ['nwr["shop"~"mall|department_store"]', 'nwr["amenity"="marketplace"]', 'nwr["name"~"مول|مركز تجاري",i]'];
+          return ['node["shop"~"mall|department_store"]', 'way["shop"~"mall|department_store"]', 'node["amenity"="marketplace"]', 'node["name"~"مول|مركز تجاري",i]'];
         }
         if (/جوال|تلفون|هاتف|موبايل|إلكترون|mobile|phone/.test(q)) {
-          return ['nwr["shop"~"mobile_phone|electronics|computer"]', 'nwr["name"~"جوال|تلفون|موبايل|إلكترون",i]'];
+          return ['node["shop"~"mobile_phone|electronics|computer"]', 'way["shop"~"mobile_phone|electronics"]', 'node["name"~"جوال|تلفون|موبايل|إلكترون",i]'];
         }
         if (/حكوم|وزار|محكم|نياب|جمرك|government|court/.test(q)) {
-          return ['nwr["office"="government"]', 'nwr["amenity"~"courthouse|townhall|police|public_building"]'];
+          return ['node["office"="government"]', 'way["office"="government"]', 'node["amenity"~"courthouse|townhall|police|public_building"]'];
         }
         if (/مسبح|نادي|صالة|قاعة|pool|club|hall/.test(q)) {
-          return ['nwr["leisure"~"swimming_pool|sports_centre|fitness_centre"]', 'nwr["amenity"~"events_venue|community_centre"]'];
+          return ['node["leisure"~"swimming_pool|sports_centre|fitness_centre"]', 'way["leisure"~"swimming_pool|sports_centre"]', 'node["amenity"~"events_venue|community_centre"]'];
         }
         var safeEsc = q.replace(/["\\]/g, '').slice(0, 48);
-        return ['nwr["name"~"' + safeEsc + '",i]'];
+        return ['node["name"~"' + safeEsc + '",i]', 'way["name"~"' + safeEsc + '",i]'];
       }
 
-      async function queryOverpassBbox(bbox, rawQuery) {
+      async function queryOverpassBbox(bbox, rawQuery, maxLimit) {
         var s = bbox[0], w = bbox[1], n = bbox[2], e = bbox[3];
         var filters = buildOverpassFiltersForQuery(rawQuery);
         var bboxStr = s.toFixed(5) + ',' + w.toFixed(5) + ',' + n.toFixed(5) + ',' + e.toFixed(5);
-        var ql = '[out:json][timeout:18];(' + filters.map(function (f) { return f + '(' + bboxStr + ');'; }).join('') + ');out center 180;';
+        var cap = maxLimit || 250;
+        var ql = '[out:json][timeout:10];(' + filters.map(function (f) { return f + '(' + bboxStr + ');'; }).join('') + ');out center ' + cap + ';';
 
-        for (var m = 0; m < OVERPASS_MIRRORS.length; m++) {
-          try {
-            var data = await fetchJsonWithRetry(OVERPASS_MIRRORS[m], {
+        function raceMirrorsOnce() {
+          var controllers = [];
+          var racePromises = OVERPASS_MIRRORS.map(function (mirrorUrl) {
+            var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+            if (ctrl) controllers.push(ctrl);
+            var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, 8000) : null;
+            return nativeFetch(mirrorUrl, Object.assign({
               method: 'POST',
               headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
-              body: 'data=' + encodeURIComponent(ql),
-              timeoutMs: 16000
-            }, 1);
-            if (data && Array.isArray(data.elements)) return data.elements;
-          } catch (_) {
-            await new Promise(function (r) { setTimeout(r, 450); });
+              body: 'data=' + encodeURIComponent(ql)
+            }, ctrl ? { signal: ctrl.signal } : {}))
+              .then(function (res) {
+                if (timer) clearTimeout(timer);
+                if (!res.ok) throw new Error('HTTP ' + res.status);
+                return res.json();
+              })
+              .then(function (data) {
+                if (!data || !Array.isArray(data.elements)) throw new Error('Invalid Overpass JSON');
+                controllers.forEach(function (c) { if (c !== ctrl) { try { c.abort(); } catch (_) {} } });
+                return data.elements;
+              })
+              .catch(function (err) {
+                if (timer) clearTimeout(timer);
+                throw err;
+              });
+          });
+          return Promise.any(racePromises);
+        }
+
+        try {
+          return await raceMirrorsOnce();
+        } catch (_) {
+          await new Promise(function (r) { setTimeout(r, 450); });
+          try {
+            return await raceMirrorsOnce();
+          } catch (__) {
+            return [];
           }
         }
-        return [];
       }
 
       function mapOsmElementToPlace(el, fallbackCity, fallbackCategory) {
@@ -14538,108 +14564,207 @@
             }
 
             if (!bbox) {
-              var geoQ = [neighborhood, location].filter(Boolean).join(', ') || 'صنعاء';
-              try {
-                var nomArr = await fetchJsonWithRetry(
-                  'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar,en&q=' + encodeURIComponent(geoQ),
-                  { headers: { Accept: 'application/json' }, timeoutMs: 9000 },
-                  1
-                );
-                if (Array.isArray(nomArr) && nomArr[0]) {
-                  centerLat = parseFloat(nomArr[0].lat);
-                  centerLng = parseFloat(nomArr[0].lon);
-                  if (Array.isArray(nomArr[0].boundingbox) && nomArr[0].boundingbox.length === 4) {
-                    var b = nomArr[0].boundingbox.map(Number);
-                    bbox = [Math.min(b[0], b[1]), Math.min(b[2], b[3]), Math.max(b[0], b[1]), Math.max(b[2], b[3])];
+              var FAST_CITY_BBOXES = {
+                'صنعاء': [15.27, 44.12, 15.46, 44.28],
+                'عدن': [12.74, 44.95, 12.90, 45.10],
+                'تعز': [13.54, 43.96, 13.62, 44.06],
+                'الحديدة': [14.74, 42.90, 14.86, 43.01],
+                'إب': [13.92, 44.13, 14.01, 44.22],
+                'المكلا': [14.49, 49.06, 14.59, 49.18],
+                'الرياض': [24.55, 46.55, 24.88, 46.88],
+                'جدة': [21.40, 39.10, 21.72, 39.32],
+                'القاهرة': [29.95, 31.15, 30.15, 31.38],
+                'دبي': [25.05, 55.12, 25.30, 55.40]
+              };
+              var fastHit = !neighborhood ? FAST_CITY_BBOXES[location] : null;
+              if (fastHit) {
+                bbox = fastHit.slice();
+                centerLat = (bbox[0] + bbox[2]) / 2;
+                centerLng = (bbox[1] + bbox[3]) / 2;
+              } else {
+                var geoQ = [neighborhood, location].filter(Boolean).join(', ') || 'صنعاء';
+                try {
+                  var nomArr = await fetchJsonWithRetry(
+                    'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar,en&q=' + encodeURIComponent(geoQ),
+                    { headers: { Accept: 'application/json' }, timeoutMs: 6500 },
+                    0
+                  );
+                  if (Array.isArray(nomArr) && nomArr[0]) {
+                    centerLat = parseFloat(nomArr[0].lat);
+                    centerLng = parseFloat(nomArr[0].lon);
+                    if (Array.isArray(nomArr[0].boundingbox) && nomArr[0].boundingbox.length === 4) {
+                      var b = nomArr[0].boundingbox.map(Number);
+                      bbox = [Math.min(b[0], b[1]), Math.min(b[2], b[3]), Math.max(b[0], b[1]), Math.max(b[2], b[3])];
+                    }
                   }
+                } catch (_) {}
+                if (!bbox) {
+                  bbox = [centerLat - 0.06, centerLng - 0.06, centerLat + 0.06, centerLng + 0.06];
                 }
-              } catch (_) {}
-              if (!bbox) {
-                bbox = [centerLat - 0.06, centerLng - 0.06, centerLat + 0.06, centerLng + 0.06];
               }
             }
 
             self._emit('center', { lat: centerLat, lng: centerLng });
 
-            // Split city bbox into a balanced 2x2 grid for thorough client-side extraction
-            var rows = bboxParam ? 1 : 2;
-            var cols = bboxParam ? 1 : 2;
-            var stepLat = (bbox[2] - bbox[0]) / rows;
-            var stepLng = (bbox[3] - bbox[1]) / cols;
-            var cells = [];
-            for (var r = 0; r < rows; r++) {
-              for (var c = 0; c < cols; c++) {
-                cells.push([
-                  bbox[0] + r * stepLat,
-                  bbox[1] + c * stepLng,
-                  bbox[0] + (r + 1) * stepLat,
-                  bbox[1] + (c + 1) * stepLng
-                ]);
-              }
-            }
-
             var seenKeys = new Set();
             var totalSent = 0;
-            for (var ci = 0; ci < cells.length; ci++) {
-              if (self._closed) return;
-              self._emit('status', { message: 'جارٍ مسح القطاع ' + (ci + 1) + ' من ' + cells.length + ' عبر OpenStreetMap...' });
-              var elements = await queryOverpassBbox(cells[ci], query);
-              var batch = [];
-              for (var ei = 0; ei < elements.length; ei++) {
-                var mapped = mapOsmElementToPlace(elements[ei], location, query);
-                if (!mapped) continue;
-                var dk = mapped.id + '|' + mapped.name.toLowerCase();
+
+            function normKeyName(s) {
+              return String(s || '').toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي').replace(/\s+/g, ' ').trim();
+            }
+
+            function emitDedupedList(items) {
+              if (!Array.isArray(items) || items.length === 0 || self._closed) return 0;
+              var fresh = [];
+              for (var i = 0; i < items.length; i++) {
+                var it = items[i];
+                if (!it || !it.name || !isFinite(it.lat) || !isFinite(it.lng)) continue;
+                var dk = normKeyName(it.name) + '|' + Number(it.lat).toFixed(4) + '|' + Number(it.lng).toFixed(4);
                 if (seenKeys.has(dk)) continue;
                 seenKeys.add(dk);
-                batch.push(mapped);
+                fresh.push(it);
               }
-              for (var bi = 0; bi < batch.length; bi += 25) {
-                if (self._closed) return;
-                var chunk = batch.slice(bi, bi + 25);
+              for (var bi = 0; bi < fresh.length; bi += 25) {
+                if (self._closed) return fresh.length;
+                var chunk = fresh.slice(bi, bi + 25);
                 totalSent += chunk.length;
                 self._emit('places_batch', chunk);
               }
-              self._emit('progress', {
-                completedCells: ci + 1,
-                totalCells: cells.length,
-                osmCount: totalSent,
-                googleCount: 0
-              });
-              if (ci + 1 < cells.length) {
-                await new Promise(function (r) { setTimeout(r, 400); });
-              }
+              return fresh.length;
             }
 
-            // Photon fallback if Overpass returned 0 items
-            if (totalSent === 0 && !self._closed && query) {
-              try {
-                var pData = await fetchJsonWithRetry(
-                  'https://photon.komoot.io/api/?q=' + encodeURIComponent(query + ' ' + location) + '&limit=35&lat=' + centerLat + '&lon=' + centerLng,
-                  { headers: { Accept: 'application/json' }, timeoutMs: 9000 },
-                  1
-                );
-                var feats = (pData && Array.isArray(pData.features)) ? pData.features : [];
-                var pBatch = [];
-                for (var fi = 0; fi < feats.length; fi++) {
-                  var pr = feats[fi].properties || {};
-                  var co = feats[fi].geometry && feats[fi].geometry.coordinates;
-                  if (!pr.name || !Array.isArray(co) || co.length < 2) continue;
-                  pBatch.push({
-                    id: 'photon_' + fi + '_' + Date.now(),
-                    name: String(pr.name).trim(),
-                    category: pr.osm_value || query,
-                    city: pr.city || pr.state || location,
-                    district: pr.district || pr.street || '',
-                    address: [pr.street, pr.district, pr.city].filter(Boolean).join('، ') || location,
-                    lat: Number(Number(co[1]).toFixed(6)),
-                    lng: Number(Number(co[0]).toFixed(6)),
-                    phone: '',
-                    phones: [],
-                    source: 'OSM-Photon (مباشر)'
+            // PHASE 1: Instant Parallel Fetch (Unified Overpass mirror race + Photon limit=50 + Nominatim limit=50)
+            self._emit('status', { message: 'جارٍ السحب السريع المتوازي (Overpass + Photon + Nominatim)...' });
+            var qWithLoc = [query, neighborhood, location].filter(Boolean).join(' ');
+
+            var pOverpassUnified = queryOverpassBbox(bbox, query, 250).then(function (els) {
+              var mapped = [];
+              for (var i = 0; i < els.length; i++) {
+                var m = mapOsmElementToPlace(els[i], location, query);
+                if (m) mapped.push(m);
+              }
+              emitDedupedList(mapped);
+              self._emit('progress', { completedCells: 1, totalCells: 5, osmCount: totalSent, googleCount: 0 });
+            }).catch(function () {});
+
+            var pPhoton = qWithLoc ? fetchJsonWithRetry(
+              'https://photon.komoot.io/api/?q=' + encodeURIComponent(qWithLoc) + '&limit=50&lat=' + centerLat + '&lon=' + centerLng,
+              { headers: { Accept: 'application/json' }, timeoutMs: 7000 },
+              0
+            ).then(function (pData) {
+              var feats = (pData && Array.isArray(pData.features)) ? pData.features : [];
+              var list = [];
+              for (var fi = 0; fi < feats.length; fi++) {
+                var pr = feats[fi].properties || {};
+                var co = feats[fi].geometry && feats[fi].geometry.coordinates;
+                if (!pr.name || !Array.isArray(co) || co.length < 2) continue;
+                list.push({
+                  id: 'photon_' + (pr.osm_id || fi) + '_' + fi,
+                  name: String(pr.name).trim(),
+                  category: pr.osm_value || query,
+                  city: pr.city || pr.state || location,
+                  district: pr.district || pr.street || '',
+                  address: [pr.street, pr.district, pr.city].filter(Boolean).join('، ') || location,
+                  lat: Number(Number(co[1]).toFixed(6)),
+                  lng: Number(Number(co[0]).toFixed(6)),
+                  phone: '',
+                  phones: [],
+                  source: 'OSM-Photon (مباشر)'
+                });
+              }
+              emitDedupedList(list);
+            }).catch(function () {}) : Promise.resolve();
+
+            var pNominatim = qWithLoc ? fetchJsonWithRetry(
+              'https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=50&accept-language=ar,en&q=' + encodeURIComponent(qWithLoc) + '&viewbox=' + bbox[1] + ',' + bbox[2] + ',' + bbox[3] + ',' + bbox[0],
+              { headers: { Accept: 'application/json' }, timeoutMs: 7500 },
+              0
+            ).then(function (items) {
+              if (!Array.isArray(items)) return;
+              var list = [];
+              for (var ni = 0; ni < items.length; ni++) {
+                var it = items[ni];
+                var nm = String(it.name || (it.display_name || '').split(',')[0] || '').trim();
+                var la = parseFloat(it.lat), ln = parseFloat(it.lon);
+                if (!nm || !isFinite(la) || !isFinite(ln)) continue;
+                var ex = it.extratags || {};
+                var ph = String(ex.phone || ex['contact:phone'] || ex.mobile || '').trim();
+                list.push({
+                  id: 'nom_' + (it.osm_id || ni) + '_' + ni,
+                  name: nm,
+                  category: it.type || query,
+                  city: (it.address && (it.address.city || it.address.town || it.address.state)) || location,
+                  district: (it.address && (it.address.suburb || it.address.neighbourhood || it.address.road)) || '',
+                  address: it.display_name || location,
+                  lat: Number(la.toFixed(6)),
+                  lng: Number(ln.toFixed(6)),
+                  phone: ph,
+                  phones: ph ? [ph] : [],
+                  website: ex.website || '',
+                  source: 'Nominatim (مباشر)'
+                });
+              }
+              emitDedupedList(list);
+            }).catch(function () {}) : Promise.resolve();
+
+            await Promise.allSettled([pOverpassUnified, pPhoton, pNominatim]);
+
+            // PHASE 2: Lightweight Adaptive Parallel Grid (2x2 on mobile, 3x3 on desktop, concurrency = 3)
+            if (!bboxParam && !self._closed) {
+              var isMobileDev = document.documentElement.getAttribute('data-device') === 'mobile';
+              var rows = isMobileDev ? 2 : 3;
+              var cols = isMobileDev ? 2 : 3;
+              var stepLat = (bbox[2] - bbox[0]) / rows;
+              var stepLng = (bbox[3] - bbox[1]) / cols;
+              var queue = [];
+              for (var r = 0; r < rows; r++) {
+                for (var c = 0; c < cols; c++) {
+                  queue.push({
+                    bbox: [bbox[0] + r * stepLat, bbox[1] + c * stepLng, bbox[0] + (r + 1) * stepLat, bbox[1] + (c + 1) * stepLng],
+                    depth: 0
                   });
                 }
-                if (pBatch.length > 0) self._emit('places_batch', pBatch);
-              } catch (_) {}
+              }
+
+              var completedCells = 0;
+              var totalPlanned = queue.length;
+              var MAX_TOTAL_CELLS = isMobileDev ? 12 : 17;
+
+              async function runWorker() {
+                while (queue.length > 0 && !self._closed) {
+                  var cell = queue.shift();
+                  var els = await queryOverpassBbox(cell.bbox, query, 180);
+                  var mapped = [];
+                  for (var ei = 0; ei < els.length; ei++) {
+                    var mp = mapOsmElementToPlace(els[ei], location, query);
+                    if (mp) mapped.push(mp);
+                  }
+                  var added = emitDedupedList(mapped);
+                  completedCells++;
+
+                  // Adaptively sub-split only dense cells that hit high density
+                  if (added >= 45 && cell.depth < 1 && totalPlanned + 4 <= MAX_TOTAL_CELLS) {
+                    var cb = cell.bbox;
+                    var mLat = (cb[0] + cb[2]) / 2;
+                    var mLng = (cb[1] + cb[3]) / 2;
+                    queue.push({ bbox: [cb[0], cb[1], mLat, mLng], depth: 1 });
+                    queue.push({ bbox: [cb[0], mLng, mLat, cb[3]], depth: 1 });
+                    queue.push({ bbox: [mLat, cb[1], cb[2], mLng], depth: 1 });
+                    queue.push({ bbox: [mLat, mLng, cb[2], cb[3]], depth: 1 });
+                    totalPlanned += 4;
+                  }
+
+                  self._emit('progress', {
+                    completedCells: completedCells,
+                    totalCells: totalPlanned,
+                    osmCount: totalSent,
+                    googleCount: 0
+                  });
+                  self._emit('status', { message: 'جارٍ المسح المتوازي للقطاعات (' + completedCells + ' / ' + totalPlanned + ')...' });
+                }
+              }
+
+              await Promise.all([runWorker(), runWorker(), runWorker()]);
             }
 
             self._emit('done', { standalone: true, total: totalSent });

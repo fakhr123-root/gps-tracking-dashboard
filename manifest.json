@@ -1,4 +1,5 @@
 {
+  "id": "https://fakhr123-root.github.io/gps-tracking-dashboard/",
   "name": "GeoRadar - مستخرج خرائط جوجل وبيانات الأماكن",
   "short_name": "GeoRadar",
   "description": "أداة GeoRadar لاستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات من خرائط جوجل وOpenStreetMap مع التصدير إلى Excel وCSV وVCF.",

@@ -93,12 +93,15 @@ jobs:
           '
           npx cap sync android
           for dir in android/app/src/main/res/mipmap-*; do
-            if [ -d "$dir" ]; then
+            if [ -d "$dir" ] && [[ "$dir" != *anydpi* ]]; then
               cp -f public/icons/icon-192.png "$dir/ic_launcher.png" || true
               cp -f public/icons/icon-192.png "$dir/ic_launcher_round.png" || true
               cp -f public/icons/icon-512.png "$dir/ic_launcher_foreground.png" || true
             fi
           done
+          if [ -f android/app/src/main/res/values/ic_launcher_background.xml ]; then
+            sed -i 's/#FFFFFF/#050A12/g' android/app/src/main/res/values/ic_launcher_background.xml
+          fi
           cd android
           chmod +x gradlew
           ./gradlew assembleDebug

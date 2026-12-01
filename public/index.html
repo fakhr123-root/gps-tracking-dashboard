@@ -114,7 +114,7 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#10b981">
+  <meta name="theme-color" content="#0b1116">
   <meta name="description" content="GeoRadar - مستخرج خرائط جوجل والبحث الجغرافي لاستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات الدقيقة مع التصدير إلى Excel وCSV وVCF. Google Maps Lead & Place Extractor for Desktop and Mobile.">
   <meta name="keywords" content="GeoRadar, مستخرج خرائط جوجل, استخراج بيانات الأماكن والهواتف, بحث جغرافي, استخراج بيانات الأماكن والهواتف من الخرائط, استخراج أرقام الشركات, Google Maps Lead Extractor, Google Maps Place Extractor, OpenStreetMap Extractor, سحب بيانات خرائط جوجل">
   <meta name="robots" content="index, follow">
@@ -131,9 +131,9 @@
   <meta name="twitter:description" content="استخرج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات وصدّرها إلى Excel وCSV وVCF.">
   <meta name="twitter:image" content="https://fakhr123-root.github.io/gps-tracking-dashboard/icons/icon-512.png">
   <link rel="canonical" href="https://fakhr123-root.github.io/gps-tracking-dashboard/">
-  <link rel="manifest" href="manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
-  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
   <title>GeoRadar - مستخرج خرائط جوجل والبحث الجغرافي | استخراج بيانات الأماكن والهواتف</title>
   <script type="application/ld+json">
     {
@@ -159,7 +159,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v74_live_ota_update_banner';
+      var CURRENT_APP_VER = 'v75_chrome_one_click_pwa_install';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -14347,7 +14347,7 @@
           var proto = String(window.location.protocol || '');
           var host = String(window.location.hostname || '');
           if (proto === 'capacitor:' || proto === 'file:') return true;
-          if (host.endsWith('.github.io')) return true;
+          if (host.endsWith('.github.io') || host.endsWith('.pages.dev') || host.endsWith('.vercel.app') || host.endsWith('.netlify.app')) return true;
           if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || '')) return true;
           if (window.Capacitor && host === 'localhost') return true;
         } catch (_) {}
@@ -14913,8 +14913,11 @@
       </p>
       <div class="space-y-2">
         <button type="button" id="btnNativePwaInstallNow" onclick="runNativePwaInstallPrompt()" class="hidden w-full min-h-[40px] px-4 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs cursor-pointer transition">
-          تثبيت فوري على هذا الجهاز (PWA)
+          تثبيت البرنامج الآن (Chrome / Edge)
         </button>
+        <div id="geoRadarChromeManualTip" class="p-2.5 rounded-xl bg-[#0b1320] border border-emerald-500/30 text-[11px] text-slate-200 leading-relaxed">
+          <strong class="text-emerald-400">لتثبيت التطبيق من Chrome / Edge:</strong> اضغط على قائمة المتصفح (<strong>⋮</strong>) ثم اختر <strong>تثبيت التطبيق / الإضافة إلى الشاشة الرئيسية</strong>.
+        </div>
         <a href="https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk" target="_blank" rel="noopener" class="w-full min-h-[38px] px-4 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-between transition">
           <span>تحميل تطبيق أندرويد (Android APK)</span>
           <span class="font-num text-[11px] text-slate-400">GeoRadar.apk</span>
@@ -14929,26 +14932,78 @@
       </div>
     </div>
   </div>
+  <!-- Prominent Store-Like One-Click Chrome PWA Install Banner (Appears automatically when beforeinstallprompt fires) -->
+  <div id="geoRadarChromeInstallBanner" class="hidden fixed bottom-4 left-1/2 -translate-x-1/2 z-[100025] w-[calc(100%-24px)] max-w-[440px] bg-[#0f1722] border border-emerald-500/50 rounded-2xl px-3.5 py-2.5 shadow-2xl flex items-center justify-between gap-2.5 text-right">
+    <div class="flex items-center gap-2.5 min-w-0">
+      <img src="./icons/icon-192.png" alt="GeoRadar" class="w-9 h-9 rounded-xl shrink-0 object-cover border border-emerald-500/30" />
+      <div class="min-w-0">
+        <div class="text-xs font-extrabold text-slate-100 truncate">📲 تثبيت برنامج GeoRadar على جهازك</div>
+        <div class="text-[10.5px] text-slate-400 truncate">تثبيت فوري بدون متجر وبأيقونة مستقلة</div>
+      </div>
+    </div>
+    <div class="flex items-center gap-1.5 shrink-0">
+      <button type="button" onclick="runNativePwaInstallPrompt()" class="px-3 py-1.5 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs cursor-pointer transition whitespace-nowrap">
+        تثبيت البرنامج الآن
+      </button>
+      <button type="button" onclick="dismissChromeInstallBanner()" aria-label="إغلاق" class="w-7 h-7 rounded-lg bg-[#0b1320] text-slate-400 hover:text-white text-xs font-bold flex items-center justify-center cursor-pointer">
+        ✕
+      </button>
+    </div>
+  </div>
   <script>
-    // PWA Service Worker registration (relative path for localhost + GitHub Pages) & Install App Prompt
+    // PWA Service Worker registration (relative path for Cloudflare/Vercel/GitHub Pages/localhost) & One-Click Chrome Install
     (function initGeoRadarPwaInstall() {
       var deferredPrompt = null;
+      var DISMISS_KEY = 'georadar_pwa_banner_dismissed';
+
+      function hideInstallUI() {
+        var nativeBtn = document.getElementById('btnNativePwaInstallNow');
+        var banner = document.getElementById('geoRadarChromeInstallBanner');
+        if (nativeBtn) nativeBtn.classList.add('hidden');
+        if (banner) banner.classList.add('hidden');
+      }
+
+      window.dismissChromeInstallBanner = function () {
+        try { sessionStorage.setItem(DISMISS_KEY, '1'); } catch (_) {}
+        var banner = document.getElementById('geoRadarChromeInstallBanner');
+        if (banner) banner.classList.add('hidden');
+      };
+
       window.addEventListener('beforeinstallprompt', function (e) {
         e.preventDefault();
         deferredPrompt = e;
         var nativeBtn = document.getElementById('btnNativePwaInstallNow');
         if (nativeBtn) nativeBtn.classList.remove('hidden');
+        var alreadyDismissed = false;
+        try { alreadyDismissed = sessionStorage.getItem(DISMISS_KEY) === '1'; } catch (_) {}
+        var isStandalone = (window.matchMedia && window.matchMedia('(display-mode: standalone)').matches) || window.navigator.standalone === true;
+        if (!alreadyDismissed && !isStandalone && !window.Capacitor) {
+          var banner = document.getElementById('geoRadarChromeInstallBanner');
+          if (banner) banner.classList.remove('hidden');
+        }
+      });
+
+      window.addEventListener('appinstalled', function () {
+        deferredPrompt = null;
+        hideInstallUI();
+        var sbBtn = document.getElementById('sidebarInstallAppBtn');
+        if (sbBtn) sbBtn.classList.add('hidden');
       });
 
       window.runNativePwaInstallPrompt = async function () {
-        if (!deferredPrompt) return;
+        if (!deferredPrompt) {
+          var m = document.getElementById('geoRadarInstallModal');
+          if (m) m.classList.remove('hidden');
+          return;
+        }
         try {
           deferredPrompt.prompt();
-          await deferredPrompt.userChoice;
+          var choice = await deferredPrompt.userChoice;
+          if (choice && choice.outcome === 'accepted') {
+            hideInstallUI();
+          }
         } catch (_) {}
         deferredPrompt = null;
-        var nativeBtn = document.getElementById('btnNativePwaInstallNow');
-        if (nativeBtn) nativeBtn.classList.add('hidden');
         closeGeoRadarInstallModal();
       };
 

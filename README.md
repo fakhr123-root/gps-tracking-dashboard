@@ -1,54 +1,56 @@
-# مستخرج بيانات خرائط جوجل ثلاثي الأبعاد 3D (Google Maps 3D Extractor)
+# GeoRadar — مستخرج خرائط جوجل والبحث الجغرافي
 
-تطبيق متطور ومكتمل تم تصميمه لتلبية جميع متطلبات استخراج بيانات الأنشطة والشركات من خرائط جوجل بدقة 100% مع واجهة مستخدم ثلاثية الأبعاد تفاعلية وسلسة وبدون أي تعليق أو تجميد في الشاشة.
+**GeoRadar** أداة احترافية للبحث الجغرافي واستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات الدقيقة من خرائط جوجل وOpenStreetMap، مع إزالة التكرار والتصدير المباشر إلى **Excel** و**CSV** و**VCF**.
 
----
-
-### ✨ المميزات الرئيسية للمشروع:
-
-1. **حقول البحث المرنة (اختيارية بالكامل)**:
-   - **نوع النشاط**: مثل (مطاعم، مقاهي، فنادق، عيادات، شركات عقارية، مكاتب محاماة...).
-   - **موقع النشاط**: تحديد المدينة أو العنوان (الرياض، جدة، دبي، القاهرة، إلخ).
-   - **الحي**: حقل اختياري لتحديد حي معين بدقة أكبر.
-   - **نطاق البحث الجغرافي**: 
-     - خيار سريع مخصص: **10 كم للمدن**.
-     - خيار سريع مخصص: **16 كم للأحياء**.
-     - شريط تمرير (Slider) للتحكم الدقيق من 1 كم وحتى 50 كم.
-   - **عدد الشركات المطلوبة**: تحديد العدد (10، 20، 50، 100 حتى 200).
-   - **دعم Google Places API Key**: إمكانية إدخال مفتاح Google Cloud API للحصول على بيانات Google الرسمية بنسبة 100%، أو ترك الحقل فارغاً للاستفادة من المحرك الذكي المباشر المجاني المدمج.
-
-2. **المخرجات الدقيقة المستخرجة**:
-   - 🏢 **الاسم**: اسم المنشأة أو الشركة الرسمي.
-   - 🏙️ **المدينة**: المدينة التي تقع بها المنشأة.
-   - 📍 **الحي**: الحي أو المنطقة بدقة.
-   - 📞 **رقم التلفون**: رقم الهاتف الحقيقي للتواصل المباشر.
-   - ⭐ **التقييم**: تقييم النجوم وإجمالي عدد المراجعات.
-   - 📌 **اللوكيشن**: إحداثيات GPS ورابط خرائط جوجل المباشر للنقر والتنقل.
-   - 🌐 **الموقع الإلكتروني**: رابط الويب الخاص بالنشاط.
-
-3. **الأداء الفوري وبث النتائج لحظياً (Streaming بدون تعليق)**:
-   - يعتمد على تقنية **Server-Sent Events (SSE)**، بحيث تظهر النتائج في الجدول وعلى الخريطة واحدة تلو الأخرى فور العثور عليها.
-   - لا يوجد أي تجميد للواجهة أثناء البحث، مع شريط تقدم مباشر ونسب مئوية حية.
-
-4. **الواجهة الرسومية ثلاثية الأبعاد (3D Visualization)**:
-   - **مجسم كرة أرضية 3D (Three.js Earth Globe)**: تفاعلي بالكامل، يمكن تدويره بالماوس وتكبيره وتصغيره (Zoom & Orbit).
-   - **دبابيس وإشعاعات ليزر 3D**: ترتفع على الكرة الأرضية فور استخراج كل منشأة عند إحداثياتها الجغرافية الفعلية.
-   - **خريطة تفاعلية مدمجة**: إمكانية التبديل بين مجسم الكرة الأرضية 3D والخريطة التفاعلية الجغرافية بنقرة زر واحدة.
-   - **تصميم سايبر-بانك نيون فاخر (Glassmorphism & 3D Tilt Cards)**.
-
-5. **أدوات التصدير الفوري**:
-   - 📗 **تصدير إلى ملف Excel (.xlsx)** بنقرة واحدة عبر محرك SheetJS.
-   - 📄 **تصدير إلى CSV**.
-   - 💻 **تصدير بصيغة JSON**.
-   - 📋 **نسخ جماعي لجميع أرقام الهواتف** بضغطة زر لاستخدامها في الحملات الإعلانية ورسائل الواتساب.
+**GeoRadar** is a fast Arabic & English geographic search and business place extractor for discovering local businesses, phone numbers, and GPS coordinates with deduplication and instant export to Excel, CSV, and VCF — available as a **Web PWA**, **Android APK**, and **Windows Desktop App**.
 
 ---
 
-### 🚀 طريقة التشغيل السريعة:
+## 🔗 الروابط المباشرة | Direct Links
 
-1. افتح المجلد:
-   `C:\Users\Owner\.gemini\antigravity\scratch\google_maps_3d_extractor`
-2. اضغط مرتين على الملف:
-   `run.bat`
-3. سيفتح المتصفح تلقائياً على الرابط:
-   `http://localhost:3000`
+- 🌐 **تطبيق الويب المباشر (Web / PWA — لابتوب وجوال)**:  
+  https://fakhr123-root.github.io/gps-tracking-dashboard/
+- 📱 **تحميل تطبيق أندرويد مباشرة (`GeoRadar.apk`)**:  
+  https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk
+- 💻 **تحميل برنامج ويندوز للابتوب مباشرة (`GeoRadar-Windows.exe`)**:  
+  https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar-Windows.exe
+- 📦 **صفحة الإصدارات (GitHub Releases)**:  
+  https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest
+
+---
+
+## ✨ أبرز المميزات | Key Features
+
+- **مسح شبكي شامل للمدن (Full-City Grid Extraction)** مع تقسيم تكيّفي للقطاعات الكثيفة وإزالة تكرار ذكية.
+- **وضع العمل المستقل (Standalone Mobile & Desktop Fallback)**: يعمل مباشرةً على Android APK وWindows EXE وGitHub Pages عبر OpenStreetMap Overpass وNominatim بدون الحاجة لخادم خارجي.
+- **تصميم داكن مريح للعين (Dark Ambient Geo-Grid)** مع قائمة جانبية نحيفة قابلة للطي (`180px` / `56px`)، وشبكة بطاقات **5 أعمدة** على سطح المكتب، وتمرير لانهائي تلقائي (`Infinite Scroll`).
+- **تصدير متكامل**: تصدير فوري للنتائج الصافية إلى **Excel (`.xlsx`)** و**CSV** و**JSON** و**جهات اتصال (`.vcf`)**.
+- **توافق كامل مع الجوال واللابتوب (PWA + Safe-Area)**: يدعم التثبيت المباشر من Chrome/Edge وSafari مع تكيف ديناميكي للاتجاهين الطولي والعرضي.
+
+---
+
+## 🚀 تفعيل GitHub Pages وأرشفة الموقع في جوجل (Google Search Console)
+
+### 1. تفعيل GitHub Pages (مرة واحدة فقط)
+1. افتح إعدادات Pages في المستودع:  
+   https://github.com/fakhr123-root/gps-tracking-dashboard/settings/pages
+2. من قسم **Build and deployment → Source** اختر **`GitHub Actions`**.
+3. افتح تبويب **Actions** وشغّل أو أعد تشغيل سير العمل `Deploy Pages & Build GeoRadar Releases`:  
+   https://github.com/fakhr123-root/gps-tracking-dashboard/actions
+
+### 2. إضافة الموقع وخريطة الموقع في Google Search Console
+1. افتح [Google Search Console](https://search.google.com/search-console).
+2. أضف الموقع عبر **URL prefix**:  
+   `https://fakhr123-root.github.io/gps-tracking-dashboard/`
+3. بعد التحقق من الملكية، افتح **Sitemaps** وأضف رابط خريطة الموقع:  
+   `https://fakhr123-root.github.io/gps-tracking-dashboard/sitemap.xml`
+
+---
+
+## 🛠️ التشغيل المحلي | Local Development
+
+```bash
+npm install
+npm start
+# يفتح التطبيق على http://localhost:3000
+```

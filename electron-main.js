@@ -77,6 +77,18 @@ function createMainWindow() {
 }
 
 app.whenReady().then(() => {
+  // Automatically trust and grant geolocation permissions inside the Windows Desktop app
+  try {
+    session.defaultSession.setPermissionRequestHandler((_webContents, permission, callback) => {
+      if (permission === 'geolocation') return callback(true);
+      return callback(false);
+    });
+    session.defaultSession.setPermissionCheckHandler((_webContents, permission) => {
+      if (permission === 'geolocation') return true;
+      return false;
+    });
+  } catch (_) {}
+
   createMainWindow();
   app.on('activate', () => {
     if (BrowserWindow.getAllWindows().length === 0) createMainWindow();

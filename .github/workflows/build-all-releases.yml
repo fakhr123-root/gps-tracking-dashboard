@@ -86,6 +86,9 @@ jobs:
                 xml = xml.replace("</manifest>", `    <uses-permission android:name="${perm}" />\n</manifest>`);
               }
             }
+            if (!xml.includes("android.hardware.location.gps")) {
+              xml = xml.replace("</manifest>", "    <uses-feature android:name=\"android.hardware.location.gps\" android:required=\"false\" />\n</manifest>");
+            }
             fs.writeFileSync(p, xml, "utf8");
           '
           npx cap sync android

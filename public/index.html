@@ -159,7 +159,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v72_4s_phone_timeout_overpass_nwr';
+      var CURRENT_APP_VER = 'v73_native_one_click_gps_permission';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -3033,18 +3033,18 @@
         </svg>
       </div>
 
-      <h2 id="gpsRequiredOverlayTitle" class="text-lg sm:text-xl font-bold text-white">تفعيل الموقع الجغرافي (GPS) مطلوب</h2>
+      <h2 id="gpsRequiredOverlayTitle" class="text-lg sm:text-xl font-bold text-white">تفعيل الموقع الجغرافي (GPS)</h2>
       <p id="gpsRequiredOverlayDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
-        يجب السماح بالوصول إلى الموقع (GPS) لاستخدام التطبيق. يرجى الضغط على 'سماح' في الأعلى.
+        اضغط على زر تفعيل الموقع أدناه للسماح للبرنامج بقراءة موقعك عبر GPS مباشرة.
       </p>
 
-      <!-- Inline Instructions when Permission is Denied in Chrome / Browser Settings -->
+      <!-- Inline Instructions when OS Location is Disabled -->
       <div id="gpsDeniedSettingsGuide" class="hidden p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs leading-relaxed text-right">
-        تم رفض صلاحية الموقع. التطبيق يتطلب هذه الصلاحية ليعمل. يرجى تفعيلها من إعدادات المتصفح (علامة القفل بجوار الرابط) وإعادة تحميل الصفحة.
+        تأكد من تشغيل خدمة الموقع (GPS) من إعدادات الجهاز أو شريط الإشعارات ثم اضغط على «تفعيل الموقع GPS الآن»، أو تابع باختيار المدينة يدوياً.
       </div>
 
       <div id="gpsRequiredLiveStatusMsg" class="py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-400 text-xs font-medium text-center">
-        يرجى الضغط على 'سماح' في الأعلى لتفعيل الموقع الجغرافي والدخول إلى التطبيق
+        اضغط على زر تفعيل الموقع أدناه للسماح للبرنامج بقراءة موقعك عبر GPS مباشرة
       </div>
 
       <button
@@ -3054,7 +3054,16 @@
         style="position: relative; z-index: 20; pointer-events: auto; cursor: pointer;"
         class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
       >
-        <span id="btnGpsRequiredRetryText">تفعيل الموقع</span>
+        <span id="btnGpsRequiredRetryText">تفعيل الموقع GPS الآن</span>
+      </button>
+
+      <button
+        type="button"
+        id="btnGpsManualCityFallback"
+        onclick="window.continueWithManualCitySelection(event)"
+        class="w-full py-2.5 px-4 rounded-xl bg-[#0b1320] hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
+      >
+        <span>المتابعة باختيار المدينة يدوياً</span>
       </button>
     </div>
   </div>
@@ -11586,7 +11595,7 @@
     window.__hasAcquiredLiveGpsPosition = false;
 
     const GPS_GATEKEEPER_PROMPT_TEXT = "يجب السماح بالوصول إلى الموقع (GPS) لاستخدام التطبيق. يرجى الضغط على 'سماح' في الأعلى.";
-    const GPS_GATEKEEPER_DENIED_TEXT = "تم رفض صلاحية الموقع. التطبيق يتطلب هذه الصلاحية ليعمل. يرجى تفعيلها من إعدادات المتصفح (علامة القفل بجوار الرابط) وإعادة تحميل الصفحة.";
+    const GPS_GATEKEEPER_DENIED_TEXT = "تعذر الوصول إلى GPS. يرجى التأكد من تفعيل الموقع في إعدادات الجهاز ثم الضغط على «تفعيل الموقع GPS الآن»، أو المتابعة باختيار المدينة يدوياً.";
 
     function lockAppWithGpsGatekeeper(mode = 'prompt', errorCode = 0) {
       window.__hasAcquiredLiveGpsPosition = false;
@@ -12029,7 +12038,35 @@
           }
         }, 22500);
 
-        // Strict Mandatory Geolocation Check: ONLY unlock inside successCallback
+        // Native Capacitor Geolocation plugin first (pops up Android system GPS dialog directly), then standard Web Geolocation
+        const capGeo = window.Capacitor && window.Capacitor.Plugins && window.Capacitor.Plugins.Geolocation;
+        if (capGeo && typeof capGeo.getCurrentPosition === 'function') {
+          (async () => {
+            try {
+              if (typeof capGeo.requestPermissions === 'function') {
+                await capGeo.requestPermissions();
+              }
+              const nativePos = await capGeo.getCurrentPosition({
+                enableHighAccuracy: true,
+                timeout: 15000,
+                maximumAge: 0
+              });
+              isSingleGpsRequestInFlight = false;
+              clearGatekeeperSafetyWatchdog();
+              clearSilentBackgroundGpsRetryTimer();
+              showNetworkStatusBanner(false);
+              onValidDeviceGpsPositionAcquired(nativePos);
+              startLiveGpsLocationWatcher();
+            } catch (nativeErr) {
+              isSingleGpsRequestInFlight = false;
+              clearGatekeeperSafetyWatchdog();
+              onDeviceGpsError(nativeErr && nativeErr.code ? nativeErr : { code: 1 }, false);
+            }
+          })();
+          return;
+        }
+
+        // Standard Web / Electron Geolocation Check
         try {
           navigator.geolocation.getCurrentPosition(
             (pos) => {
@@ -12045,7 +12082,7 @@
               clearGatekeeperSafetyWatchdog();
               onDeviceGpsError(err, false);
             },
-            STRICT_HIGH_ACCURACY_GPS_OPTIONS
+            { enableHighAccuracy: true, timeout: 15000, maximumAge: 0 }
           );
         } catch (e) {
           isSingleGpsRequestInFlight = false;
@@ -12085,6 +12122,24 @@
       clearGpsSignalDropGraceTimer();
       enableBackgroundGpsKeepAlive();
       window.syncUserLiveLocation(true);
+    };
+
+    window.continueWithManualCitySelection = function(event) {
+      if (event && typeof event.preventDefault === 'function') event.preventDefault();
+      const gatekeeper = document.getElementById('gpsGatekeeperScreen');
+      if (gatekeeper) {
+        gatekeeper.classList.add('hidden');
+        gatekeeper.style.display = 'none';
+      }
+      if (typeof revealMainAppShellAfterAuth === 'function') {
+        revealMainAppShellAfterAuth();
+      }
+      if (typeof toggleCapsuleLocationEditor === 'function') {
+        const editRow = document.getElementById('capsuleLocationEditRow');
+        if (editRow && editRow.classList.contains('hidden')) {
+          toggleCapsuleLocationEditor();
+        }
+      }
     };
 
     function startLiveGpsLocationWatcher() {

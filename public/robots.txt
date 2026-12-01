@@ -1,0 +1,4 @@
+User-agent: *
+Allow: /
+
+Sitemap: https://fakhr123-root.github.io/gps-tracking-dashboard/sitemap.xml

@@ -114,14 +114,46 @@
       }
     })();
   </script>
-  <meta name="theme-color" content="#070d17">
-  <link rel="manifest" href="/manifest.json">
-  <link rel="icon" type="image/png" sizes="192x192" href="/icons/icon-192.png">
-  <title>GeoRadar 3D Studio - مستخرج خرائط جوجل</title>
+  <meta name="theme-color" content="#10b981">
+  <meta name="description" content="GeoRadar - مستخرج خرائط جوجل وبيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات الدقيقة مع التصدير إلى Excel وCSV وVCF. Google Maps Lead & Place Extractor for Desktop and Mobile.">
+  <meta name="keywords" content="GeoRadar, مستخرج خرائط جوجل, استخراج بيانات الأماكن والهواتف من الخرائط, استخراج أرقام الشركات, Google Maps Lead Extractor, Google Maps Place Extractor, OpenStreetMap Extractor, سحب بيانات خرائط جوجل">
+  <meta name="robots" content="index, follow">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="apple-mobile-web-app-title" content="GeoRadar">
+  <meta property="og:title" content="GeoRadar - مستخرج خرائط جوجل وبيانات الأماكن">
+  <meta property="og:description" content="استخرج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات من الخرائط وصدّرها إلى Excel وCSV وVCF مجاناً على اللابتوب والجوال.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fakhr123-root.github.io/gps-tracking-dashboard/">
+  <meta property="og:image" content="https://fakhr123-root.github.io/gps-tracking-dashboard/icons/icon-512.png">
+  <link rel="canonical" href="https://fakhr123-root.github.io/gps-tracking-dashboard/">
+  <link rel="manifest" href="manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="icons/icon-192.png">
+  <link rel="apple-touch-icon" href="icons/apple-touch-icon.png">
+  <title>GeoRadar - مستخرج خرائط جوجل وبيانات الأماكن | Google Maps Place Extractor</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@type": "SoftwareApplication",
+      "name": "GeoRadar - مستخرج خرائط جوجل وبيانات الأماكن",
+      "alternateName": "Google Maps Lead & Place Extractor",
+      "applicationCategory": "BusinessApplication",
+      "operatingSystem": "Windows, Android, iOS, Web",
+      "url": "https://fakhr123-root.github.io/gps-tracking-dashboard/",
+      "image": "https://fakhr123-root.github.io/gps-tracking-dashboard/icons/icon-512.png",
+      "description": "أداة GeoRadar لاستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات الجغرافية من خرائط جوجل وOpenStreetMap مع التصدير إلى Excel وCSV وVCF.",
+      "inLanguage": ["ar", "en"],
+      "offers": {
+        "@type": "Offer",
+        "price": "0",
+        "priceCurrency": "USD"
+      }
+    }
+  </script>
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v67_capacitor_standalone_apk';
+      var CURRENT_APP_VER = 'v68_pwa_seo_desktop_mobile_release';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -3265,6 +3297,16 @@
           >
             <i data-lucide="settings" class="w-4 h-4 text-emerald-400 shrink-0"></i>
             <span>إعدادات الحساب واللغة</span>
+          </button>
+          <button
+            type="button"
+            id="sidebarInstallAppBtn"
+            onclick="closeMobileSidebarDrawer(); triggerGeoRadarInstallApp();"
+            title="تثبيت التطبيق على الجهاز (لابتوب أو جوال)"
+            class="sidebar-tool-btn w-full px-3 py-2.5 text-xs font-semibold flex items-center gap-2.5 cursor-pointer"
+          >
+            <i data-lucide="download" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>تثبيت التطبيق</span>
           </button>
           <div class="pt-2 notranslate" translate="no">
             <div id="sidebarTranslateSlot" class="translate-widget translate-widget-box notranslate" translate="no"></div>
@@ -14066,8 +14108,11 @@
             return true;
           }
           var proto = String(window.location.protocol || '');
+          var host = String(window.location.hostname || '');
           if (proto === 'capacitor:' || proto === 'file:') return true;
-          if (window.Capacitor && String(window.location.hostname || '') === 'localhost') return true;
+          if (host.endsWith('.github.io')) return true;
+          if (typeof navigator !== 'undefined' && /Electron/i.test(navigator.userAgent || '')) return true;
+          if (window.Capacitor && host === 'localhost') return true;
         } catch (_) {}
         return Boolean(window.__geoRadarStandaloneMode);
       }
@@ -14473,6 +14518,82 @@
         window.EventSource.CONNECTING = NativeEventSource.CONNECTING;
         window.EventSource.OPEN = NativeEventSource.OPEN;
         window.EventSource.CLOSED = NativeEventSource.CLOSED;
+      }
+    })();
+  </script>
+  <!-- Install App Modal (PWA Laptop/Phone + Direct APK/EXE Releases + iOS Guide) -->
+  <div id="geoRadarInstallModal" class="hidden fixed inset-0 z-[100020] bg-black/80 flex items-center justify-center p-4" onclick="closeGeoRadarInstallModal()">
+    <div class="w-full max-w-[400px] bg-[#0f1722] border border-slate-700/80 rounded-2xl p-5 space-y-3.5 text-right shadow-2xl" onclick="event.stopPropagation()">
+      <div class="flex items-center justify-between pb-2 border-b border-slate-800">
+        <div class="flex items-center gap-2">
+          <span class="w-2.5 h-2.5 rounded-full bg-[#10b981]"></span>
+          <h3 class="text-sm font-bold text-slate-100">تثبيت تطبيق GeoRadar على جهازك</h3>
+        </div>
+        <button type="button" onclick="closeGeoRadarInstallModal()" class="btn-secondary px-2 py-1 text-xs rounded-lg cursor-pointer">✕</button>
+      </div>
+      <p id="geoRadarInstallHint" class="text-xs text-slate-300 leading-relaxed">
+        يمكنك تثبيت التطبيق مباشرةً من المتصفح (Chrome / Edge)، أو تحميل النسخة المستقلة لجهازك:
+      </p>
+      <div class="space-y-2">
+        <button type="button" id="btnNativePwaInstallNow" onclick="runNativePwaInstallPrompt()" class="hidden w-full min-h-[40px] px-4 py-2 rounded-xl bg-[#10b981] hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs cursor-pointer transition">
+          تثبيت فوري على هذا الجهاز (PWA)
+        </button>
+        <a href="https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk" target="_blank" rel="noopener" class="w-full min-h-[38px] px-4 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800 border border-emerald-500/40 text-emerald-300 font-bold text-xs flex items-center justify-between transition">
+          <span>تحميل تطبيق أندرويد (Android APK)</span>
+          <span class="font-num text-[11px] text-slate-400">GeoRadar.apk</span>
+        </a>
+        <a href="https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar-Windows.exe" target="_blank" rel="noopener" class="w-full min-h-[38px] px-4 py-2 rounded-xl bg-[#0b1320] hover:bg-slate-800 border border-slate-700 text-slate-200 font-bold text-xs flex items-center justify-between transition">
+          <span>تحميل برنامج الكمبيوتر (Windows)</span>
+          <span class="font-num text-[11px] text-slate-400">GeoRadar-Windows.exe</span>
+        </a>
+        <div class="p-2.5 rounded-xl bg-[#0b1320] border border-slate-800 text-[11px] text-slate-400 leading-relaxed">
+          <strong class="text-slate-200">لمستخدمي iPhone (Safari):</strong> اضغط زر المشاركة (⬆️) في الأسفل ثم اختر <strong>إضافة إلى الشاشة الرئيسية (Add to Home Screen)</strong>.
+        </div>
+      </div>
+    </div>
+  </div>
+  <script>
+    // PWA Service Worker registration (relative path for localhost + GitHub Pages) & Install App Prompt
+    (function initGeoRadarPwaInstall() {
+      var deferredPrompt = null;
+      window.addEventListener('beforeinstallprompt', function (e) {
+        e.preventDefault();
+        deferredPrompt = e;
+        var nativeBtn = document.getElementById('btnNativePwaInstallNow');
+        if (nativeBtn) nativeBtn.classList.remove('hidden');
+      });
+
+      window.runNativePwaInstallPrompt = async function () {
+        if (!deferredPrompt) return;
+        try {
+          deferredPrompt.prompt();
+          await deferredPrompt.userChoice;
+        } catch (_) {}
+        deferredPrompt = null;
+        var nativeBtn = document.getElementById('btnNativePwaInstallNow');
+        if (nativeBtn) nativeBtn.classList.add('hidden');
+        closeGeoRadarInstallModal();
+      };
+
+      window.closeGeoRadarInstallModal = function () {
+        var m = document.getElementById('geoRadarInstallModal');
+        if (m) m.classList.add('hidden');
+      };
+
+      window.triggerGeoRadarInstallApp = function () {
+        if (deferredPrompt) {
+          window.runNativePwaInstallPrompt();
+          return;
+        }
+        var m = document.getElementById('geoRadarInstallModal');
+        if (m) m.classList.remove('hidden');
+      };
+
+      var proto = String(window.location.protocol || '');
+      if ((proto === 'https:' || proto === 'http:') && 'serviceWorker' in navigator && !window.Capacitor) {
+        window.addEventListener('load', function () {
+          navigator.serviceWorker.register('./sw.js', { scope: './' }).catch(function () {});
+        });
       }
     })();
   </script>

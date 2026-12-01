@@ -4,7 +4,31 @@
   "description": "Google Maps 3D Business Extractor & Live Supervisor Dashboard",
   "main": "server.js",
   "scripts": {
-    "start": "node server.js"
+    "start": "node server.js",
+    "electron": "electron electron-main.js",
+    "build:win": "electron-builder --win portable --x64"
+  },
+  "build": {
+    "appId": "com.georadar.app",
+    "productName": "GeoRadar",
+    "extraMetadata": {
+      "main": "electron-main.js"
+    },
+    "directories": {
+      "output": "dist-electron"
+    },
+    "files": [
+      "electron-main.js",
+      "public/**/*",
+      "!public/admin.html"
+    ],
+    "win": {
+      "target": [
+        "portable"
+      ],
+      "icon": "public/icons/icon-512.png",
+      "artifactName": "GeoRadar-Windows.exe"
+    }
   },
   "engines": {
     "node": ">=18.0.0"
@@ -25,5 +49,9 @@
     "@turf/boolean-point-in-polygon": "^7.4.0",
     "bcryptjs": "^3.0.3",
     "libphonenumber-js": "^1.13.16"
+  },
+  "devDependencies": {
+    "electron": "^35.0.0",
+    "electron-builder": "^25.1.8"
   }
 }

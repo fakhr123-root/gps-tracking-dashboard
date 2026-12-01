@@ -1,0 +1,162 @@
+name: Deploy Pages & Build GeoRadar Releases (APK + Windows EXE)
+
+on:
+  push:
+    branches: [ main ]
+    paths:
+      - 'public/**'
+      - 'electron-main.js'
+      - 'capacitor.config.json'
+      - 'package.json'
+      - '.github/workflows/build-all-releases.yml'
+  workflow_dispatch:
+
+permissions:
+  contents: write
+  pages: write
+  id-token: write
+
+concurrency:
+  group: "georadar-pages-release"
+  cancel-in-progress: false
+
+jobs:
+  deploy-pages:
+    name: Deploy Web App to GitHub Pages
+    runs-on: ubuntu-latest
+    environment:
+      name: github-pages
+      url: ${{ steps.deployment.outputs.page_url }}
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Configure Pages
+        uses: actions/configure-pages@v5
+
+      - name: Upload public directory as Pages artifact
+        uses: actions/upload-pages-artifact@v3
+        with:
+          path: 'public'
+
+      - name: Deploy to GitHub Pages
+        id: deployment
+        uses: actions/deploy-pages@v4
+
+  build-android-apk:
+    name: Build Android APK (GeoRadar.apk)
+    runs-on: ubuntu-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Setup Java 21
+        uses: actions/setup-java@v4
+        with:
+          distribution: 'temurin'
+          java-version: '21'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund --omit=dev
+
+      - name: Build Capacitor Android APK
+        run: |
+          rm -rf android
+          npx cap add android
+          node -e '
+            const fs = require("fs");
+            const p = "android/app/src/main/AndroidManifest.xml";
+            let xml = fs.readFileSync(p, "utf8");
+            if (!xml.includes("android:usesCleartextTraffic")) {
+              xml = xml.replace("<application", "<application\n        android:usesCleartextTraffic=\"true\"");
+            }
+            for (const perm of [
+              "android.permission.INTERNET",
+              "android.permission.ACCESS_FINE_LOCATION",
+              "android.permission.ACCESS_COARSE_LOCATION"
+            ]) {
+              if (!xml.includes(perm)) {
+                xml = xml.replace("</manifest>", `    <uses-permission android:name="${perm}" />\n</manifest>`);
+              }
+            }
+            fs.writeFileSync(p, xml, "utf8");
+          '
+          npx cap sync android
+          cd android
+          chmod +x gradlew
+          ./gradlew assembleDebug
+          cp app/build/outputs/apk/debug/app-debug.apk ../GeoRadar.apk
+
+      - name: Upload GeoRadar.apk artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoRadar-APK
+          path: GeoRadar.apk
+          retention-days: 30
+
+  build-windows-exe:
+    name: Build Windows Desktop App (GeoRadar-Windows.exe)
+    runs-on: windows-latest
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Setup Node.js 24
+        uses: actions/setup-node@v4
+        with:
+          node-version: '24'
+
+      - name: Install dependencies
+        run: npm install --no-audit --no-fund
+
+      - name: Build Portable Windows EXE
+        run: npx electron-builder --win portable --x64
+
+      - name: Normalize output filename
+        shell: pwsh
+        run: |
+          $exe = Get-ChildItem -Path "dist-electron" -Filter "*.exe" | Select-Object -First 1
+          if (-not $exe) { throw "No .exe built in dist-electron" }
+          Copy-Item -LiteralPath $exe.FullName -Destination "GeoRadar-Windows.exe" -Force
+
+      - name: Upload GeoRadar-Windows.exe artifact
+        uses: actions/upload-artifact@v4
+        with:
+          name: GeoRadar-Windows-EXE
+          path: GeoRadar-Windows.exe
+          retention-days: 30
+
+  publish-release:
+    name: Publish GitHub Release (APK + Windows EXE)
+    needs: [ build-android-apk, build-windows-exe ]
+    runs-on: ubuntu-latest
+    steps:
+      - name: Download APK artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GeoRadar-APK
+          path: release-assets
+
+      - name: Download Windows EXE artifact
+        uses: actions/download-artifact@v4
+        with:
+          name: GeoRadar-Windows-EXE
+          path: release-assets
+
+      - name: Publish or update latest GitHub Release
+        env:
+          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+        run: |
+          TAG="latest"
+          if gh release view "$TAG" >/dev/null 2>&1; then
+            gh release upload "$TAG" release-assets/GeoRadar.apk release-assets/GeoRadar-Windows.exe --clobber
+          else
+            gh release create "$TAG" release-assets/GeoRadar.apk release-assets/GeoRadar-Windows.exe \
+              --title "GeoRadar (Android APK + Windows EXE)" \
+              --notes "تطبيق GeoRadar المستقل لنظام Android (GeoRadar.apk) ونظام Windows (GeoRadar-Windows.exe)."
+          fi

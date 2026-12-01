@@ -1,12 +1,12 @@
 // GeoRadar 3D Studio - Smart Hybrid Online/Offline PWA & Background GPS Keep-Alive Service Worker
-const CACHE_NAME = 'georadar-hybrid-shell-v21';
+const CACHE_NAME = 'georadar-hybrid-shell-v22';
 const APP_SHELL_ASSETS = [
-  '/',
-  '/index.html',
-  '/manifest.json',
-  '/js/excel-export-helper.js',
-  '/icons/icon-192.png',
-  '/icons/icon-512.png'
+  './',
+  './index.html',
+  './manifest.json',
+  './js/excel-export-helper.js',
+  './icons/icon-192.png',
+  './icons/icon-512.png'
 ];
 
 self.addEventListener('install', (event) => {
@@ -88,7 +88,7 @@ self.addEventListener('fetch', (event) => {
           const contentType = String(networkRes.headers.get('content-type') || '').toLowerCase();
           // Reject non-200 or non-HTML navigation errors by falling back to clean cached shell (unless it's a challenge redirect)
           if (!networkRes.ok || (!contentType.includes('text/html') && !hasChallengeQuery)) {
-            const fallbackHtml = await caches.match('/index.html').then((r) => r || caches.match('/'));
+            const fallbackHtml = await caches.match('./index.html').then((r) => r || caches.match('./'));
             if (fallbackHtml) return fallbackHtml;
             return networkRes;
           }
@@ -112,7 +112,7 @@ self.addEventListener('fetch', (event) => {
         return caches.match(req, { ignoreSearch: true }).then((cachedRes) => {
           if (cachedRes) return cachedRes;
           if (isNavHtml) {
-            return caches.match('/index.html').then((idxRes) => idxRes || caches.match('/'));
+            return caches.match('./index.html').then((idxRes) => idxRes || caches.match('./'));
           }
           return new Response('', { status: 503, statusText: 'Offline' });
         });

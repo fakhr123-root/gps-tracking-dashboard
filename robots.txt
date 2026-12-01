@@ -1,4 +1,4 @@
 User-agent: *
 Allow: /
 
-Sitemap: https://fakhr123-root.github.io/gps-tracking-dashboard/sitemap.xml
+Sitemap: https://georadar-app.pages.dev/sitemap.xml

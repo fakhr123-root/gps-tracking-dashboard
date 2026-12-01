@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v66_compact_180px_sidebar_rail';
+      var CURRENT_APP_VER = 'v67_capacitor_standalone_apk';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -14051,6 +14051,428 @@
         document.addEventListener('DOMContentLoaded', function () { applyRailState(saved); });
       } else {
         applyRailState(saved);
+      }
+    })();
+  </script>
+  <script>
+    // ==================== STANDALONE CAPACITOR / CLIENT-SIDE FALLBACK ENGINE (OVERPASS + NOMINATIM) ====================
+    (function initGeoRadarStandaloneFallback() {
+      if (window.__geoRadarStandaloneShimInstalled) return;
+      window.__geoRadarStandaloneShimInstalled = true;
+
+      function isCapacitorOrFileRuntime() {
+        try {
+          if (window.Capacitor && typeof window.Capacitor.isNativePlatform === 'function' && window.Capacitor.isNativePlatform()) {
+            return true;
+          }
+          var proto = String(window.location.protocol || '');
+          if (proto === 'capacitor:' || proto === 'file:') return true;
+          if (window.Capacitor && String(window.location.hostname || '') === 'localhost') return true;
+        } catch (_) {}
+        return Boolean(window.__geoRadarStandaloneMode);
+      }
+      window.isGeoRadarStandaloneMode = isCapacitorOrFileRuntime;
+
+      var OVERPASS_MIRRORS = [
+        'https://overpass-api.de/api/interpreter',
+        'https://overpass.kumi.systems/api/interpreter',
+        'https://overpass.private.coffee/api/interpreter'
+      ];
+
+      function jsonResponse(obj, status) {
+        return new Response(JSON.stringify(obj), {
+          status: status || 200,
+          headers: { 'Content-Type': 'application/json; charset=utf-8' }
+        });
+      }
+
+      var nativeFetch = window.fetch.bind(window);
+
+      async function fetchJsonWithRetry(url, options, maxRetries) {
+        var retries = typeof maxRetries === 'number' ? maxRetries : 2;
+        for (var attempt = 0; attempt <= retries; attempt++) {
+          var ctrl = typeof AbortController !== 'undefined' ? new AbortController() : null;
+          var timer = ctrl ? setTimeout(function () { ctrl.abort(); }, (options && options.timeoutMs) || 14000) : null;
+          try {
+            var res = await nativeFetch(url, Object.assign({}, options || {}, ctrl ? { signal: ctrl.signal } : {}));
+            if (timer) clearTimeout(timer);
+            if (res.status === 429 || res.status === 503 || res.status === 504) {
+              if (attempt < retries) {
+                await new Promise(function (r) { setTimeout(r, 900 * Math.pow(2, attempt)); });
+                continue;
+              }
+            }
+            if (!res.ok) throw new Error('HTTP ' + res.status);
+            return await res.json();
+          } catch (err) {
+            if (timer) clearTimeout(timer);
+            if (attempt >= retries) throw err;
+            await new Promise(function (r) { setTimeout(r, 700 * Math.pow(2, attempt)); });
+          }
+        }
+      }
+
+      function buildOverpassFiltersForQuery(rawQuery) {
+        var q = String(rawQuery || '').trim().toLowerCase();
+        if (!q) {
+          return ['nwr["name"]["shop"]', 'nwr["name"]["amenity"]', 'nwr["name"]["office"]', 'nwr["name"]["tourism"]', 'nwr["name"]["healthcare"]'];
+        }
+        if (/بقال|سوبرماركت|سوبر ماركت|تموين|grocery|supermarket/.test(q)) {
+          return ['nwr["shop"~"convenience|supermarket|grocery|general|department_store"]', 'nwr["name"~"بقال|سوبر|تموين|ماركت",i]'];
+        }
+        if (/صيدل|دواء|pharmacy/.test(q)) {
+          return ['nwr["amenity"="pharmacy"]', 'nwr["healthcare"="pharmacy"]', 'nwr["name"~"صيدل",i]'];
+        }
+        if (/مطعم|مطاعم|كافيه|مقهى|مطبخ|restaurant|cafe/.test(q)) {
+          return ['nwr["amenity"~"restaurant|fast_food|cafe"]', 'nwr["name"~"مطعم|بوفيه|كافيه|مقهى",i]'];
+        }
+        if (/مستشف|عياد|طبي|مركز صحي|hospital|clinic/.test(q)) {
+          return ['nwr["amenity"~"hospital|clinic|doctors|dentist"]', 'nwr["healthcare"]', 'nwr["name"~"مستشف|عياد|طبي",i]'];
+        }
+        if (/بنك|صراف|مصرف|bank|exchange/.test(q)) {
+          return ['nwr["amenity"~"bank|bureau_de_change|atm"]', 'nwr["name"~"بنك|صراف|مصرف",i]'];
+        }
+        if (/فندق|فنادق|أجنحة|hotel/.test(q)) {
+          return ['nwr["tourism"~"hotel|guest_house|hostel|motel"]', 'nwr["name"~"فندق|أجنحة",i]'];
+        }
+        if (/شرك|مؤسس|مكتب|company|office/.test(q)) {
+          return ['nwr["office"]', 'nwr["name"~"شركة|مؤسسة|مكتب",i]'];
+        }
+        if (/مول|مركز تجاري|سوق|mall/.test(q)) {
+          return ['nwr["shop"~"mall|department_store"]', 'nwr["amenity"="marketplace"]', 'nwr["name"~"مول|مركز تجاري",i]'];
+        }
+        if (/جوال|تلفون|هاتف|موبايل|إلكترون|mobile|phone/.test(q)) {
+          return ['nwr["shop"~"mobile_phone|electronics|computer"]', 'nwr["name"~"جوال|تلفون|موبايل|إلكترون",i]'];
+        }
+        if (/حكوم|وزار|محكم|نياب|جمرك|government|court/.test(q)) {
+          return ['nwr["office"="government"]', 'nwr["amenity"~"courthouse|townhall|police|public_building"]'];
+        }
+        if (/مسبح|نادي|صالة|قاعة|pool|club|hall/.test(q)) {
+          return ['nwr["leisure"~"swimming_pool|sports_centre|fitness_centre"]', 'nwr["amenity"~"events_venue|community_centre"]'];
+        }
+        var safeEsc = q.replace(/["\\]/g, '').slice(0, 48);
+        return ['nwr["name"~"' + safeEsc + '",i]'];
+      }
+
+      async function queryOverpassBbox(bbox, rawQuery) {
+        var s = bbox[0], w = bbox[1], n = bbox[2], e = bbox[3];
+        var filters = buildOverpassFiltersForQuery(rawQuery);
+        var bboxStr = s.toFixed(5) + ',' + w.toFixed(5) + ',' + n.toFixed(5) + ',' + e.toFixed(5);
+        var ql = '[out:json][timeout:18];(' + filters.map(function (f) { return f + '(' + bboxStr + ');'; }).join('') + ');out center 180;';
+
+        for (var m = 0; m < OVERPASS_MIRRORS.length; m++) {
+          try {
+            var data = await fetchJsonWithRetry(OVERPASS_MIRRORS[m], {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8' },
+              body: 'data=' + encodeURIComponent(ql),
+              timeoutMs: 16000
+            }, 1);
+            if (data && Array.isArray(data.elements)) return data.elements;
+          } catch (_) {
+            await new Promise(function (r) { setTimeout(r, 450); });
+          }
+        }
+        return [];
+      }
+
+      function mapOsmElementToPlace(el, fallbackCity, fallbackCategory) {
+        var tags = el.tags || {};
+        var name = String(tags['name:ar'] || tags.name || tags['name:en'] || '').trim();
+        var lat = typeof el.lat === 'number' ? el.lat : (el.center && el.center.lat);
+        var lng = typeof el.lon === 'number' ? el.lon : (el.center && el.center.lon);
+        if (!name || !isFinite(lat) || !isFinite(lng)) return null;
+        var phone = String(tags.phone || tags['contact:phone'] || tags.mobile || tags['contact:mobile'] || tags['contact:whatsapp'] || '').trim();
+        var city = String(tags['addr:city'] || tags['addr:state'] || fallbackCity || '').trim();
+        var district = String(tags['addr:suburb'] || tags['addr:neighbourhood'] || tags['addr:district'] || tags['addr:street'] || '').trim();
+        var addr = [tags['addr:street'], district, city].filter(Boolean).join('، ') || city;
+        var cat = String(tags.shop || tags.amenity || tags.office || tags.tourism || tags.healthcare || fallbackCategory || '').trim();
+        return {
+          id: 'osm_' + el.type + '_' + el.id,
+          name: name,
+          category: cat,
+          city: city,
+          district: district,
+          address: addr,
+          lat: Number(Number(lat).toFixed(6)),
+          lng: Number(Number(lng).toFixed(6)),
+          phone: phone,
+          phones: phone ? [phone] : [],
+          website: tags.website || tags['contact:website'] || '',
+          hours: tags.opening_hours || '',
+          source: 'OpenStreetMap (مباشر)'
+        };
+      }
+
+      // 1. Intercept /api/* fetch calls when running standalone (or on backend failure)
+      window.fetch = async function (input, init) {
+        var urlStr = typeof input === 'string' ? input : (input && input.url ? input.url : '');
+        var isLocalApi = urlStr.startsWith('/api/');
+        if (!isLocalApi) {
+          return nativeFetch(input, init);
+        }
+
+        async function handleStandaloneApi(pathUrl, reqInit) {
+          window.__geoRadarStandaloneMode = true;
+          if (pathUrl.startsWith('/api/health')) {
+            return jsonResponse({ ok: true, standalone: true });
+          }
+          if (pathUrl.startsWith('/api/log-visit')) {
+            var payload = {};
+            try { payload = JSON.parse((reqInit && reqInit.body) || '{}'); } catch (_) {}
+            var uname = String(payload.username || payload.visitorName || 'user').trim();
+            return jsonResponse({
+              success: true,
+              approved: true,
+              status: 'ok',
+              standalone: true,
+              username: uname,
+              visitorId: payload.visitorId || ('local_' + Date.now())
+            });
+          }
+          if (pathUrl.startsWith('/api/reverse-geocode')) {
+            try {
+              var u = new URL(pathUrl, 'https://localhost');
+              var lat = u.searchParams.get('lat');
+              var lon = u.searchParams.get('lon') || u.searchParams.get('lng');
+              var nom = await fetchJsonWithRetry(
+                'https://nominatim.openstreetmap.org/reverse?format=jsonv2&accept-language=ar,en&lat=' + encodeURIComponent(lat) + '&lon=' + encodeURIComponent(lon),
+                { headers: { Accept: 'application/json' }, timeoutMs: 8000 },
+                1
+              );
+              var a = (nom && nom.address) || {};
+              return jsonResponse({
+                city: a.city || a.town || a.village || a.state || 'صنعاء',
+                country: a.country || 'اليمن',
+                district: a.suburb || a.neighbourhood || a.road || '',
+                displayName: (nom && nom.display_name) || ''
+              });
+            } catch (_) {
+              return jsonResponse({ city: 'صنعاء', country: 'اليمن', district: '' });
+            }
+          }
+          if (pathUrl.startsWith('/api/geocode')) {
+            try {
+              var ug = new URL(pathUrl, 'https://localhost');
+              var qg = ug.searchParams.get('q') || ug.searchParams.get('location') || '';
+              var arr = await fetchJsonWithRetry(
+                'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar,en&q=' + encodeURIComponent(qg),
+                { headers: { Accept: 'application/json' }, timeoutMs: 8000 },
+                1
+              );
+              if (Array.isArray(arr) && arr[0]) {
+                return jsonResponse({ lat: parseFloat(arr[0].lat), lng: parseFloat(arr[0].lon), displayName: arr[0].display_name, bbox: arr[0].boundingbox });
+              }
+            } catch (_) {}
+            return jsonResponse({ lat: 15.3694, lng: 44.1910, displayName: 'صنعاء' });
+          }
+          if (pathUrl.startsWith('/api/enrich-phones')) {
+            return jsonResponse({ success: true, checked: 0, foundCount: 0, enriched: [], standalone: true });
+          }
+          return jsonResponse({ success: true, standalone: true });
+        }
+
+        if (isCapacitorOrFileRuntime()) {
+          return handleStandaloneApi(urlStr, init);
+        }
+        try {
+          var liveRes = await nativeFetch(input, init);
+          if (liveRes.status === 404 && urlStr.startsWith('/api/')) {
+            return handleStandaloneApi(urlStr, init);
+          }
+          return liveRes;
+        } catch (netErr) {
+          return handleStandaloneApi(urlStr, init);
+        }
+      };
+
+      // 2. Standalone EventSource fallback for /api/search using direct Nominatim + Overpass Grid
+      var NativeEventSource = window.EventSource;
+      function StandaloneSearchEventSource(urlStr) {
+        this.url = urlStr;
+        this.readyState = 1;
+        this._listeners = {};
+        this._closed = false;
+        var self = this;
+
+        this.addEventListener = function (type, fn) {
+          if (!self._listeners[type]) self._listeners[type] = [];
+          self._listeners[type].push(fn);
+        };
+        this.removeEventListener = function (type, fn) {
+          if (!self._listeners[type]) return;
+          self._listeners[type] = self._listeners[type].filter(function (f) { return f !== fn; });
+        };
+        this.close = function () {
+          self._closed = true;
+          self.readyState = 2;
+        };
+        this._emit = function (type, dataObj) {
+          if (self._closed) return;
+          var ev = { type: type, data: typeof dataObj === 'string' ? dataObj : JSON.stringify(dataObj) };
+          var list = self._listeners[type] || [];
+          for (var i = 0; i < list.length; i++) {
+            try { list[i](ev); } catch (_) {}
+          }
+          if (type === 'message' && typeof self.onmessage === 'function') {
+            try { self.onmessage(ev); } catch (_) {}
+          }
+        };
+
+        (async function runClientGridExtraction() {
+          try {
+            var u = new URL(urlStr, 'https://localhost');
+            var query = String(u.searchParams.get('query') || '').trim();
+            var location = String(u.searchParams.get('location') || 'صنعاء').trim();
+            var neighborhood = String(u.searchParams.get('neighborhood') || '').trim();
+            var bboxParam = u.searchParams.get('bbox');
+            var circleLat = parseFloat(u.searchParams.get('circleLat'));
+            var circleLng = parseFloat(u.searchParams.get('circleLng'));
+            var circleRadKm = parseFloat(u.searchParams.get('circleRadiusKm'));
+
+            self._emit('status', { message: 'جارٍ المسح المباشر (وضع التطبيق المستقل — OpenStreetMap)...' });
+
+            var bbox = null;
+            var centerLat = 15.3694, centerLng = 44.1910;
+            if (bboxParam) {
+              var parts = bboxParam.replace(/[\[\]]/g, '').split(',').map(Number);
+              if (parts.length === 4 && parts.every(isFinite)) {
+                bbox = parts;
+                centerLat = (parts[0] + parts[2]) / 2;
+                centerLng = (parts[1] + parts[3]) / 2;
+              }
+            } else if (isFinite(circleLat) && isFinite(circleLng) && circleRadKm > 0) {
+              var dLat = circleRadKm / 111;
+              var dLng = circleRadKm / (111 * Math.max(0.2, Math.cos(circleLat * Math.PI / 180)));
+              bbox = [circleLat - dLat, circleLng - dLng, circleLat + dLat, circleLng + dLng];
+              centerLat = circleLat;
+              centerLng = circleLng;
+            }
+
+            if (!bbox) {
+              var geoQ = [neighborhood, location].filter(Boolean).join(', ') || 'صنعاء';
+              try {
+                var nomArr = await fetchJsonWithRetry(
+                  'https://nominatim.openstreetmap.org/search?format=jsonv2&limit=1&accept-language=ar,en&q=' + encodeURIComponent(geoQ),
+                  { headers: { Accept: 'application/json' }, timeoutMs: 9000 },
+                  1
+                );
+                if (Array.isArray(nomArr) && nomArr[0]) {
+                  centerLat = parseFloat(nomArr[0].lat);
+                  centerLng = parseFloat(nomArr[0].lon);
+                  if (Array.isArray(nomArr[0].boundingbox) && nomArr[0].boundingbox.length === 4) {
+                    var b = nomArr[0].boundingbox.map(Number);
+                    bbox = [Math.min(b[0], b[1]), Math.min(b[2], b[3]), Math.max(b[0], b[1]), Math.max(b[2], b[3])];
+                  }
+                }
+              } catch (_) {}
+              if (!bbox) {
+                bbox = [centerLat - 0.06, centerLng - 0.06, centerLat + 0.06, centerLng + 0.06];
+              }
+            }
+
+            self._emit('center', { lat: centerLat, lng: centerLng });
+
+            // Split city bbox into a balanced 2x2 grid for thorough client-side extraction
+            var rows = bboxParam ? 1 : 2;
+            var cols = bboxParam ? 1 : 2;
+            var stepLat = (bbox[2] - bbox[0]) / rows;
+            var stepLng = (bbox[3] - bbox[1]) / cols;
+            var cells = [];
+            for (var r = 0; r < rows; r++) {
+              for (var c = 0; c < cols; c++) {
+                cells.push([
+                  bbox[0] + r * stepLat,
+                  bbox[1] + c * stepLng,
+                  bbox[0] + (r + 1) * stepLat,
+                  bbox[1] + (c + 1) * stepLng
+                ]);
+              }
+            }
+
+            var seenKeys = new Set();
+            var totalSent = 0;
+            for (var ci = 0; ci < cells.length; ci++) {
+              if (self._closed) return;
+              self._emit('status', { message: 'جارٍ مسح القطاع ' + (ci + 1) + ' من ' + cells.length + ' عبر OpenStreetMap...' });
+              var elements = await queryOverpassBbox(cells[ci], query);
+              var batch = [];
+              for (var ei = 0; ei < elements.length; ei++) {
+                var mapped = mapOsmElementToPlace(elements[ei], location, query);
+                if (!mapped) continue;
+                var dk = mapped.id + '|' + mapped.name.toLowerCase();
+                if (seenKeys.has(dk)) continue;
+                seenKeys.add(dk);
+                batch.push(mapped);
+              }
+              for (var bi = 0; bi < batch.length; bi += 25) {
+                if (self._closed) return;
+                var chunk = batch.slice(bi, bi + 25);
+                totalSent += chunk.length;
+                self._emit('places_batch', chunk);
+              }
+              self._emit('progress', {
+                completedCells: ci + 1,
+                totalCells: cells.length,
+                osmCount: totalSent,
+                googleCount: 0
+              });
+              if (ci + 1 < cells.length) {
+                await new Promise(function (r) { setTimeout(r, 400); });
+              }
+            }
+
+            // Photon fallback if Overpass returned 0 items
+            if (totalSent === 0 && !self._closed && query) {
+              try {
+                var pData = await fetchJsonWithRetry(
+                  'https://photon.komoot.io/api/?q=' + encodeURIComponent(query + ' ' + location) + '&limit=35&lat=' + centerLat + '&lon=' + centerLng,
+                  { headers: { Accept: 'application/json' }, timeoutMs: 9000 },
+                  1
+                );
+                var feats = (pData && Array.isArray(pData.features)) ? pData.features : [];
+                var pBatch = [];
+                for (var fi = 0; fi < feats.length; fi++) {
+                  var pr = feats[fi].properties || {};
+                  var co = feats[fi].geometry && feats[fi].geometry.coordinates;
+                  if (!pr.name || !Array.isArray(co) || co.length < 2) continue;
+                  pBatch.push({
+                    id: 'photon_' + fi + '_' + Date.now(),
+                    name: String(pr.name).trim(),
+                    category: pr.osm_value || query,
+                    city: pr.city || pr.state || location,
+                    district: pr.district || pr.street || '',
+                    address: [pr.street, pr.district, pr.city].filter(Boolean).join('، ') || location,
+                    lat: Number(Number(co[1]).toFixed(6)),
+                    lng: Number(Number(co[0]).toFixed(6)),
+                    phone: '',
+                    phones: [],
+                    source: 'OSM-Photon (مباشر)'
+                  });
+                }
+                if (pBatch.length > 0) self._emit('places_batch', pBatch);
+              } catch (_) {}
+            }
+
+            self._emit('done', { standalone: true, total: totalSent });
+            self.close();
+          } catch (err) {
+            self._emit('done', { standalone: true, error: String(err && err.message || err) });
+            self.close();
+          }
+        })();
+      }
+
+      if (typeof NativeEventSource === 'function') {
+        window.EventSource = function GeoRadarEventSource(urlStr, config) {
+          if (typeof urlStr === 'string' && urlStr.startsWith('/api/search') && isCapacitorOrFileRuntime()) {
+            return new StandaloneSearchEventSource(urlStr);
+          }
+          return new NativeEventSource(urlStr, config);
+        };
+        window.EventSource.CONNECTING = NativeEventSource.CONNECTING;
+        window.EventSource.OPEN = NativeEventSource.OPEN;
+        window.EventSource.CLOSED = NativeEventSource.CLOSED;
       }
     })();
   </script>

@@ -9,7 +9,7 @@
 ## 🔗 الروابط المباشرة | Direct Links
 
 - 🌐 **تطبيق الويب المباشر (Web / PWA — لابتوب وجوال)**:  
-  https://fakhr123-root.github.io/gps-tracking-dashboard/
+  https://georadar-app.pages.dev/
 - 📱 **تحميل تطبيق أندرويد مباشرة (`GeoRadar.apk`)**:  
   https://github.com/fakhr123-root/gps-tracking-dashboard/releases/latest/download/GeoRadar.apk
 - 💻 **تحميل برنامج ويندوز للابتوب مباشرة (`GeoRadar-Windows.exe`)**:  
@@ -41,9 +41,9 @@
 ### 2. إضافة الموقع وخريطة الموقع في Google Search Console
 1. افتح [Google Search Console](https://search.google.com/search-console).
 2. أضف الموقع عبر **URL prefix**:  
-   `https://fakhr123-root.github.io/gps-tracking-dashboard/`
+   `https://georadar-app.pages.dev/`
 3. بعد التحقق من الملكية، افتح **Sitemaps** وأضف رابط خريطة الموقع:  
-   `https://fakhr123-root.github.io/gps-tracking-dashboard/sitemap.xml`
+   `https://georadar-app.pages.dev/sitemap.xml`
 
 ---
 

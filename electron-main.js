@@ -3,7 +3,7 @@
 const { app, BrowserWindow, shell, session } = require('electron');
 const path = require('path');
 
-const LIVE_OTA_URL = 'https://fakhr123-root.github.io/gps-tracking-dashboard/';
+const LIVE_OTA_URL = 'https://georadar-app.pages.dev/';
 const LOCAL_FALLBACK_HTML = path.join(__dirname, 'public', 'index.html');
 
 function createMainWindow() {

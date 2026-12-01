@@ -3,7 +3,7 @@
   "appName": "GeoRadar",
   "webDir": "public",
   "server": {
-    "url": "https://fakhr123-root.github.io/gps-tracking-dashboard/",
+    "url": "https://georadar-app.pages.dev/",
     "cleartext": true
   }
 }

@@ -151,14 +151,13 @@ jobs:
           path: release-assets
 
       - name: Publish or update latest GitHub Release
+        uses: softprops/action-gh-release@v2
+        with:
+          tag_name: latest
+          name: "GeoRadar (Android APK + Windows EXE)"
+          body: "تطبيق GeoRadar المستقل لنظام Android (GeoRadar.apk) ونظام Windows (GeoRadar-Windows.exe)."
+          files: |
+            release-assets/GeoRadar.apk
+            release-assets/GeoRadar-Windows.exe
         env:
-          GH_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-        run: |
-          TAG="latest"
-          if gh release view "$TAG" >/dev/null 2>&1; then
-            gh release upload "$TAG" release-assets/GeoRadar.apk release-assets/GeoRadar-Windows.exe --clobber
-          else
-            gh release create "$TAG" release-assets/GeoRadar.apk release-assets/GeoRadar-Windows.exe \
-              --title "GeoRadar (Android APK + Windows EXE)" \
-              --notes "تطبيق GeoRadar المستقل لنظام Android (GeoRadar.apk) ونظام Windows (GeoRadar-Windows.exe)."
-          fi
+          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}

@@ -1,0 +1,115 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover">
+  <meta name="theme-color" content="#0b1116">
+  <meta name="description" content="مميزات برنامج GeoRadar: البحث الجغرافي المتوازي السريع، استخراج الإحداثيات وأرقام الهواتف، الخريطة التفاعلية، والتصدير إلى Excel وJSON وCSV وVCF.">
+  <meta name="keywords" content="مميزات GeoRadar, مستخرج خرائط جوجل, استخراج بيانات الأماكن والهواتف, بحث جغرافي, Google Maps Extractor Features">
+  <meta name="robots" content="index, follow">
+  <meta property="og:title" content="مميزات GeoRadar — البحث المتوازي واستخراج الإحداثيات وتصدير Excel">
+  <meta property="og:description" content="اكتشف قدرات GeoRadar في المسح الشبكي الشامل للمدن، إزالة التكرار، الخريطة التفاعلية، وتصدير البيانات بصيغ متعددة.">
+  <meta property="og:type" content="website">
+  <meta property="og:url" content="https://fakhr123-root.github.io/gps-tracking-dashboard/features.html">
+  <meta property="og:image" content="https://fakhr123-root.github.io/gps-tracking-dashboard/icons/icon-512.png">
+  <link rel="canonical" href="https://fakhr123-root.github.io/gps-tracking-dashboard/features.html">
+  <link rel="manifest" href="./manifest.json">
+  <link rel="icon" type="image/png" sizes="192x192" href="./icons/icon-192.png">
+  <link rel="icon" type="image/png" sizes="512x512" href="./icons/icon-512.png">
+  <link rel="apple-touch-icon" href="./icons/apple-touch-icon.png">
+  <title>مميزات GeoRadar | البحث المتوازي، الإحداثيات، وتصدير Excel</title>
+  <script type="application/ld+json">
+    {
+      "@context": "https://schema.org",
+      "@graph": [
+        { "@type": "WebSite", "name": "GeoRadar", "url": "https://fakhr123-root.github.io/gps-tracking-dashboard/" },
+        { "@type": "SoftwareApplication", "name": "GeoRadar", "applicationCategory": "BusinessApplication", "operatingSystem": "Windows, Android, iOS, Web", "url": "https://fakhr123-root.github.io/gps-tracking-dashboard/features.html", "offers": { "@type": "Offer", "price": "0", "priceCurrency": "USD" } }
+      ]
+    }
+  </script>
+  <style>
+    * { box-sizing: border-box; }
+    body {
+      margin: 0; font-family: system-ui, -apple-system, 'Segoe UI', Tahoma, sans-serif;
+      color: #f1f5f9; background-color: #050a12;
+      background-image: radial-gradient(ellipse 75% 48% at 50% -8%, rgba(16,185,129,0.14), transparent 70%),
+        linear-gradient(rgba(148,163,184,0.035) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148,163,184,0.035) 1px, transparent 1px);
+      background-size: 100% 100%, 44px 44px, 44px 44px; min-height: 100vh;
+    }
+    .wrap { max-width: 980px; margin: 0 auto; padding: 20px 16px 48px; }
+    header { display: flex; flex-wrap: wrap; align-items: center; justify-content: space-between; gap: 12px; padding-bottom: 16px; border-bottom: 1px solid rgba(148,163,184,0.18); }
+    .brand { display: flex; align-items: center; gap: 10px; text-decoration: none; color: #fff; font-weight: 800; font-size: 18px; }
+    .brand img { width: 36px; height: 36px; border-radius: 10px; }
+    nav { display: flex; flex-wrap: wrap; gap: 8px; }
+    nav a { color: #cbd5e1; text-decoration: none; font-size: 13px; font-weight: 600; padding: 6px 12px; border-radius: 10px; border: 1px solid rgba(148,163,184,0.2); background: #0f1722; }
+    nav a.active, nav a:hover { border-color: #10b981; color: #10b981; }
+    .hero { text-align: center; padding: 32px 0 24px; }
+    .hero h1 { margin: 0 0 10px; font-size: clamp(22px, 4vw, 32px); }
+    .hero p { margin: 0 auto; max-width: 680px; color: #94a3b8; font-size: 14px; line-height: 1.7; }
+    .grid { display: grid; grid-template-columns: repeat(auto-fit, minmax(260px, 1fr)); gap: 14px; margin-top: 20px; }
+    .card { background: #0f1722; border: 1px solid rgba(148,163,184,0.22); border-radius: 16px; padding: 18px; box-shadow: 0 10px 24px rgba(0,0,0,0.5); }
+    .card h2 { margin: 0 0 8px; font-size: 15px; color: #10b981; }
+    .card p { margin: 0; font-size: 13px; color: #cbd5e1; line-height: 1.65; }
+    .en { margin-top: 8px; font-size: 12px; color: #94a3b8; direction: ltr; text-align: left; }
+    .cta { text-align: center; margin-top: 28px; }
+    .btn { display: inline-flex; padding: 11px 22px; border-radius: 12px; background: #10b981; color: #022c22; font-weight: 800; font-size: 14px; text-decoration: none; }
+    footer { margin-top: 36px; padding-top: 16px; border-top: 1px solid rgba(148,163,184,0.16); display: flex; flex-wrap: wrap; justify-content: space-between; gap: 10px; font-size: 12px; color: #64748b; }
+    footer a { color: #94a3b8; text-decoration: none; }
+  </style>
+</head>
+<body>
+  <div class="wrap">
+    <header>
+      <a class="brand" href="./index.html"><img src="./icons/icon-192.png" alt="GeoRadar"><span>GeoRadar</span></a>
+      <nav aria-label="التنقل الرئيسي">
+        <a href="./index.html">التطبيق الرئيسي</a>
+        <a href="./download.html">التحميل والتثبيت</a>
+        <a href="./features.html" class="active">المميزات</a>
+        <a href="./guide.html">دليل الاستخدام</a>
+      </nav>
+    </header>
+
+    <main>
+      <section class="hero">
+        <h1>مميزات GeoRadar للبحث الجغرافي واستخراج البيانات</h1>
+        <p>منصة سريعة ومستقلة لاستخراج بيانات الأنشطة التجارية وأرقام الهواتف والإحداثيات الدقيقة من الخرائط مع تجربة داكنة مريحة للعين.</p>
+      </section>
+
+      <section class="grid">
+        <article class="card">
+          <h2>⚡ بحث متوازٍ وتغطية شبكية للمدن</h2>
+          <p>تسابق فوري بين خوادم Overpass وPhoton وNominatim مع تقسيم تكيّفي للقطاعات الكثيفة للحصول على عشرات ومئات النتائج خلال ثوانٍ.</p>
+          <p class="en">Parallel multi-mirror Overpass, Photon & Nominatim engine with adaptive sub-cell splitting for full-city coverage.</p>
+        </article>
+        <article class="card">
+          <h2>📍 استخراج الإحداثيات وأرقام الهواتف</h2>
+          <p>استخراج الإحداثيات الدقيقة (Latitude / Longitude)، العناوين، أرقام الهواتف وواتساب، وساعات العمل مع إزالة التكرار تلقائياً.</p>
+          <p class="en">Accurate 6-decimal GPS coordinates, addresses, public phone numbers, and smart deduplication.</p>
+        </article>
+        <article class="card">
+          <h2>📊 تصدير فوري إلى Excel وCSV وJSON وVCF</h2>
+          <p>تصدير النتائج الصافية بضغطة واحدة إلى ملفات Excel منظمة بالعربية أو جهات اتصال VCF للاستيراد المباشر على الهاتف.</p>
+          <p class="en">One-click export to UTF-8 Excel (.xlsx), CSV, JSON, and mobile VCF contacts.</p>
+        </article>
+        <article class="card">
+          <h2>🗺️ خريطة تفاعلية ورسم نطاق البحث</h2>
+          <p>استعراض النتائج على خريطة تفاعلية مع إمكانية رسم دائرة أو مضلع لتحديد حي أو منطقة معينة بدقة عالية.</p>
+          <p class="en">Interactive Leaflet map with circle/polygon drawing tools and live GPS positioning.</p>
+        </article>
+      </section>
+
+      <div class="cta"><a class="btn" href="./index.html">ابدأ استخدام GeoRadar الآن</a></div>
+    </main>
+
+    <footer>
+      <span>© GeoRadar — مستخرج خرائط جوجل والبحث الجغرافي</span>
+      <div style="display:flex;gap:12px;">
+        <a href="./index.html">التطبيق الرئيسي</a>
+        <a href="./download.html">التحميل</a>
+        <a href="./guide.html">دليل الاستخدام</a>
+      </div>
+    </footer>
+  </div>
+</body>
+</html>

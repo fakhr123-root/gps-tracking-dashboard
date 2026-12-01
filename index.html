@@ -121,7 +121,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v64_auto_infinite_scroll_batches';
+      var CURRENT_APP_VER = 'v66_compact_180px_sidebar_rail';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -1510,71 +1510,170 @@
       display: none;
     }
 
-    /* Desktop (> 768px): Narrow, Compact Sidebar Spacing & Zero Empty Void Above Footer */
+    /* Desktop (> 768px): Compact 180px Sidebar, Tight Spacing & Zero Empty Void Above Footer */
     @media (min-width: 769px) {
       #appSidebar {
-        width: clamp(190px, 15vw, 212px) !important;
+        width: 180px !important;
+        min-width: 180px !important;
+        max-width: 180px !important;
         justify-content: flex-start !important;
+        overflow-x: hidden;
         user-select: none;
         -webkit-user-select: none;
+        transition: width 0.22s ease, min-width 0.22s ease, max-width 0.22s ease;
       }
       #appSidebar > div:first-child {
-        padding: 10px 8px !important;
+        padding: 8px !important;
         flex: 0 1 auto !important;
       }
       #appSidebar > div:first-child > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 8px !important;
+        margin-top: 6px !important;
       }
       #appSidebar > div:first-child > div:first-child {
-        padding-bottom: 8px !important;
+        padding-bottom: 6px !important;
+        gap: 4px;
       }
       #appSidebar > div:first-child > div:first-child .w-8.h-8 {
-        width: 26px !important;
-        height: 26px !important;
+        width: 24px !important;
+        height: 24px !important;
+      }
+      #appSidebar #sidebarBrandText > div:first-child {
+        font-size: 12.5px !important;
+      }
+      #appSidebar #sidebarBrandText > div:last-child {
+        font-size: 10px !important;
+        white-space: nowrap;
+      }
+      #appSidebar nav > div:first-child,
+      #appSidebar > div:first-child > div:last-child > div:first-child {
+        font-size: 10.5px !important;
+        padding: 0 6px 2px !important;
       }
       #appSidebar nav > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 2px !important;
+        margin-top: 4px !important;
       }
-      #appSidebar .sidebar-nav-btn {
-        padding: 6px 10px !important;
+      #appSidebar .sidebar-nav-btn,
+      #appSidebar .sidebar-tool-btn {
+        padding: 5px 8px !important;
         min-height: 30px;
         gap: 6px !important;
         border-radius: 8px !important;
-        font-size: 12.5px !important;
+        font-size: 12px !important;
         line-height: 1.25;
+        white-space: nowrap;
+        overflow: hidden;
+      }
+      #appSidebar .sidebar-nav-btn > span {
+        gap: 6px !important;
+        min-width: 0;
       }
       #appSidebar .sidebar-nav-btn svg,
-      #appSidebar .sidebar-tool-btn svg {
+      #appSidebar .sidebar-tool-btn svg,
+      #appSidebar .sidebar-nav-btn i,
+      #appSidebar .sidebar-tool-btn i {
         width: 14px !important;
         height: 14px !important;
+        flex-shrink: 0;
       }
       #appSidebar #sidebarResultsCountBadge {
         font-size: 10px !important;
-        padding: 1px 6px !important;
+        padding: 0 5px !important;
       }
       #appSidebar > div:first-child > div:last-child {
-        padding-top: 8px !important;
+        padding-top: 6px !important;
       }
       #appSidebar > div:first-child > div:last-child > :not([hidden]) ~ :not([hidden]) {
-        margin-top: 3px !important;
+        margin-top: 4px !important;
       }
-      #appSidebar .sidebar-tool-btn {
-        padding: 6px 10px !important;
-        min-height: 30px;
-        gap: 6px !important;
-        border-radius: 8px !important;
-        font-size: 12.5px !important;
-        line-height: 1.25;
+      #appSidebar > div:first-child > div:last-child > div.pt-2 {
+        padding-top: 2px !important;
       }
       #appSidebar #sidebarTranslateSlot {
-        padding: 4px 6px !important;
-        min-height: 30px !important;
+        padding: 2px 4px !important;
+        min-height: 28px !important;
         font-size: 11px !important;
+        max-width: 100%;
+        overflow: hidden;
+      }
+      #appSidebar #sidebarTranslateSlot select,
+      #appSidebar #sidebarTranslateSlot .goog-te-combo {
+        width: 100% !important;
+        max-width: 100% !important;
+        height: 28px !important;
+        min-height: 28px !important;
+        padding: 2px 6px !important;
+        font-size: 11px !important;
+        text-overflow: ellipsis;
       }
       #appSidebar > div:last-child {
         margin-top: 4px !important;
-        padding: 8px 10px !important;
-        font-size: 10.5px !important;
+        padding: 6px 8px !important;
+        font-size: 10px !important;
+      }
+      #appSidebar > div:last-child > div {
+        gap: 4px;
+        white-space: nowrap;
+      }
+      #sidebarRailToggleBtn {
+        display: inline-flex !important;
+      }
+    }
+
+    /* Sidebar Rail Toggle Button (Desktop Only) */
+    #sidebarRailToggleBtn {
+      display: none;
+      width: 24px;
+      height: 24px;
+      align-items: center;
+      justify-content: center;
+      border-radius: 7px;
+      color: #94a3b8;
+      border: 1px solid rgba(148, 163, 184, 0.2);
+      background: transparent;
+      cursor: pointer;
+      flex-shrink: 0;
+      transition: color 0.15s ease, border-color 0.15s ease, transform 0.22s ease;
+    }
+    #sidebarRailToggleBtn:hover {
+      color: #10b981;
+      border-color: rgba(16, 185, 129, 0.5);
+    }
+
+    /* Collapsed Mini Icon Rail (56px) on Desktop */
+    @media (min-width: 900px) {
+      #appSidebar.rail-collapsed {
+        width: 56px !important;
+        min-width: 56px !important;
+        max-width: 56px !important;
+      }
+      #appSidebar.rail-collapsed > div:first-child {
+        padding: 8px 6px !important;
+      }
+      #appSidebar.rail-collapsed > div:first-child > div:first-child {
+        flex-direction: column;
+        justify-content: center !important;
+        gap: 6px;
+      }
+      #appSidebar.rail-collapsed #sidebarBrandText,
+      #appSidebar.rail-collapsed nav > div:first-child,
+      #appSidebar.rail-collapsed > div:first-child > div:last-child > div:first-child,
+      #appSidebar.rail-collapsed .sidebar-nav-btn > span > span,
+      #appSidebar.rail-collapsed .sidebar-tool-btn > span,
+      #appSidebar.rail-collapsed #sidebarResultsCountBadge,
+      #appSidebar.rail-collapsed > div:first-child > div:last-child > div.pt-2,
+      #appSidebar.rail-collapsed > div:last-child {
+        display: none !important;
+      }
+      #appSidebar.rail-collapsed .sidebar-nav-btn,
+      #appSidebar.rail-collapsed .sidebar-tool-btn {
+        justify-content: center !important;
+        padding: 7px 0 !important;
+      }
+      #appSidebar.rail-collapsed .sidebar-nav-btn > span {
+        justify-content: center;
+      }
+      #appSidebar.rail-collapsed #sidebarRailToggleBtn {
+        transform: rotate(180deg);
       }
     }
 
@@ -1584,7 +1683,7 @@
         position: sticky;
         top: 0;
         height: 100vh;
-        width: clamp(190px, 15vw, 212px) !important;
+        width: 180px !important;
         justify-content: flex-start !important;
         transform: translateX(0) !important;
       }
@@ -3070,11 +3169,20 @@
             <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
               <i data-lucide="radar" class="w-4 h-4 text-emerald-400"></i>
             </div>
-            <div>
+            <div id="sidebarBrandText">
               <div class="text-sm font-bold text-white leading-tight">GeoRadar</div>
               <div class="text-[11px] text-slate-400">مستخرج خرائط جوجل</div>
             </div>
           </div>
+          <button
+            type="button"
+            id="sidebarRailToggleBtn"
+            onclick="toggleSidebarIconRail()"
+            aria-label="طي القائمة"
+            title="طي القائمة"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
           <button
             type="button"
             onclick="closeMobileSidebarDrawer()"
@@ -3093,7 +3201,7 @@
             type="button"
             id="navBtn_view-search"
             onclick="switchAppView('view-search')"
-            class="sidebar-nav-btn active"
+            class="sidebar-nav-btn active" title="البحث والمسح"
           >
             <span class="flex items-center gap-2.5">
               <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
@@ -3105,7 +3213,7 @@
             type="button"
             id="navBtn_view-map"
             onclick="switchAppView('view-map')"
-            class="sidebar-nav-btn"
+            class="sidebar-nav-btn" title="الخريطة التفاعلية"
           >
             <span class="flex items-center gap-2.5">
               <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
@@ -3117,7 +3225,7 @@
             type="button"
             id="navBtn_view-results"
             onclick="switchAppView('view-results')"
-            class="sidebar-nav-btn"
+            class="sidebar-nav-btn" title="النتائج والجدول"
           >
             <span class="flex items-center gap-2.5">
               <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
@@ -3130,7 +3238,7 @@
             type="button"
             id="navBtn_view-export"
             onclick="switchAppView('view-export')"
-            class="sidebar-nav-btn"
+            class="sidebar-nav-btn" title="التصدير والملفات"
           >
             <span class="flex items-center gap-2.5">
               <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
@@ -13914,5 +14022,37 @@
     })();
   </script>
   <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+  <script>
+    // Desktop sidebar mini icon rail (56px) toggle with persisted preference
+    (function initSidebarIconRail() {
+      var KEY = 'georadar_sidebar_rail_collapsed';
+      function applyRailState(collapsed) {
+        var sb = document.getElementById('appSidebar');
+        var btn = document.getElementById('sidebarRailToggleBtn');
+        if (!sb) return;
+        sb.classList.toggle('rail-collapsed', Boolean(collapsed));
+        if (btn) {
+          var label = collapsed ? 'توسيع القائمة' : 'طي القائمة';
+          btn.setAttribute('aria-label', label);
+          btn.setAttribute('title', label);
+          btn.setAttribute('aria-expanded', collapsed ? 'false' : 'true');
+        }
+      }
+      window.toggleSidebarIconRail = function () {
+        var sb = document.getElementById('appSidebar');
+        if (!sb) return;
+        var next = !sb.classList.contains('rail-collapsed');
+        try { localStorage.setItem(KEY, next ? '1' : '0'); } catch (_) {}
+        applyRailState(next);
+      };
+      var saved = false;
+      try { saved = localStorage.getItem(KEY) === '1'; } catch (_) {}
+      if (document.readyState === 'loading') {
+        document.addEventListener('DOMContentLoaded', function () { applyRailState(saved); });
+      } else {
+        applyRailState(saved);
+      }
+    })();
+  </script>
 </body>
 </html>

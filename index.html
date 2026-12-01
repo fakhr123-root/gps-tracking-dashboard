@@ -153,7 +153,7 @@
   <script>
     (function() {
       // Unregister stale Service Workers & purge Cache Storage once per version bump so the latest index.html always loads fresh
-      var CURRENT_APP_VER = 'v69_fluid_viewport_safe_area';
+      var CURRENT_APP_VER = 'v70_3d_pin_icon_ambient_dark_bg';
       try {
         var prevVer = localStorage.getItem('georadar_app_schema_ver');
         if (prevVer !== CURRENT_APP_VER) {
@@ -2334,7 +2334,7 @@
     }
     /* ==================== PURE BLACK DARK / CLEAN LIGHT AUTO THEME + 3D STANDALONE CONTROLS + 5-COL CARDS ==================== */
     :root {
-      --gr-bg: #000000;
+      --gr-bg: #050a12;
       --gr-surface: #0f1722;
       --gr-surface-2: #152030;
       --gr-border: rgba(148, 163, 184, 0.22);
@@ -2365,6 +2365,19 @@
     #visitorGateModal {
       background-color: var(--gr-bg) !important;
       color: var(--gr-text) !important;
+    }
+
+    /* Refined Eye-Friendly Dark Ambient Geo-Grid Background */
+    body,
+    #visitorGateModal {
+      background-image:
+        radial-gradient(ellipse 75% 48% at 50% -8%, rgba(16, 185, 129, 0.13) 0%, rgba(16, 185, 129, 0.03) 42%, transparent 72%),
+        radial-gradient(ellipse 55% 42% at 88% 95%, rgba(14, 116, 144, 0.09) 0%, transparent 65%),
+        radial-gradient(ellipse 50% 38% at 10% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 62%),
+        linear-gradient(rgba(148, 163, 184, 0.032) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.032) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px !important;
+      background-attachment: fixed !important;
     }
 
     #appSidebar {
@@ -3322,8 +3335,8 @@
         <!-- Sidebar Brand Header + Mobile Close Button -->
         <div class="flex items-center justify-between pb-4 border-b border-slate-800/80">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 flex items-center justify-center shrink-0">
-              <i data-lucide="radar" class="w-4 h-4 text-emerald-400"></i>
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 overflow-hidden flex items-center justify-center shrink-0">
+              <img src="icons/icon-192.png" alt="GeoRadar" class="w-full h-full object-cover" />
             </div>
             <div id="sidebarBrandText">
               <div class="text-sm font-bold text-white leading-tight">GeoRadar</div>

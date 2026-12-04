@@ -4713,12 +4713,124 @@ function loadAdminLogs() {
   return fallback;
 }
 
+const AUTO_BACKUP_LOCAL_FILE = path.join(__dirname, 'data', 'admin_logs_auto_backup.json');
+let __cloudBackupTimer = null;
+let __cloudBackupInFlight = false;
+let __cloudBackupPendingData = null;
+
+async function flushCloudBackupToGitHub(data) {
+  const token = String(process.env.GITHUB_BACKUP_TOKEN || process.env.GITHUB_TOKEN || '').trim();
+  if (!token || !data || __cloudBackupInFlight) return false;
+  __cloudBackupInFlight = true;
+  try {
+    const repo = String(process.env.GITHUB_BACKUP_REPO || 'fakhr123-root/gps-tracking-dashboard').trim();
+    const branch = String(process.env.GITHUB_BACKUP_BRANCH || 'backup-data').trim();
+    const filePath = 'data/admin_logs_cloud_backup.json';
+    const apiBase = `https://api.github.com/repos/${repo}/contents/${filePath}`;
+    const headers = {
+      'Authorization': `Bearer ${token}`,
+      'Accept': 'application/vnd.github+json',
+      'User-Agent': 'GeoRadar-AutoBackup/1.0',
+      'Content-Type': 'application/json'
+    };
+    let existingSha = undefined;
+    try {
+      const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
+      if (getRes.ok) {
+        const meta = await getRes.json();
+        if (meta && meta.sha) existingSha = meta.sha;
+      }
+    } catch (_) {}
+
+    const payload = {
+      message: `chore(backup): auto-save ${Object.keys(data.savedAccounts || {}).length} accounts & ${(data.searches || []).length} searches`,
+      content: Buffer.from(JSON.stringify(data, null, 2), 'utf8').toString('base64'),
+      branch
+    };
+    if (existingSha) payload.sha = existingSha;
+
+    const putRes = await fetch(apiBase, { method: 'PUT', headers, body: JSON.stringify(payload) });
+    if (putRes.ok) {
+      console.log(`[AutoBackup] Synced cloud backup to GitHub (${repo}@${branch})`);
+      return true;
+    }
+  } catch (err) {
+    console.warn('[AutoBackup] Cloud sync skipped:', err.message);
+  } finally {
+    __cloudBackupInFlight = false;
+  }
+  return false;
+}
+
+function scheduleCloudBackupSync(data) {
+  __cloudBackupPendingData = data;
+  if (!process.env.GITHUB_BACKUP_TOKEN && !process.env.GITHUB_TOKEN) return;
+  if (__cloudBackupTimer) clearTimeout(__cloudBackupTimer);
+  __cloudBackupTimer = setTimeout(() => {
+    __cloudBackupTimer = null;
+    if (__cloudBackupPendingData) flushCloudBackupToGitHub(__cloudBackupPendingData);
+  }, 10000);
+}
+
+async function restoreCloudBackupOnBoot() {
+  const token = String(process.env.GITHUB_BACKUP_TOKEN || process.env.GITHUB_TOKEN || '').trim();
+  if (!token) return;
+  try {
+    const repo = String(process.env.GITHUB_BACKUP_REPO || 'fakhr123-root/gps-tracking-dashboard').trim();
+    const branch = String(process.env.GITHUB_BACKUP_BRANCH || 'backup-data').trim();
+    const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/admin_logs_cloud_backup.json?ref=${encodeURIComponent(branch)}`, {
+      headers: {
+        'Authorization': `Bearer ${token}`,
+        'Accept': 'application/vnd.github+json',
+        'User-Agent': 'GeoRadar-AutoBackup/1.0'
+      }
+    });
+    if (!res.ok) return;
+    const meta = await res.json();
+    if (!meta || !meta.content) return;
+    const cloudData = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8'));
+    const local = loadAdminLogs();
+    const cloudAccCount = Object.keys(cloudData.savedAccounts || {}).length;
+    const localAccCount = Object.keys(local.savedAccounts || {}).length;
+    if (cloudAccCount > localAccCount || (cloudData.visitors || []).length > (local.visitors || []).length || (cloudData.searches || []).length > (local.searches || []).length) {
+      const merged = {
+        ...local,
+        savedAccounts: { ...(cloudData.savedAccounts || {}), ...(local.savedAccounts || {}) },
+        visitors: [...(local.visitors || []), ...(cloudData.visitors || [])],
+        searches: [...(local.searches || []), ...(cloudData.searches || [])]
+      };
+      ensurePrimaryAdminAccount(merged);
+      fs.writeFileSync(LOGS_FILE, JSON.stringify(merged, null, 2), 'utf8');
+      console.log(`[AutoBackup] Restored ${cloudAccCount} accounts & ${(cloudData.searches || []).length} searches from GitHub cloud backup!`);
+    }
+  } catch (err) {
+    console.warn('[AutoBackup] Boot restore check skipped:', err.message);
+  }
+}
+
 function saveAdminLogs(data) {
   try {
-    fs.writeFileSync(LOGS_FILE, JSON.stringify(data, null, 2), 'utf8');
+    const serialized = JSON.stringify(data, null, 2);
+    fs.writeFileSync(LOGS_FILE, serialized, 'utf8');
+    try {
+      fs.mkdirSync(path.dirname(AUTO_BACKUP_LOCAL_FILE), { recursive: true });
+      fs.writeFileSync(AUTO_BACKUP_LOCAL_FILE, serialized, 'utf8');
+    } catch (_) {}
+    scheduleCloudBackupSync(data);
   } catch (e) {
     console.error('Error saving admin logs:', e.message);
   }
+}
+
+setTimeout(() => { restoreCloudBackupOnBoot(); }, 1500);
+for (const sig of ['SIGTERM', 'SIGINT']) {
+  process.on(sig, async () => {
+    try {
+      const latest = loadAdminLogs();
+      await flushCloudBackupToGitHub(latest);
+    } catch (_) {}
+    process.exit(0);
+  });
 }
 
 function readRequestBody(req) {

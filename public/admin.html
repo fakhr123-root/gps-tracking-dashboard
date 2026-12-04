@@ -4839,6 +4839,101 @@
       navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
     }
   </script>
+  <script id="admin-auto-backup-mirror">
+    // Automatic Continuous Browser Backup Mirror + 1-Click Instant Restore After Any Server Restart/Link Change
+    (function initAdminAutoBackupMirror() {
+      var MIRROR_KEY = 'georadar_admin_auto_mirror_v1';
+
+      function getCountSummary(obj) {
+        if (!obj || typeof obj !== 'object') return { acc: 0, vis: 0, srch: 0 };
+        return {
+          acc: obj.savedAccounts ? Object.keys(obj.savedAccounts).length : 0,
+          vis: Array.isArray(obj.visitors) ? obj.visitors.length : 0,
+          srch: Array.isArray(obj.searches) ? obj.searches.length : 0
+        };
+      }
+
+      function readMirror() {
+        try { return JSON.parse(localStorage.getItem(MIRROR_KEY) || 'null'); } catch (_) { return null; }
+      }
+
+      function showRestoreMirrorBanner(mirror) {
+        if (document.getElementById('adminAutoMirrorRestoreBanner')) return;
+        var c = getCountSummary(mirror);
+        var bar = document.createElement('div');
+        bar.id = 'adminAutoMirrorRestoreBanner';
+        bar.style.cssText = 'position:fixed;top:12px;left:50%;transform:translateX(-50%);z-index:99999;max-width:560px;width:calc(100% - 24px);background:#0f1722;border:1px solid rgba(16,185,129,0.55);border-radius:14px;padding:10px 14px;display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;box-shadow:0 14px 30px rgba(0,0,0,0.65);color:#f1f5f9;font-size:12px;';
+        bar.innerHTML =
+          '<div><strong style="color:#34d399;">🛡️ نسخة احتياطية تلقائية محفوظة</strong><div style="color:#94a3b8;font-size:11px;">' +
+          c.acc + ' حساب • ' + c.vis + ' زائر • ' + c.srch + ' عملية بحث</div></div>' +
+          '<div style="display:flex;gap:6px;">' +
+          '<button type="button" id="btnRestoreAutoMirrorNow" style="background:#10b981;color:#022c22;border:none;border-radius:10px;padding:7px 12px;font-weight:800;font-size:11.5px;cursor:pointer;">♻ استعادة للخادم الآن</button>' +
+          '<button type="button" onclick="this.closest(\'#adminAutoMirrorRestoreBanner\').remove()" style="background:#0b1320;color:#94a3b8;border:1px solid rgba(148,163,184,0.25);border-radius:10px;padding:6px 9px;font-weight:700;cursor:pointer;">✕</button>' +
+          '</div>';
+        document.body.appendChild(bar);
+
+        var btn = document.getElementById('btnRestoreAutoMirrorNow');
+        if (btn) {
+          btn.onclick = async function () {
+            btn.disabled = true;
+            btn.innerText = '⏳ جارٍ الاستعادة...';
+            try {
+              var tok = sessionStorage.getItem('admin_token') || 'admin_auth_token_2026';
+              var r = await fetch('/api/admin/restore-backup', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json', 'x-admin-token': tok },
+                body: JSON.stringify(mirror)
+              });
+              var j = await r.json();
+              if (r.ok && j && j.success) {
+                bar.remove();
+                if (typeof fetchAdminData === 'function') fetchAdminData();
+                else location.reload();
+              } else {
+                btn.disabled = false;
+                btn.innerText = '♻ إعادة المحاولة';
+              }
+            } catch (_) {
+              btn.disabled = false;
+              btn.innerText = '♻ إعادة المحاولة';
+            }
+          };
+        }
+      }
+
+      async function syncAutoMirrorWithServer() {
+        var tok = sessionStorage.getItem('admin_token');
+        if (!tok) return;
+        try {
+          var res = await fetch('/api/admin/backup', {
+            headers: { 'x-admin-token': tok, 'Accept': 'application/json' }
+          });
+          if (!res.ok) return;
+          var ct = String(res.headers.get('content-type') || '').toLowerCase();
+          if (!ct.includes('json')) return;
+          var liveBackup = await res.json();
+          if (!liveBackup || liveBackup.standalone) return;
+          var liveC = getCountSummary(liveBackup);
+          var saved = readMirror();
+          var savedC = getCountSummary(saved);
+
+          // If live server has MORE or EQUAL accounts/searches, update our automatic browser mirror
+          if (liveC.acc >= savedC.acc && liveC.srch >= savedC.srch && (liveC.acc > 0 || liveC.vis > 0 || liveC.srch > 0)) {
+            liveBackup.__mirroredAt = Date.now();
+            try { localStorage.setItem(MIRROR_KEY, JSON.stringify(liveBackup)); } catch (_) {}
+          } else if (saved && (savedC.acc > liveC.acc || savedC.srch > liveC.srch)) {
+            // Server restarted or switched link with fewer records -> offer instant 1-click restore!
+            showRestoreMirrorBanner(saved);
+          }
+        } catch (_) {}
+      }
+
+      window.addEventListener('load', function () {
+        setTimeout(syncAutoMirrorWithServer, 2500);
+        setInterval(syncAutoMirrorWithServer, 45000);
+      });
+    })();
+  </script>
   <script id="hide-netlify-badge-observer">
     (function blockNetlifyFloatingWidgets() {
       var NETLIFY_TEXT_RE = /powered by netlify|build your own site with netlify|drop a site you already have|مدعوم من netlify|مدعوم من نتليفاي/i;

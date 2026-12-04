@@ -3122,7 +3122,7 @@
 
       <!-- Inline Instructions when OS Location is Disabled -->
       <div id="gpsDeniedSettingsGuide" class="hidden p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs leading-relaxed text-right">
-        تأكد من تشغيل خدمة الموقع (GPS) من إعدادات الجهاز أو شريط الإشعارات ثم اضغط على «تفعيل الموقع GPS الآن»، أو تابع باختيار المدينة يدوياً.
+        تأكد من تشغيل خدمة الموقع (GPS) من إعدادات الجهاز أو شريط الإشعارات ثم اضغط على «تفعيل الموقع GPS الآن».
       </div>
 
       <div id="gpsRequiredLiveStatusMsg" class="py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-400 text-xs font-medium text-center">
@@ -3137,15 +3137,6 @@
         class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
       >
         <span id="btnGpsRequiredRetryText">تفعيل الموقع GPS الآن</span>
-      </button>
-
-      <button
-        type="button"
-        id="btnGpsManualCityFallback"
-        onclick="window.continueWithManualCitySelection(event)"
-        class="w-full py-2.5 px-4 rounded-xl bg-[#0b1320] hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white font-semibold text-xs flex items-center justify-center gap-1.5 transition cursor-pointer"
-      >
-        <span>المتابعة باختيار المدينة يدوياً</span>
       </button>
     </div>
   </div>
@@ -11677,7 +11668,7 @@
     window.__hasAcquiredLiveGpsPosition = false;
 
     const GPS_GATEKEEPER_PROMPT_TEXT = "يجب السماح بالوصول إلى الموقع (GPS) لاستخدام التطبيق. يرجى الضغط على 'سماح' في الأعلى.";
-    const GPS_GATEKEEPER_DENIED_TEXT = "تعذر الوصول إلى GPS. يرجى التأكد من تفعيل الموقع في إعدادات الجهاز ثم الضغط على «تفعيل الموقع GPS الآن»، أو المتابعة باختيار المدينة يدوياً.";
+    const GPS_GATEKEEPER_DENIED_TEXT = "تعذر الوصول إلى GPS. يرجى التأكد من تفعيل الموقع في إعدادات الجهاز ثم الضغط على «تفعيل الموقع GPS الآن».";
 
     function lockAppWithGpsGatekeeper(mode = 'prompt', errorCode = 0) {
       window.__hasAcquiredLiveGpsPosition = false;
@@ -12204,24 +12195,6 @@
       clearGpsSignalDropGraceTimer();
       enableBackgroundGpsKeepAlive();
       window.syncUserLiveLocation(true);
-    };
-
-    window.continueWithManualCitySelection = function(event) {
-      if (event && typeof event.preventDefault === 'function') event.preventDefault();
-      const gatekeeper = document.getElementById('gpsGatekeeperScreen');
-      if (gatekeeper) {
-        gatekeeper.classList.add('hidden');
-        gatekeeper.style.display = 'none';
-      }
-      if (typeof revealMainAppShellAfterAuth === 'function') {
-        revealMainAppShellAfterAuth();
-      }
-      if (typeof toggleCapsuleLocationEditor === 'function') {
-        const editRow = document.getElementById('capsuleLocationEditRow');
-        if (editRow && editRow.classList.contains('hidden')) {
-          toggleCapsuleLocationEditor();
-        }
-      }
     };
 
     function startLiveGpsLocationWatcher() {

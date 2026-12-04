@@ -1,9 +1,9 @@
 services:
   - type: web
-    name: google-maps-3d-extractor
+    name: georadar-live
     runtime: node
     plan: free
-    buildCommand: echo "No external build required"
+    buildCommand: npm install --omit=dev
     startCommand: node server.js
     envVars:
       - key: NODE_ENV

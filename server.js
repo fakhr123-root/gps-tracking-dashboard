@@ -3874,41 +3874,114 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       'https://maps.mail.ru/osm/tools/overpass/api/interpreter'
     ];
     const overallAbort = new AbortController();
-    const overallTimer = setTimeout(() => overallAbort.abort(), 12000);
+    const overallTimer = setTimeout(() => overallAbort.abort(), 7500);
     try {
-      for (const mirror of mirrors) {
-        if (isAborted() || overallAbort.signal.aborted) return;
-        try {
-          const res = await fetch(`${mirror}?data=${encodeURIComponent(q)}`, {
-            signal: overallAbort.signal,
-            headers: { 'User-Agent': 'GeoRadar3DStudio/4.0', 'Accept': 'application/json' }
-          });
-          if (!res.ok) continue;
-          const data = await res.json();
-          const elements = Array.isArray(data.elements) ? data.elements : [];
-          const GROCERY_EMIT_CHUNK = 15;
-          for (let i = 0; i < elements.length; i += GROCERY_EMIT_CHUNK) {
-            if (isAborted()) break;
-            const elChunk = elements.slice(i, i + GROCERY_EMIT_CHUNK);
-            await Promise.allSettled(elChunk.map(el => {
-              const pLat = el.lat || el.center?.lat;
-              const pLng = el.lon || el.center?.lon;
-              const tags = el.tags || {};
-              const rawName = (tags['name:ar'] || tags['name'] || tags['brand:ar'] || tags['brand'] || tags['name:en'] || '').trim();
-              const finalName = rawName || (tags.shop === 'supermarket' ? 'سوبر ماركت' : 'بقالة ومواد غذائية');
-              if (!pLat || !pLng) return Promise.resolve(false);
-              const osmId = (el.type && el.id) ? `${el.type}/${el.id}` : '';
-              return emitPlace(finalName, Number(pLat), Number(pLng), tags, 'OSM Overpass Boost (بقالات)', osmId);
-            }));
-          }
-          return;
-        } catch (e) {
-          if (overallAbort.signal.aborted) return;
-        }
+      const racePromises = mirrors.map(mirror => {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 6500);
+        return fetch(mirror, {
+          method: 'POST',
+          signal: c.signal,
+          headers: { 'User-Agent': 'GeoRadar3DStudio/4.0', 'Content-Type': 'application/x-www-form-urlencoded;charset=UTF-8', 'Accept': 'application/json' },
+          body: 'data=' + encodeURIComponent(q)
+        })
+          .then(res => { clearTimeout(t); if (!res.ok) throw new Error('HTTP ' + res.status); return res.json(); })
+          .then(data => { if (!data || !Array.isArray(data.elements)) throw new Error('Invalid'); return data.elements; })
+          .catch(err => { clearTimeout(t); throw err; });
+      });
+      const elements = await Promise.any(racePromises);
+      const GROCERY_EMIT_CHUNK = 20;
+      for (let i = 0; i < elements.length; i += GROCERY_EMIT_CHUNK) {
+        if (isAborted()) break;
+        const elChunk = elements.slice(i, i + GROCERY_EMIT_CHUNK);
+        await Promise.allSettled(elChunk.map(el => {
+          const pLat = el.lat || el.center?.lat;
+          const pLng = el.lon || el.center?.lon;
+          const tags = el.tags || {};
+          const rawName = (tags['name:ar'] || tags['name'] || tags['brand:ar'] || tags['brand'] || tags['name:en'] || '').trim();
+          const finalName = rawName || (tags.shop === 'supermarket' ? 'سوبر ماركت' : 'بقالة ومواد غذائية');
+          if (!pLat || !pLng) return Promise.resolve(false);
+          const osmId = (el.type && el.id) ? `${el.type}/${el.id}` : '';
+          return emitPlace(finalName, Number(pLat), Number(pLng), tags, 'OSM Overpass Boost (بقالات)', osmId);
+        }));
       }
+    } catch (_) {
     } finally {
       clearTimeout(overallTimer);
     }
+  };
+
+  // 0. INSTANT PARALLEL TURBO BOOST (Photon + Nominatim + Overpass mirror race -> first results in 1.5–4s for ANY query worldwide)
+  const runInstantTurboParallelBoost = async () => {
+    if (isAborted()) return;
+    const qClean = String(stdQuery || '').trim();
+    const locClean = String(center.city || resolvedLocationInput || '').trim();
+    const combinedQ = [qClean, cleanNeighborhood, locClean].filter(Boolean).join(' ');
+    const turboTasks = [];
+
+    if (combinedQ) {
+      turboTasks.push((async () => {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 5000);
+        try {
+          const res = await fetch(`https://photon.komoot.io/api/?q=${encodeURIComponent(combinedQ)}&limit=50&lat=${center.lat}&lon=${center.lng}`, {
+            signal: c.signal,
+            headers: { 'User-Agent': 'GeoRadar3DStudio/4.0', 'Accept': 'application/json' }
+          });
+          clearTimeout(t);
+          if (!res.ok) return;
+          const pData = await res.json();
+          const feats = Array.isArray(pData?.features) ? pData.features : [];
+          for (const f of feats) {
+            if (isAborted()) break;
+            const pr = f.properties || {};
+            const co = f.geometry?.coordinates;
+            if (!pr.name || !Array.isArray(co) || co.length < 2) continue;
+            const pLat = Number(co[1]), pLng = Number(co[0]);
+            if (!isFinite(pLat) || !isFinite(pLng)) continue;
+            if (calcDistanceKm(center.lat, center.lng, pLat, pLng) > Math.max((radiusMeters || 15000) / 1000 * 1.6, 35)) continue;
+            const tags = { name: pr.name, 'addr:city': pr.city || locClean, 'addr:street': pr.street || '', 'addr:suburb': pr.district || '' };
+            if (pr.osm_key && pr.osm_value) tags[pr.osm_key] = pr.osm_value;
+            await emitPlace(String(pr.name).trim(), pLat, pLng, tags, 'Photon Instant', pr.osm_id ? `photon/${pr.osm_id}` : '');
+          }
+        } catch (_) { clearTimeout(t); }
+      })());
+
+      turboTasks.push((async () => {
+        const c = new AbortController();
+        const t = setTimeout(() => c.abort(), 5500);
+        try {
+          const dLat = Math.min(Math.max((radiusMeters || 12000) / 111000, 0.04), 0.35);
+          const dLng = Math.min(Math.max(dLat / Math.max(Math.cos((center.lat * Math.PI) / 180), 0.25), 0.04), 0.45);
+          const vb = `${(center.lng - dLng).toFixed(4)},${(center.lat + dLat).toFixed(4)},${(center.lng + dLng).toFixed(4)},${(center.lat - dLat).toFixed(4)}`;
+          const res = await fetch(`https://nominatim.openstreetmap.org/search?format=jsonv2&addressdetails=1&extratags=1&limit=50&accept-language=ar,en&q=${encodeURIComponent(combinedQ)}&viewbox=${vb}`, {
+            signal: c.signal,
+            headers: { 'User-Agent': 'GeoRadar3DStudio/4.0 (georadar-live)', 'Accept': 'application/json' }
+          });
+          clearTimeout(t);
+          if (!res.ok) return;
+          const items = await res.json();
+          if (!Array.isArray(items)) return;
+          for (const it of items) {
+            if (isAborted()) break;
+            const nm = String(it.name || (it.display_name || '').split(',')[0] || '').trim();
+            const pLat = parseFloat(it.lat), pLng = parseFloat(it.lon);
+            if (!nm || !isFinite(pLat) || !isFinite(pLng)) continue;
+            if (calcDistanceKm(center.lat, center.lng, pLat, pLng) > Math.max((radiusMeters || 15000) / 1000 * 1.6, 35)) continue;
+            const ex = it.extratags || {};
+            const tags = Object.assign({}, ex, {
+              name: nm,
+              'addr:city': it.address?.city || it.address?.town || locClean,
+              'addr:suburb': it.address?.suburb || it.address?.neighbourhood || ''
+            });
+            if (it.class && it.type) tags[it.class] = it.type;
+            await emitPlace(nm, pLat, pLng, tags, 'Nominatim Instant', it.osm_id ? `nom/${it.osm_id}` : '');
+          }
+        } catch (_) { clearTimeout(t); }
+      })());
+    }
+
+    await Promise.allSettled(turboTasks);
   };
 
   // 1. PRIMARY ENGINE: High-Speed Parallel Multi-Wave Google Maps Live Search (`tbm=map`) across ALL Alleys (حارات), Neighborhoods, Streets & Micro-Grid Cells
@@ -3916,8 +3989,8 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const countryGlParam = center.countryCode ? `&gl=${encodeURIComponent(center.countryCode.toLowerCase())}` : '';
     const mapHl = /[\u0600-\u06FF]/.test(stdQuery || '') ? 'ar' : (uiLang === 'ar' ? 'ar' : 'en');
     const overpassPromise = (isFullAreaScan || isCountrySearch)
-      ? Promise.allSettled([runYemenAdaptiveQuadtreeScan(), runGlobalPhotonAndArcgisScan()])
-      : Promise.allSettled([runOverpassGroceryCityBoost(), runOverpassCityWideScan(), runGlobalPhotonAndArcgisScan()]);
+      ? Promise.allSettled([runInstantTurboParallelBoost(), runYemenAdaptiveQuadtreeScan(), runGlobalPhotonAndArcgisScan()])
+      : Promise.allSettled([runInstantTurboParallelBoost(), runOverpassGroceryCityBoost(), runOverpassCityWideScan(), runGlobalPhotonAndArcgisScan()]);
     const { namedSectors, microGridSectors } = await buildCitySectors();
     const queryTasks = [];
 

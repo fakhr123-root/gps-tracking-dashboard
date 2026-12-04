@@ -4151,9 +4151,10 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const entries = gData?.[0]?.[1] || [];
         if (!Array.isArray(entries) || entries.length === 0) return;
 
-        // Dynamic QuadTree Subdivision: split ONLY cells that hit the 60-result cap (keeps total city scan to ~45-60s!)
+        // Dynamic QuadTree Subdivision: split dense cells with strict cap so scans finish in 30–90s (never 30+ min!)
         const qtDepth = task.qtDepth || 0;
-        if (entries.length >= 60 && (task.span || 1200) >= 600 && qtDepth < 4) {
+        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 180 : 120;
+        if (entries.length >= 60 && (task.span || 1200) >= 600 && qtDepth < 2 && queryTasks.length + 4 <= MAX_SUBDIVIDED_TASKS) {
           const childSpan = Math.max(Math.round((task.span || 1200) / 2), 300);
           const dDeg = Math.max((childSpan / 111000) * 0.75, 0.002);
           const quadrants = [
@@ -4248,9 +4249,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // Sort all queryTasks by proximity to user's location (refLat, refLng) so live results stream closest-first
     queryTasks.sort((a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng));
 
-    // Bounded Worker Pool (concurrency = 4 on fast/desktop, 2 on slow 2g/3g; no unnecessary fixed sleep between requests)
+    // Bounded Worker Pool (concurrency = 6 for fast completion + hard scan time budget so scans NEVER run 30+ minutes)
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
-    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 4) ? Math.round(reqConcurrency) : 4;
+    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
+    const SCAN_STARTED_AT_MS = Date.now();
+    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 120000 : 75000;
     let activeWorkers = 0;
     let completedMapTasks = 0;
     let nextTaskIndex = 0;
@@ -4319,6 +4322,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const poolSize = Math.min(BATCH_CONCURRENCY, Math.max(queryTasks.length, 1));
     const runPoolWorker = async () => {
       while (!isAborted()) {
+        if (Date.now() - SCAN_STARTED_AT_MS >= MAX_SCAN_DURATION_MS) break;
         const idx = nextTaskIndex++;
         if (idx >= queryTasks.length) break;
         const task = queryTasks[idx];

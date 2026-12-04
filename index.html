@@ -23,8 +23,53 @@
       min-height: 100vh;
     }
     .hidden,
-    input[type="checkbox"] {
+    #searchForm input[type="checkbox"] {
       display: none !important;
+    }
+        /* Self-contained Login & GPS Card Layout (Zero dependency on Tailwind CDN) */
+    #visitorGateModal {
+      position: fixed !important; inset: 0 !important; z-index: 9000 !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
+      padding: 16px !important; overflow-y: auto !important;
+      background: transparent !important;
+    }
+    #visitorGateModal.hidden { display: none !important; }
+    #visitorGateModal .portal-modal-card {
+      width: 100% !important; max-width: 420px !important; margin: auto !important;
+      padding: 24px !important; border-radius: 20px !important; box-sizing: border-box !important;
+      background: #0f1722 !important; border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      box-shadow: 0 24px 48px rgba(0, 0, 0, 0.65) !important;
+    }
+    #visitorGateModal * { box-sizing: border-box !important; }
+    #gateStep2Login { display: flex; flex-direction: column; gap: 14px; text-align: right; }
+    #gateStep2Login > div:has(#tabBtnLoginMode) {
+      display: grid !important; grid-template-columns: 1fr 1fr !important; gap: 6px !important;
+      padding: 4px !important; border-radius: 12px !important;
+      background: #0b1320 !important; border: 1px solid rgba(148, 163, 184, 0.2) !important;
+    }
+    #tabBtnLoginMode, #tabBtnRegisterMode {
+      width: 100% !important; padding: 10px 12px !important; border-radius: 9px !important;
+      font-size: 13px !important; font-weight: 700 !important; border: none !important; cursor: pointer !important;
+    }
+    #gateStep2Login form { display: flex; flex-direction: column; gap: 14px; width: 100%; }
+    #visitorNameInput, #visitorPasswordInput {
+      width: 100% !important; max-width: 100% !important; display: block !important;
+      background: #0b1320 !important; color: #f1f5f9 !important;
+      border: 1px solid rgba(148, 163, 184, 0.24) !important; border-radius: 12px !important;
+      padding: 12px 14px !important; font-size: 14px !important; outline: none !important;
+    }
+    #visitorPasswordInput { padding-left: 42px !important; }
+    #visitorNameInput:focus, #visitorPasswordInput:focus { border-color: #10b981 !important; }
+    #gateSubmitBtn {
+      width: 100% !important; padding: 13px 16px !important; border-radius: 12px !important;
+      background: #10b981 !important; color: #022c22 !important; font-weight: 800 !important;
+      font-size: 14px !important; border: none !important; cursor: pointer !important;
+      display: flex !important; align-items: center !important; justify-content: center !important;
+    }
+    #gateSubmitBtn:hover { background: #34d399 !important; }
+    #rememberMeCheckbox {
+      display: inline-block !important; width: 16px !important; height: 16px !important;
+      accent-color: #10b981 !important; vertical-align: middle !important; margin-left: 6px !important;
     }
     /* Hard size cap on splash/boot/pin SVGs & images so no giant pin can EVER render on reload */
     #bootSplash svg,
@@ -238,7 +283,7 @@
     })();
   </script>
   <!-- Tailwind CSS (Loaded immediately & cached by SW for instant styled paint) -->
-  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://cdn.tailwindcss.com" onerror="var s=document.createElement('script');s.src='https://unpkg.com/tailwindcss-cdn@3.4.10/tailwindcss.js';document.head.appendChild(s);"></script>
   <!-- Google Fonts: Cairo & Orbitron (Non-Blocking Async Load) -->
   <link rel="preconnect" href="https://fonts.googleapis.com">
   <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
@@ -309,7 +354,7 @@
 
     /* Critical native .hidden rule so modals/banners NEVER flash unstyled before Tailwind CDN loads */
     .hidden,
-    input[type="checkbox"] {
+    #searchForm input[type="checkbox"] {
       display: none !important;
     }
 

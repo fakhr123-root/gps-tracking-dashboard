@@ -5,26 +5,36 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="google-site-verification" content="3acf69e4f6e53188" />
   <style id="critical-reload-shield">
-    /* Calm, subtle dark atmospheric inner background (visible during search & browsing, high text contrast) */
-    body.app-calm-bg,
+        /* Prominent, Eye-Friendly Topographic Map & Radar Wallpaper (Seamless across Login, Search & Results) */
     html, body {
-            background-color: #040914 !important;
+      background-color: #081526 !important;
       background-image:
-        radial-gradient(ellipse 80% 50% at 50% -10%, rgba(16, 185, 129, 0.24), transparent 65%),
-        radial-gradient(ellipse 60% 45% at 92% 95%, rgba(6, 182, 212, 0.18), transparent 62%),
-        radial-gradient(ellipse 50% 40% at 8% 82%, rgba(59, 130, 246, 0.13), transparent 60%),
-        repeating-radial-gradient(circle at 50% 38%, rgba(16, 185, 129, 0.065) 0px, rgba(16, 185, 129, 0.065) 1px, transparent 1px, transparent 96px),
-        linear-gradient(rgba(16, 185, 129, 0.065) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(16, 185, 129, 0.065) 1px, transparent 1px),
-        linear-gradient(rgba(56, 189, 248, 0.09) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(56, 189, 248, 0.09) 1px, transparent 1px) !important;
-      background-size: 100% 100%, 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px, 220px 220px, 220px 220px !important;
+        linear-gradient(180deg, rgba(6, 16, 30, 0.46) 0%, rgba(8, 20, 38, 0.56) 52%, rgba(5, 13, 26, 0.72) 100%),
+        url('./icons/georadar-bg.jpg') !important;
+      background-size: cover !important;
+      background-position: center center !important;
+      background-repeat: no-repeat !important;
       background-attachment: fixed !important;
       color: #f1f5f9 !important;
       margin: 0 !important;
       padding: 0 !important;
       overflow-x: clip !important;
       min-height: 100vh;
+      transition: background-position 0.65s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    body[data-active-tab="results"],
+    body.results-view-active {
+      background-position: center 62% !important;
+    }
+    #mainDashboard, #mainAppShell, #mainContentArea, main, #searchWorkspaceSection, #resultsWorkspaceSection {
+      background: transparent !important;
+      background-color: transparent !important;
+    }
+    .place-card, .result-card, .glass-card, .portal-modal-card {
+      background: rgba(11, 22, 39, 0.84) !important;
+      backdrop-filter: blur(10px) saturate(125%) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
+      border-color: rgba(16, 185, 129, 0.22) !important;
     }
     .hidden,
     #searchForm input[type="checkbox"] {
@@ -4727,6 +4737,7 @@
       } catch (e) {}
     })();
 
+    function __syncBgTab(v){try{document.body.setAttribute("data-active-tab",v||"search");}catch(_){}}
     function switchAppView(targetViewId, isBackNavigation = false) {
       if (!APP_VIEW_IDS.includes(targetViewId)) targetViewId = 'view-search';
       if (!isBackNavigation && currentAppViewId && currentAppViewId !== targetViewId) {

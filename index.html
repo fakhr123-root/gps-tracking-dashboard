@@ -3128,6 +3128,436 @@
       <span id="scanCompleteToastSubtitle" class="text-[11px] text-slate-300 font-medium leading-snug">إجمالي المواقع الصافية بدون تكرار: 0 موقع</span>
     </div>
     <span id="scanCompleteToastNavHint" class="text-[10px] px-2 py-1 rounded-lg bg-emerald-500/15 text-emerald-300 font-bold shrink-0 whitespace-nowrap">انتقال ↗</span>
+    <button
+      type="button"
+      onclick="event.stopPropagation(); dismissSmartNotificationToast();"
+      aria-label="إغلاق الإشعار"
+      class="w-11 h-11 min-w-[44px] min-h-[44px] rounded-lg bg-[#0b1320]/80 hover:bg-slate-800 text-slate-300 hover:text-white text-sm font-bold flex items-center justify-center shrink-0 cursor-pointer transition"
+    >✕</button>
+  </div>
+
+  <!-- Strict Mandatory GPS Gatekeeper (Persistent, un-closable full-screen shield until geolocation Allow succeeds) -->
+  <div id="gpsGatekeeperScreen" style="z-index: 99999; display: none;" class="hidden fixed inset-0 flex items-center justify-center bg-[#0b1320]/95 p-4 overflow-y-auto select-none">
+    <!-- Legacy compatibility anchor -->
+    <div id="gpsRequiredLockOverlay" class="hidden" style="display: none;"></div>
+
+    <div class="portal-modal-card max-w-[440px] w-full p-6 sm:p-7 rounded-2xl text-center relative my-auto space-y-4">
+      <!-- Clean Location Pin SVG Icon (Explicitly locked to 48x48) -->
+      <div class="gps-pin-badge pointer-events-none" style="pointer-events: none;">
+        <svg xmlns="http://www.w3.org/2000/svg" width="48" height="48" viewBox="0 0 24 24" fill="none" stroke="#10b981" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" class="gps-pin-svg pointer-events-none">
+          <path d="M20 10c0 6-8 12-8 12s-8-6-8-12a8 8 0 0 1 16 0Z"/>
+          <circle cx="12" cy="10" r="3"/>
+        </svg>
+      </div>
+
+      <h2 id="gpsRequiredOverlayTitle" class="text-lg sm:text-xl font-bold text-white">تفعيل الموقع الجغرافي (GPS)</h2>
+      <p id="gpsRequiredOverlayDesc" class="text-xs sm:text-sm text-slate-300 leading-relaxed">
+        اضغط على زر تفعيل الموقع أدناه للسماح للبرنامج بقراءة موقعك عبر GPS مباشرة.
+      </p>
+
+      <!-- Inline Instructions when OS Location is Disabled -->
+      <div id="gpsDeniedSettingsGuide" class="hidden p-3.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-200 text-xs leading-relaxed text-right">
+        تأكد من تشغيل خدمة الموقع (GPS) من إعدادات الجهاز أو شريط الإشعارات ثم اضغط على «تفعيل الموقع GPS الآن».
+      </div>
+
+      <div id="gpsRequiredLiveStatusMsg" class="py-2.5 px-3.5 rounded-xl bg-slate-900 border border-slate-800 text-emerald-400 text-xs font-medium text-center">
+        اضغط على زر تفعيل الموقع أدناه للسماح للبرنامج بقراءة موقعك عبر GPS مباشرة
+      </div>
+
+      <button
+        type="button"
+        id="btnGpsRequiredRetry"
+        onclick="window.retryEnableDeviceGpsNow(event)"
+        style="position: relative; z-index: 20; pointer-events: auto; cursor: pointer;"
+        class="w-full py-3 px-4 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-bold text-sm flex items-center justify-center gap-2 transition cursor-pointer"
+      >
+        <span id="btnGpsRequiredRetryText">تفعيل الموقع GPS الآن</span>
+      </button>
+    </div>
+  </div>
+
+  <!-- Single-Card Login / Create Account Portal (Minimal 3-Color Official 3D Mobile-First Gatekeeper) -->
+  <div id="visitorGateModal" class="fixed inset-0 z-[9000] flex items-center justify-center bg-[#0b1320] p-4 overflow-y-auto" onclick="event.stopPropagation()">
+    <div class="portal-modal-card max-w-[440px] w-full p-5 sm:p-7 rounded-2xl text-center relative my-auto space-y-5">
+      <!-- Global Google Translate Bar (Top of Login Screen — Native Language Names Only) -->
+      <div id="loginTranslateSlot" translate="no" class="translate-widget-box notranslate relative z-10 min-h-[42px] flex items-center justify-center">
+        <div id="google_translate_element" translate="no" class="translate-widget notranslate"></div>
+      </div>
+
+      <!-- Hidden stub so legacy references never throw -->
+      <div id="gateStep1Location" class="hidden" style="display: none;"></div>
+
+      <!-- ==================== COMPACT FORMAL LOGIN / CREATE ACCOUNT WITH TOP TAB SWITCHER ==================== -->
+      <div id="gateStep2Login" class="space-y-4 pt-1 text-right">
+        <!-- Kept hidden by default for an uncluttered, calm mobile auth screen -->
+        <div id="gateNewUserGuideBox" class="hidden">
+          <div id="gateGuideLoginHint"></div>
+          <div id="gateGuideRegisterHint"></div>
+        </div>
+
+        <!-- Clean Top Tab Switcher Inside Card -->
+        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0b1320] border border-slate-400/20">
+          <button
+            type="button"
+            id="tabBtnLoginMode"
+            onclick="setGateAuthMode('login')"
+            class="py-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white"
+          >
+            تسجيل الدخول
+          </button>
+          <button
+            type="button"
+            id="tabBtnRegisterMode"
+            onclick="setGateAuthMode('register')"
+            class="py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-slate-100"
+          >
+            إنشاء حساب جديد
+          </button>
+        </div>
+
+        <h2 id="gateAuthHeaderTitle" class="sr-only">تسجيل الدخول</h2>
+
+        <form onsubmit="handleVisitorGateEntry(event)" class="space-y-4" autocomplete="off">
+          <!-- Username Input Box ("اسم المستخدم") -->
+          <div class="relative">
+            <input 
+              type="text" 
+              id="visitorNameInput" 
+              required
+              minlength="1"
+              maxlength="30"
+              autocomplete="off"
+              data-lpignore="true"
+              data-form-type="other"
+              placeholder="اسم المستخدم (a-z, 0-9)"
+              class="w-full bg-[#0b1320] text-sm rounded-xl px-4 py-3 border border-slate-400/20 focus:border-[#10b981] text-[#f1f5f9] placeholder-[#94a3b8] focus:outline-none transition font-medium text-right"
+            />
+          </div>
+
+          <!-- Password Input Box ("كلمة المرور") -->
+          <div class="relative">
+            <input 
+              type="password" 
+              id="visitorPasswordInput" 
+              required
+              minlength="1"
+              autocomplete="off"
+              data-lpignore="true"
+              data-form-type="other"
+              placeholder="كلمة المرور"
+              class="w-full bg-[#0b1320] text-sm rounded-xl pr-4 pl-11 py-3 border border-slate-400/20 focus:border-[#10b981] text-[#f1f5f9] placeholder-[#94a3b8] focus:outline-none transition font-medium text-right"
+            />
+            <button
+              type="button"
+              onclick="toggleVisitorPasswordVisibility()"
+              class="absolute left-3.5 top-3.5 text-slate-400 hover:text-slate-100 transition cursor-pointer"
+              title="إظهار / إخفاء كلمة المرور"
+            >
+              <i id="visitorPassEyeIcon" data-lucide="eye" class="w-4 h-4"></i>
+            </button>
+          </div>
+
+          <!-- Remember Me Checkbox ("تذكرني") -->
+          <div class="flex items-center justify-between px-1 text-xs">
+            <label class="inline-flex items-center gap-2 cursor-pointer text-slate-300 font-medium select-none">
+              <input type="checkbox" id="rememberMeCheckbox" checked class="w-4 h-4 rounded accent-emerald-500 cursor-pointer" />
+              <span>تذكرني على هذا الجهاز</span>
+            </label>
+            <span id="gateApprovedCityBadge" class="text-[11px] text-emerald-400 font-medium"></span>
+          </div>
+
+          <p id="usernameFormatHint" class="hidden text-[11px] text-slate-400 font-medium px-1"></p>
+
+          <!-- Error / Validation Box -->
+          <div id="loginNameError" class="hidden p-3 rounded-xl bg-[#0b1320] border border-slate-400/25 text-xs text-slate-100 font-medium leading-relaxed text-center">
+            يرجى إدخال اسم المستخدم وكلمة المرور
+          </div>
+
+          <!-- Primary Submit Button ("تسجيل الدخول" / "إنشاء حساب جديد") -->
+          <div class="pt-1">
+            <button 
+              type="submit" 
+              id="gateSubmitBtn"
+              class="w-full py-3.5 rounded-xl font-bold text-sm text-white bg-emerald-600 hover:bg-emerald-500 transition flex items-center justify-center gap-2 cursor-pointer"
+            >
+              <span id="gateSubmitBtnText">تسجيل الدخول</span>
+            </button>
+          </div>
+        </form>
+      </div>
+    </div>
+  </div>
+
+  <!-- USER ACCOUNT & EXTRACTOR SETTINGS MODAL (⚙️ الإعدادات) -->
+  <div id="userSettingsModal" class="hidden fixed inset-0 z-[9995] bg-slate-950/80 flex items-center justify-center p-4">
+    <div class="w-full max-w-[460px] rounded-2xl bg-[#111827] border border-slate-800 shadow-2xl p-5 sm:p-6 text-right space-y-5 max-h-[92vh] overflow-y-auto">
+      
+      <!-- Modal Header -->
+      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+        <div class="flex items-center gap-2.5">
+          <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+          <div>
+            <h3 class="text-sm sm:text-base font-bold text-white">إعدادات الحساب والمستخرج</h3>
+            <p class="text-[11px] text-slate-400">إدارة حسابك وكلمة المرور وتفضيلات البحث</p>
+          </div>
+        </div>
+        <button type="button" onclick="closeUserSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition">
+          ✕
+        </button>
+      </div>
+
+      <!-- 1. Current Account Info & Quick Switch / Delete -->
+      <div class="space-y-3 pb-4 border-b border-slate-800/80">
+        <div class="flex items-center justify-between gap-2">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-num font-bold text-xs">
+              @
+            </div>
+            <div>
+              <div class="text-[11px] text-slate-400">الحساب المسجل حالياً</div>
+              <div id="settingsCurrentUsername" class="text-xs sm:text-sm font-bold text-white font-num" dir="ltr">@guest</div>
+            </div>
+          </div>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">متصل</span>
+        </div>
+
+        <div class="grid grid-cols-3 gap-2 pt-1">
+          <button type="button" onclick="handleUserLogoutAccount()" class="py-2 px-2 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+            <span>تسجيل الخروج</span>
+          </button>
+          <button type="button" onclick="closeUserSettingsModal(); switchToAnotherAccount();" class="py-2 px-2 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+            <span>تغيير الحساب</span>
+          </button>
+          <button type="button" onclick="handleUserDeleteAccount()" class="py-2 px-2 rounded-lg bg-transparent hover:bg-red-950/60 border border-slate-700/80 hover:border-red-800/70 text-red-400 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
+            <span>حذف الحساب</span>
+          </button>
+        </div>
+      </div>
+
+      <!-- 2. Change Password Section -->
+      <form onsubmit="handleUserChangePassword(event)" class="space-y-3 pb-4 border-b border-slate-800/80">
+        <label class="block text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>تغيير كلمة المرور</span>
+        </label>
+        <div class="flex items-center gap-2">
+          <div class="relative flex-1">
+            <input
+              type="password"
+              id="settingsNewPasswordInput"
+              placeholder="أدخل كلمة المرور الجديدة..."
+              class="w-full bg-slate-900 text-xs rounded-lg pr-3 pl-8 py-2.5 border border-slate-800 focus:border-emerald-500 text-white placeholder-slate-500 focus:outline-none"
+            />
+            <button type="button" onclick="toggleSettingsPasswordVis()" class="absolute left-2.5 top-2.5 text-slate-400 hover:text-slate-200 cursor-pointer">
+              <i id="settingsPassEyeIcon" data-lucide="eye" class="w-3.5 h-3.5"></i>
+            </button>
+          </div>
+          <button type="submit" id="settingsSavePassBtn" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shrink-0 cursor-pointer transition">
+            حفظ الرمز
+          </button>
+        </div>
+        <div id="settingsPasswordMsg" class="hidden text-[11px] font-medium px-1"></div>
+      </form>
+
+      <!-- 3. Useful Extractor Settings for the User -->
+      <div class="space-y-3.5">
+        <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-slate-400"></i>
+          <span>إعدادات البحث والخريطة</span>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">المدينة الافتراضية</label>
+            <select id="prefDefaultCity" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <option value="auto">تلقائي حسب موقعي (Auto-Detect)</option>
+              <option value="صنعاء">صنعاء</option>
+              <option value="عدن">عدن</option>
+              <option value="تعز">تعز</option>
+              <option value="حضرموت">حضرموت</option>
+              <option value="إب">إب</option>
+              <option value="الحديدة">الحديدة</option>
+              <option value="مأرب">مأرب</option>
+              <option value="ذمار">ذمار</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">نمط الخريطة</label>
+            <select id="prefDefaultView" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <option value="streets">شوارع (عادي)</option>
+              <option value="hybrid">قمر صناعي</option>
+            </select>
+          </div>
+        </div>
+
+        <div class="grid grid-cols-2 gap-3">
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">طريقة عرض النتائج</label>
+            <select id="prefDefaultDisplay" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <option value="cards">بطاقات مصغرة</option>
+              <option value="table">جدول بيانات</option>
+            </select>
+          </div>
+          <div>
+            <label class="block text-[11px] text-slate-400 mb-1">فلترة الهواتف</label>
+            <select id="prefAutoPhoneFilter" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <option value="all">عرض كل المواقع</option>
+              <option value="phone_only">برقم هاتف فقط</option>
+              <option value="verified_intl">أرقام دولية موثقة فقط (بدون أرقام وهمية)</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Custom WhatsApp Outreach Message Template -->
+        <div class="pt-1">
+          <label class="block text-[11px] text-slate-400 mb-1">رسالة واتساب التلقائية (يدعم المتغيرات <span dir="ltr">{name}</span> و <span dir="ltr">{area}</span>)</label>
+          <textarea
+            id="prefWhatsappTemplate"
+            rows="2"
+            placeholder="مرحباً {name} في {area}، تواصلت معكم عبر دليل الخرائط بخصوص..."
+            class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
+          >مرحباً {name} ({area})، تواصلت معكم عبر دليل GeoRadar بخصوص خدماتكم.</textarea>
+        </div>
+
+        <!-- Quick Tools Inside Settings -->
+        <div class="grid grid-cols-2 gap-2.5 pt-1">
+          <button type="button" onclick="closeUserSettingsModal(); centerMapOnUserGps();" class="py-2 px-3 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <span>تحديث موقعي GPS</span>
+          </button>
+          <button type="button" onclick="clearAllResults(true); closeUserSettingsModal();" class="py-2 px-3 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
+            <span>تفريغ النتائج</span>
+          </button>
+        </div>
+
+        <!-- Legal & Instructions Links Inside Settings -->
+        <div class="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
+          <button type="button" onclick="openLegalInfoModal('terms_privacy')" class="hover:text-slate-200 underline cursor-pointer">الشروط والأحكام والخصوصية</button>
+          <span>•</span>
+          <button type="button" onclick="openLegalInfoModal('instructions')" class="hover:text-slate-200 underline cursor-pointer">تعليمات الاستخدام</button>
+        </div>
+
+        <button type="button" onclick="saveExtractorUserPreferences()" class="w-full py-2.5 rounded-xl bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs flex items-center justify-center gap-1.5 cursor-pointer transition">
+          <i data-lucide="check" class="w-4 h-4"></i>
+          <span>حفظ إعدادات المستخرج</span>
+        </button>
+      </div>
+
+    </div>
+  </div>
+
+  <!-- ENTERPRISE ADAPTIVE SIDE-MENU ARCHITECTURE (>= 900px Persistent RTL Sidebar | < 900px Slide-Out Mobile Drawer) -->
+  <div id="appSidebarBackdrop" onclick="closeMobileSidebarDrawer()"></div>
+
+  <div id="appMainContent" class="app-shell-container" style="display: none;">
+    <!-- Persistent Right RTL Sidebar / Mobile Drawer (#appSidebar) -->
+    <aside id="appSidebar" aria-label="القائمة الجانبية الرئيسية">
+      <div class="p-4 sm:p-5 space-y-6 overflow-y-auto">
+        <!-- Sidebar Brand Header + Mobile Close Button -->
+        <div class="flex items-center justify-between pb-4 border-b border-slate-800/80">
+          <div class="flex items-center gap-2.5">
+            <div class="w-8 h-8 rounded-lg bg-emerald-500/15 overflow-hidden flex items-center justify-center shrink-0">
+              <img src="icons/icon-192.png" alt="GeoRadar" class="w-full h-full object-cover" />
+            </div>
+            <div id="sidebarBrandText">
+              <div class="text-sm font-bold text-white leading-tight">GeoRadar</div>
+              <div class="text-[11px] text-slate-400">مستخرج خرائط جوجل</div>
+            </div>
+          </div>
+          <button
+            type="button"
+            id="sidebarRailToggleBtn"
+            onclick="toggleSidebarIconRail()"
+            aria-label="طي القائمة"
+            title="طي القائمة"
+          >
+            <svg xmlns="http://www.w3.org/2000/svg" width="14" height="14" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true"><polyline points="9 18 15 12 9 6"></polyline></svg>
+          </button>
+          <button
+            type="button"
+            onclick="closeMobileSidebarDrawer()"
+            class="mobile-hamburger-btn w-7 h-7 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white items-center justify-center text-xs font-bold cursor-pointer transition"
+            title="إغلاق القائمة"
+          >
+            ✕
+          </button>
+        </div>
+
+        <!-- Primary Side Menu Navigation Links (4 Views) -->
+        <nav class="space-y-1.5" aria-label="أقسام التطبيق">
+          <div class="text-[11px] font-semibold text-slate-500 px-2 pb-1">القائمة</div>
+
+          <button
+            type="button"
+            id="navBtn_view-search"
+            onclick="switchAppView('view-search')"
+            class="sidebar-nav-btn active" title="البحث والمسح"
+          >
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="search" class="w-4 h-4 shrink-0"></i>
+              <span>البحث والمسح</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="navBtn_view-map"
+            onclick="switchAppView('view-map')"
+            class="sidebar-nav-btn" title="الخريطة التفاعلية"
+          >
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="map" class="w-4 h-4 shrink-0"></i>
+              <span>الخريطة التفاعلية</span>
+            </span>
+          </button>
+
+          <button
+            type="button"
+            id="navBtn_view-results"
+            onclick="switchAppView('view-results')"
+            class="sidebar-nav-btn" title="النتائج والجدول"
+          >
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="table-2" class="w-4 h-4 shrink-0"></i>
+              <span>النتائج والجدول</span>
+            </span>
+            <span id="sidebarResultsCountBadge" class="text-[11px] px-2 py-0.5 rounded-full bg-slate-800 text-slate-300 font-num font-semibold">0</span>
+          </button>
+
+          <button
+            type="button"
+            id="navBtn_view-export"
+            onclick="switchAppView('view-export')"
+            class="sidebar-nav-btn" title="التصدير والملفات"
+          >
+            <span class="flex items-center gap-2.5">
+              <i data-lucide="download" class="w-4 h-4 shrink-0"></i>
+              <span>التصدير والملفات</span>
+            </span>
+          </button>
+        </nav>
+
+        <!-- Secondary Quick Tools inside Sidebar -->
+        <div class="pt-4 border-t border-slate-800/80 space-y-2">
+          <div class="text-[11px] font-semibold text-slate-400 px-2 pb-0.5">أدوات</div>
+          <button
+            type="button"
+            onclick="closeMobileSidebarDrawer(); openSavedProjectsModal();"
+            class="sidebar-tool-btn w-full px-3 py-2.5 text-xs font-semibold flex items-center gap-2.5 cursor-pointer"
+          >
+            <i data-lucide="folder" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>مشاريعي المحفوظة</span>
+          </button>
+          <button
+            type="button"
+            onclick="closeMobileSidebarDrawer(); openUserSettingsModal();"
+            class="sidebar-tool-btn w-full px-3 py-2.5 text-xs font-semibold flex items-center gap-2.5 cursor-pointer"
+          >
+            <i data-lucide="settings" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+            <span>إعدادات الحساب واللغة</span>
+          </button>
           <div class="pt-2 notranslate" translate="no">
             <div id="sidebarTranslateSlot" class="translate-widget translate-widget-box notranslate" translate="no"></div>
           </div>

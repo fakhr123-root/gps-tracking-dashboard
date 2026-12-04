@@ -1,6 +1,6 @@
 {
-  "name": "مستخرج خرائط",
-  "short_name": "مستخرج خرائط",
+  "name": "رادار الخرائط | مستخرج بيانات الأماكن",
+  "short_name": "رادار الخرائط",
   "description": "أداة GeoRadar لاستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات من خرائط جوجل وOpenStreetMap مع التصدير إلى Excel وCSV وVCF.",
   "start_url": "./",
   "scope": "./",
@@ -10,7 +10,12 @@
   "theme_color": "#0b1116",
   "lang": "ar",
   "dir": "rtl",
-  "categories": ["business", "navigation", "productivity", "utilities"],
+  "categories": [
+    "business",
+    "navigation",
+    "productivity",
+    "utilities"
+  ],
   "icons": [
     {
       "src": "./icons/icon-192.png",

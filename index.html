@@ -5,8 +5,17 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="google-site-verification" content="3acf69e4f6e53188" />
   <style id="critical-reload-shield">
+    /* Calm, subtle dark atmospheric inner background (visible during search & browsing, high text contrast) */
+    body.app-calm-bg,
     html, body {
-      background-color: #0b1320 !important;
+      background-color: #060c16 !important;
+      background-image:
+        radial-gradient(ellipse 72% 42% at 50% -6%, rgba(16, 185, 129, 0.085), transparent 68%),
+        radial-gradient(ellipse 52% 38% at 88% 100%, rgba(14, 165, 233, 0.05), transparent 65%),
+        linear-gradient(rgba(148, 163, 184, 0.028) 1px, transparent 1px),
+        linear-gradient(90deg, rgba(148, 163, 184, 0.028) 1px, transparent 1px) !important;
+      background-size: 100% 100%, 100% 100%, 48px 48px, 48px 48px !important;
+      background-attachment: fixed !important;
       color: #f1f5f9 !important;
       margin: 0 !important;
       padding: 0 !important;

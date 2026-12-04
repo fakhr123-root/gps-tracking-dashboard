@@ -22,7 +22,8 @@
       overflow-x: clip !important;
       min-height: 100vh;
     }
-    .hidden {
+    .hidden,
+    input[type="checkbox"] {
       display: none !important;
     }
     /* Hard size cap on splash/boot/pin SVGs & images so no giant pin can EVER render on reload */
@@ -307,7 +308,8 @@
     }
 
     /* Critical native .hidden rule so modals/banners NEVER flash unstyled before Tailwind CDN loads */
-    .hidden {
+    .hidden,
+    input[type="checkbox"] {
       display: none !important;
     }
 
@@ -5192,7 +5194,7 @@
       }
       const primaryLabelEl = document.getElementById('btnPrimaryQuickSearchLabel');
       if (primaryLabelEl) {
-        primaryLabelEl.innerText = hasQuery ? 'بحث' : 'مسح شامل';
+        primaryLabelEl.innerText = hasQuery ? 'المسح السريع' : 'مسح شامل';
       }
       if (cityLabelEl) {
         const cityTxt = String(locEl?.value || '').trim() || String(window.lastAutoDetectedGpsCity || '').trim() || 'صنعاء';

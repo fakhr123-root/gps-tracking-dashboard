@@ -5,14 +5,14 @@
   <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover">
   <meta name="google-site-verification" content="3acf69e4f6e53188" />
   <style id="critical-reload-shield">
-        /* Prominent, Eye-Friendly Topographic Map & Radar Wallpaper (Seamless across Login, Search & Results) */
+    /* Prominent, Eye-Friendly Topographic Map & Radar Wallpaper (Seamless across Login, Search & Results) */
     html, body {
-      background-color: #081526 !important;
+      background-color: #071426 !important;
       background-image:
-        linear-gradient(180deg, rgba(6, 16, 30, 0.46) 0%, rgba(8, 20, 38, 0.56) 52%, rgba(5, 13, 26, 0.72) 100%),
-        url('./icons/georadar-bg.jpg') !important;
+        linear-gradient(180deg, rgba(6, 15, 29, 0.26) 0%, rgba(7, 18, 34, 0.40) 52%, rgba(5, 13, 25, 0.54) 100%),
+        url('/icons/georadar-bg.jpg?v=2') !important;
       background-size: cover !important;
-      background-position: center center !important;
+      background-position: center 42% !important;
       background-repeat: no-repeat !important;
       background-attachment: fixed !important;
       color: #f1f5f9 !important;
@@ -20,21 +20,25 @@
       padding: 0 !important;
       overflow-x: clip !important;
       min-height: 100vh;
-      transition: background-position 0.65s cubic-bezier(0.22, 1, 0.36, 1) !important;
+      transition: background-position 0.7s cubic-bezier(0.22, 1, 0.36, 1) !important;
     }
+    body[data-active-tab="view-search"] { background-position: center 42% !important; }
+    body[data-active-tab="view-results"],
     body[data-active-tab="results"],
     body.results-view-active {
-      background-position: center 62% !important;
+      background-position: center 65% !important;
     }
-    #mainDashboard, #mainAppShell, #mainContentArea, main, #searchWorkspaceSection, #resultsWorkspaceSection {
+    body[data-active-tab="view-map"] { background-position: center 50% !important; }
+    body[data-active-tab="view-export"] { background-position: center 72% !important; }
+    #appMainContent, #appWorkspaceColumn, .app-view-panel, #view-search, #view-results, #view-map, #view-export, main {
       background: transparent !important;
       background-color: transparent !important;
     }
     .place-card, .result-card, .glass-card, .portal-modal-card {
-      background: rgba(11, 22, 39, 0.84) !important;
+      background: rgba(11, 21, 37, 0.78) !important;
       backdrop-filter: blur(10px) saturate(125%) !important;
       -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
-      border-color: rgba(16, 185, 129, 0.22) !important;
+      border-color: rgba(16, 185, 129, 0.24) !important;
     }
     .hidden,
     #searchForm input[type="checkbox"] {
@@ -2451,38 +2455,55 @@
     body,
     #bootSplash,
     #visitorGateModal {
-      background-color: var(--gr-bg) !important;
+      background-color: #071426 !important;
       color: var(--gr-text) !important;
     }
 
-    /* Refined Eye-Friendly Dark Ambient Geo-Grid Background */
+    /* Prominent Topographic Map & Radar Wallpaper (Overrides legacy grid; seamless across Search, Results & Login) */
+    html,
     body,
-    #visitorGateModal {
+    #visitorGateModal,
+    #gpsGatekeeperScreen {
       background-image:
-        radial-gradient(ellipse 75% 48% at 50% -8%, rgba(16, 185, 129, 0.13) 0%, rgba(16, 185, 129, 0.03) 42%, transparent 72%),
-        radial-gradient(ellipse 55% 42% at 88% 95%, rgba(14, 116, 144, 0.09) 0%, transparent 65%),
-        radial-gradient(ellipse 50% 38% at 10% 85%, rgba(16, 185, 129, 0.06) 0%, transparent 62%),
-        linear-gradient(rgba(148, 163, 184, 0.032) 1px, transparent 1px),
-        linear-gradient(90deg, rgba(148, 163, 184, 0.032) 1px, transparent 1px) !important;
-      background-size: 100% 100%, 100% 100%, 100% 100%, 44px 44px, 44px 44px !important;
+        linear-gradient(180deg, rgba(6, 15, 29, 0.24) 0%, rgba(7, 18, 34, 0.38) 52%, rgba(5, 13, 25, 0.52) 100%),
+        url('/icons/georadar-bg.jpg?v=2') !important;
+      background-size: cover !important;
+      background-position: center 42% !important;
+      background-repeat: no-repeat !important;
       background-attachment: fixed !important;
+      transition: background-position 0.7s cubic-bezier(0.22, 1, 0.36, 1) !important;
+    }
+    body[data-active-tab="view-results"],
+    body[data-active-tab="results"],
+    body.results-view-active {
+      background-position: center 65% !important;
+    }
+    body[data-active-tab="view-map"] {
+      background-position: center 50% !important;
+    }
+    body[data-active-tab="view-export"] {
+      background-position: center 72% !important;
     }
 
     #appSidebar {
-      background: var(--gr-surface) !important;
-      border-left-color: var(--gr-border) !important;
+      background: rgba(11, 21, 37, 0.80) !important;
+      backdrop-filter: blur(12px) saturate(130%) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+      border-left-color: rgba(16, 185, 129, 0.22) !important;
     }
     html[dir="ltr"] #appSidebar {
-      border-right-color: var(--gr-border) !important;
+      border-right-color: rgba(16, 185, 129, 0.22) !important;
     }
 
-    /* 3D Standalone Cards & Surfaces */
+    /* 3D Standalone Frosted-Glass Cards & Surfaces */
     .studio-card,
     .portal-modal-card,
     .app-boot-card,
     .scan-progress-card {
-      background: var(--gr-surface) !important;
-      border: 1px solid var(--gr-border) !important;
+      background: rgba(12, 23, 40, 0.78) !important;
+      backdrop-filter: blur(10px) saturate(125%) !important;
+      -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
+      border: 1px solid rgba(16, 185, 129, 0.22) !important;
       box-shadow: var(--gr-shadow-3d) !important;
     }
 
@@ -4747,6 +4768,7 @@
         }
       }
       currentAppViewId = targetViewId;
+      __syncBgTab(targetViewId);
 
       APP_VIEW_IDS.forEach(id => {
         const panel = document.getElementById(id);

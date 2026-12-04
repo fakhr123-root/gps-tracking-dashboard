@@ -9212,8 +9212,13 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // Static file serving (serves /sw.js directly from public/sw.js with no-cache headers)
-  let reqPath = pathname === '/' ? '/index.html' : pathname;
+  // Static file serving (clean routes for /, /extractor, /admin + static assets)
+  let reqPath = pathname;
+  if (pathname === '/' || pathname === '/extractor' || pathname === '/extractor/') {
+    reqPath = '/index.html';
+  } else if (pathname === '/admin' || pathname === '/admin/') {
+    reqPath = '/admin.html';
+  }
   let filePath = path.join(PUBLIC_DIR, reqPath);
 
   if (!filePath.startsWith(PUBLIC_DIR)) {

@@ -344,6 +344,20 @@
       100% { transform: scale(1.35); opacity: 0; }
     }
   </style>
+  <style id="hide-netlify-badge-css">
+    [id*="netlify" i], [class*="netlify" i], a[href*="netlify.com"], a[href*="netlify.new"],
+    iframe[src*="netlify"], [data-netlify-badge], [aria-label*="Netlify" i], [title*="Netlify" i],
+    netlify-badge, netlify-widget {
+      display: none !important;
+      visibility: hidden !important;
+      opacity: 0 !important;
+      pointer-events: none !important;
+      width: 0 !important;
+      height: 0 !important;
+      max-height: 0 !important;
+      overflow: hidden !important;
+    }
+  </style>
 </head>
 <body class="flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
 
@@ -4824,6 +4838,64 @@
     if ('serviceWorker' in navigator) {
       navigator.serviceWorker.getRegistrations().then(regs => regs.forEach(r => r.unregister())).catch(() => {});
     }
+  </script>
+  <script id="hide-netlify-badge-observer">
+    (function blockNetlifyFloatingWidgets() {
+      var NETLIFY_TEXT_RE = /powered by netlify|build your own site with netlify|drop a site you already have|مدعوم من netlify|مدعوم من نتليفاي/i;
+      function isNetlifyEl(el) {
+        if (!el || el.nodeType !== 1) return false;
+        var tag = String(el.tagName || '').toLowerCase();
+        var id = String(el.id || '').toLowerCase();
+        var cls = String(typeof el.className === 'string' ? el.className : '').toLowerCase();
+        var href = String((el.getAttribute && el.getAttribute('href')) || '').toLowerCase();
+        var src = String((el.getAttribute && el.getAttribute('src')) || '').toLowerCase();
+        if (tag.includes('netlify') || id.includes('netlify') || cls.includes('netlify') ||
+            href.includes('netlify.com') || href.includes('netlify.new') || src.includes('netlify')) return true;
+        try { if (el.shadowRoot && NETLIFY_TEXT_RE.test(String(el.shadowRoot.textContent || ''))) return true; } catch (_) {}
+        try {
+          var cs = window.getComputedStyle ? window.getComputedStyle(el) : null;
+          if (cs && (cs.position === 'fixed' || cs.position === 'sticky')) {
+            var txt = String(el.innerText || el.textContent || '').trim();
+            if (txt.length > 0 && txt.length < 320 && NETLIFY_TEXT_RE.test(txt)) return true;
+          }
+        } catch (_) {}
+        return false;
+      }
+      function nuke(node) {
+        try {
+          node.style.setProperty('display', 'none', 'important');
+          node.style.setProperty('visibility', 'hidden', 'important');
+          node.remove();
+        } catch (_) {}
+      }
+      function sweep(root) {
+        try {
+          var scope = root && root.querySelectorAll ? root : document;
+          var list = scope.querySelectorAll('a[href*="netlify.com"], a[href*="netlify.new"], [id*="netlify" i], [class*="netlify" i], iframe[src*="netlify"], [data-netlify-badge], body > div, body > a, body > aside');
+          for (var i = 0; i < list.length; i++) {
+            if (isNetlifyEl(list[i])) nuke(list[i]);
+          }
+        } catch (_) {}
+      }
+      sweep(document);
+      if (document.readyState === 'loading') document.addEventListener('DOMContentLoaded', function () { sweep(document); });
+      if (typeof MutationObserver === 'function') {
+        new MutationObserver(function (muts) {
+          for (var i = 0; i < muts.length; i++) {
+            var nodes = muts[i].addedNodes;
+            for (var j = 0; j < nodes.length; j++) {
+              var n = nodes[j];
+              if (n && n.nodeType === 1) {
+                if (isNetlifyEl(n)) nuke(n);
+                else sweep(n);
+              }
+            }
+          }
+        }).observe(document.documentElement, { childList: true, subtree: true });
+      }
+      setTimeout(function () { sweep(document); }, 600);
+      setTimeout(function () { sweep(document); }, 2200);
+    })();
   </script>
 </body>
 </html>

@@ -3084,6 +3084,271 @@
     }
   </style>
 
+  <style id="georadar-self-contained-layout">
+    /* ==================== 100% SELF-CONTAINED DESKTOP & GLOBAL LAYOUT (Zero Tailwind CDN dependency) ==================== */
+    .sr-only {
+      position: absolute !important; width: 1px !important; height: 1px !important;
+      padding: 0 !important; margin: -1px !important; overflow: hidden !important;
+      clip: rect(0, 0, 0, 0) !important; white-space: nowrap !important; border: 0 !important;
+    }
+    button svg, a svg { flex-shrink: 0; max-width: 20px; max-height: 20px; }
+
+    /* Sidebar Brand Logo Hard Size Lock (Never blows up to 512px if Tailwind CDN times out) */
+    #appSidebar img {
+      width: 34px !important;
+      height: 34px !important;
+      max-width: 34px !important;
+      max-height: 34px !important;
+      border-radius: 9px !important;
+      object-fit: cover !important;
+      display: block !important;
+    }
+
+    /* Desktop & Global Frosted-Glass Top Header (Always 1 clean horizontal row on desktop) */
+    #appTopHeader {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      align-items: center !important;
+      justify-content: space-between !important;
+      gap: 10px !important;
+      padding: 10px 14px !important;
+      border-radius: 14px !important;
+      background: rgba(11, 21, 37, 0.80) !important;
+      backdrop-filter: blur(12px) saturate(130%) !important;
+      -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
+      border: 1px solid rgba(16, 185, 129, 0.22) !important;
+      box-shadow: 0 8px 22px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+    }
+    #appTopHeader > div:first-child,
+    #appTopHeader > div:last-child {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 8px !important;
+    }
+    #appTopHeader > div:last-child > div:first-child {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      flex-wrap: nowrap !important;
+      align-items: center !important;
+      gap: 10px !important;
+      padding: 6px 12px !important;
+      min-height: 38px !important;
+      border-radius: 11px !important;
+      background: rgba(8, 16, 30, 0.82) !important;
+      border: 1px solid rgba(148, 163, 184, 0.20) !important;
+      font-size: 12px !important;
+      color: #cbd5e1 !important;
+      white-space: nowrap !important;
+    }
+    #appTopHeader > div:last-child > div:first-child > div {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 5px !important;
+      white-space: nowrap !important;
+      cursor: pointer !important;
+    }
+    #appTopHeader > div:last-child > div:first-child svg {
+      width: 14px !important;
+      height: 14px !important;
+      color: #10b981 !important;
+    }
+    #appTopHeader > nav.top-section-tabs {
+      display: inline-flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      gap: 4px !important;
+      padding: 4px !important;
+      border-radius: 12px !important;
+      background: rgba(8, 16, 30, 0.82) !important;
+      border: 1px solid rgba(148, 163, 184, 0.20) !important;
+    }
+    #appTopHeader .top-section-tab-btn {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      padding: 7px 15px !important;
+      min-height: 34px !important;
+      border-radius: 9px !important;
+      font-size: 13px !important;
+      font-weight: 700 !important;
+      color: #cbd5e1 !important;
+      background: transparent !important;
+      border: none !important;
+      cursor: pointer !important;
+      white-space: nowrap !important;
+    }
+    #appTopHeader .top-section-tab-btn.active {
+      background: #10b981 !important;
+      color: #022c22 !important;
+      font-weight: 800 !important;
+      box-shadow: 0 4px 12px rgba(16, 185, 129, 0.30) !important;
+    }
+    #topHeaderBackBtn {
+      display: inline-flex !important;
+      align-items: center !important;
+      gap: 6px !important;
+      padding: 6px 12px !important;
+      min-height: 36px !important;
+      border-radius: 10px !important;
+      background: rgba(15, 25, 42, 0.85) !important;
+      border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      color: #f1f5f9 !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      cursor: pointer !important;
+    }
+    #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] {
+      width: 36px !important;
+      height: 36px !important;
+      border-radius: 10px !important;
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      background: rgba(15, 25, 42, 0.85) !important;
+      border: 1px solid rgba(148, 163, 184, 0.22) !important;
+      color: #cbd5e1 !important;
+      cursor: pointer !important;
+    }
+
+    /* Desktop & Global Search Hero (Centered, Balanced, Zero Tailwind CDN dependency) */
+    #view-search > .studio-card {
+      max-width: 820px !important;
+      width: 100% !important;
+      margin: 18px auto 0 auto !important;
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 12px !important;
+      background: transparent !important;
+      border: none !important;
+      box-shadow: none !important;
+    }
+    #searchForm {
+      display: flex !important;
+      flex-direction: column !important;
+      gap: 12px !important;
+      width: 100% !important;
+    }
+    #searchForm .capsule-search-bar {
+      display: flex !important;
+      flex-direction: row !important;
+      align-items: center !important;
+      width: 100% !important;
+      box-sizing: border-box !important;
+      background: rgba(11, 21, 37, 0.84) !important;
+      backdrop-filter: blur(12px) !important;
+      -webkit-backdrop-filter: blur(12px) !important;
+      border: 1.5px solid rgba(16, 185, 129, 0.30) !important;
+      border-radius: 9999px !important;
+      padding: 6px 12px 6px 6px !important;
+      gap: 8px !important;
+    }
+    #queryInput {
+      flex: 1 1 0% !important;
+      min-width: 0 !important;
+      background: transparent !important;
+      border: none !important;
+      outline: none !important;
+      color: #f1f5f9 !important;
+      font-size: 14px !important;
+      padding: 8px 4px !important;
+    }
+    #searchForm > div:has(#btnPrimaryQuickSearch) {
+      display: flex !important;
+      justify-content: center !important;
+      width: 100% !important;
+    }
+    #btnPrimaryQuickSearch {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 8px !important;
+      margin: 0 auto !important;
+      padding: 10px 28px !important;
+      min-height: 44px !important;
+      border-radius: 9999px !important;
+      background: #10b981 !important;
+      color: #022c22 !important;
+      font-size: 14px !important;
+      font-weight: 800 !important;
+      border: none !important;
+      cursor: pointer !important;
+      box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32) !important;
+    }
+    #btnToggleMobileSearchSecondary {
+      display: none !important;
+    }
+    .capsule-pill-row {
+      display: flex !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 7px !important;
+      width: 100% !important;
+    }
+    .capsule-pill-chip {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 5px !important;
+      border-radius: 9999px !important;
+      padding: 5px 13px !important;
+      min-height: 32px !important;
+      font-size: 12px !important;
+      font-weight: 700 !important;
+      color: #e2e8f0 !important;
+      background: rgba(11, 21, 37, 0.82) !important;
+      border: 1px solid rgba(148, 163, 184, 0.24) !important;
+      cursor: pointer !important;
+    }
+    .capsule-pill-chip.active,
+    .capsule-pill-chip[aria-pressed="true"] {
+      background: #10b981 !important;
+      color: #022c22 !important;
+      border-color: #34d399 !important;
+    }
+    #mobileSearchSecondaryControls {
+      display: flex !important;
+      flex-direction: column !important;
+      align-items: center !important;
+      gap: 10px !important;
+      width: 100% !important;
+    }
+    #mobileSearchSecondaryControls > div:last-child {
+      display: flex !important;
+      flex-direction: row !important;
+      flex-wrap: wrap !important;
+      justify-content: center !important;
+      align-items: center !important;
+      gap: 8px !important;
+      width: 100% !important;
+    }
+    #mobileSearchSecondaryControls > div:last-child > button {
+      display: inline-flex !important;
+      align-items: center !important;
+      justify-content: center !important;
+      gap: 6px !important;
+      padding: 7px 16px !important;
+      min-height: 36px !important;
+      border-radius: 9999px !important;
+      font-size: 12.5px !important;
+      font-weight: 700 !important;
+      background: rgba(11, 21, 37, 0.84) !important;
+      border: 1px solid rgba(148, 163, 184, 0.26) !important;
+      color: #f1f5f9 !important;
+      cursor: pointer !important;
+    }
+    #mobileSearchSecondaryControls > div:last-child > button:first-child {
+      background: #10b981 !important;
+      color: #022c22 !important;
+      border-color: #34d399 !important;
+    }
+  </style>
   <style id="georadar-laptop-mobile-ui">
     /* ==================== LAPTOP-GRADE COMPACT MOBILE UI (<= 899px) ==================== */
     @media (max-width: 899px) {

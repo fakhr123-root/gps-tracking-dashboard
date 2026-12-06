@@ -3315,12 +3315,6 @@
         grid-template-columns: minmax(0, 1fr) !important;
         gap: 10px !important;
       }
-      @media (min-width: 520px) and (max-width: 899px) {
-        #bentoCardsWrapper:not(.hidden) {
-          grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-          gap: 10px !important;
-        }
-      }
       #bentoCardsWrapper .studio-card {
         background: rgba(12, 23, 40, 0.82) !important;
         backdrop-filter: blur(10px) saturate(125%) !important;
@@ -3328,6 +3322,12 @@
         border: 1px solid rgba(16, 185, 129, 0.22) !important;
         border-radius: 14px !important;
         padding: 12px !important;
+      }
+    }
+    @media (min-width: 520px) and (max-width: 899px) {
+      #bentoCardsWrapper:not(.hidden) {
+        grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
+        gap: 10px !important;
       }
     }
   </style>

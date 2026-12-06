@@ -3935,58 +3935,81 @@
   </div>
 
   <!-- USER ACCOUNT & EXTRACTOR SETTINGS MODAL (⚙️ الإعدادات) -->
-  <div id="userSettingsModal" class="hidden fixed inset-0 z-[9995] bg-slate-950/80 flex items-center justify-center p-4">
-    <div class="w-full max-w-[460px] rounded-2xl bg-[#111827] border border-slate-800 shadow-2xl p-5 sm:p-6 text-right space-y-5 max-h-[92vh] overflow-y-auto">
-      
+  <div id="userSettingsModal" class="hidden fixed inset-0 z-[9995] bg-slate-950/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4" onclick="closeUserSettingsModal()">
+    <div class="w-full max-w-[440px] rounded-2xl bg-[#0c1728]/95 border border-emerald-500/30 shadow-2xl p-4 sm:p-5 text-right space-y-4 max-h-[90vh] overflow-y-auto" onclick="event.stopPropagation()">
+
       <!-- Modal Header -->
-      <div class="flex items-center justify-between pb-3 border-b border-slate-800">
+      <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
         <div class="flex items-center gap-2.5">
-          <i data-lucide="settings" class="w-4 h-4 text-slate-400"></i>
+          <div class="w-8 h-8 rounded-xl bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-400">
+            <i data-lucide="settings" class="w-4 h-4"></i>
+          </div>
           <div>
-            <h3 class="text-sm sm:text-base font-bold text-white">إعدادات الحساب والمستخرج</h3>
-            <p class="text-[11px] text-slate-400">إدارة حسابك وكلمة المرور وتفضيلات البحث</p>
+            <h3 class="text-sm sm:text-base font-extrabold text-white">إعدادات الحساب واللغة</h3>
+            <p class="text-[11px] text-slate-400">إدارة حسابك، اللغة، وتفضيلات البحث</p>
           </div>
         </div>
-        <button type="button" onclick="closeUserSettingsModal()" class="w-8 h-8 rounded-lg hover:bg-slate-800 text-slate-400 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition">
+        <button type="button" onclick="closeUserSettingsModal()" class="w-8 h-8 rounded-xl bg-slate-800/80 hover:bg-slate-700 text-slate-300 hover:text-white flex items-center justify-center text-xs font-bold cursor-pointer transition">
           ✕
         </button>
       </div>
 
       <!-- 1. Current Account Info & Quick Switch / Delete -->
-      <div class="space-y-3 pb-4 border-b border-slate-800/80">
+      <div class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-3">
         <div class="flex items-center justify-between gap-2">
           <div class="flex items-center gap-2.5">
-            <div class="w-8 h-8 rounded-full bg-slate-800 flex items-center justify-center text-slate-300 font-num font-bold text-xs">
+            <div class="w-9 h-9 rounded-full bg-emerald-500/15 border border-emerald-500/35 flex items-center justify-center text-emerald-300 font-num font-black text-sm">
               @
             </div>
             <div>
-              <div class="text-[11px] text-slate-400">الحساب المسجل حالياً</div>
-              <div id="settingsCurrentUsername" class="text-xs sm:text-sm font-bold text-white font-num" dir="ltr">@guest</div>
+              <div class="text-[10.5px] text-slate-400">الحساب المسجل حالياً</div>
+              <div id="settingsCurrentUsername" class="text-sm font-extrabold text-white font-num" dir="ltr">@guest</div>
             </div>
           </div>
-          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/15 text-emerald-400 text-[11px] font-semibold">متصل</span>
+          <span class="px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold">متصل</span>
         </div>
 
-        <div class="grid grid-cols-3 gap-2 pt-1">
-          <button type="button" onclick="handleUserLogoutAccount()" class="py-2 px-2 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
-            <i data-lucide="log-out" class="w-3.5 h-3.5"></i>
+        <div class="grid grid-cols-3 gap-2">
+          <button type="button" onclick="handleUserLogoutAccount()" class="py-2 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="log-out" class="w-3.5 h-3.5 text-slate-400"></i>
             <span>تسجيل الخروج</span>
           </button>
-          <button type="button" onclick="closeUserSettingsModal(); switchToAnotherAccount();" class="py-2 px-2 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
-            <i data-lucide="repeat" class="w-3.5 h-3.5"></i>
+          <button type="button" onclick="closeUserSettingsModal(); switchToAnotherAccount();" class="py-2 px-2 rounded-xl bg-slate-900/90 hover:bg-slate-800 border border-slate-700/80 text-slate-200 hover:text-white text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition">
+            <i data-lucide="repeat" class="w-3.5 h-3.5 text-cyan-400"></i>
             <span>تغيير الحساب</span>
           </button>
-          <button type="button" onclick="handleUserDeleteAccount()" class="py-2 px-2 rounded-lg bg-transparent hover:bg-red-950/60 border border-slate-700/80 hover:border-red-800/70 text-red-400 text-[11px] font-semibold flex items-center justify-center gap-1 cursor-pointer transition">
+          <button type="button" onclick="handleUserDeleteAccount()" class="py-2 px-2 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/35 text-rose-300 hover:text-rose-200 text-[11px] font-bold flex items-center justify-center gap-1 cursor-pointer transition">
             <i data-lucide="trash-2" class="w-3.5 h-3.5"></i>
             <span>حذف الحساب</span>
           </button>
         </div>
       </div>
 
-      <!-- 2. Change Password Section -->
-      <form onsubmit="handleUserChangePassword(event)" class="space-y-3 pb-4 border-b border-slate-800/80">
-        <label class="block text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-          <i data-lucide="key-round" class="w-3.5 h-3.5 text-slate-400"></i>
+      <!-- 2. Language Selector -->
+      <div class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-2 notranslate" translate="no">
+        <label for="settingsLanguageSelect" class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400"></i>
+          <span>لغة البرنامج / Language</span>
+        </label>
+        <select id="settingsLanguageSelect" onchange="applySettingsLanguageSelection(this.value)" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none cursor-pointer">
+          <option value="ar">العربية (Arabic)</option>
+          <option value="en">English (الإنجليزية)</option>
+          <option value="fr">Français (الفرنسية)</option>
+          <option value="tr">Türkçe (التركية)</option>
+          <option value="es">Español (الإسبانية)</option>
+          <option value="de">Deutsch (الألمانية)</option>
+          <option value="ru">Русский (الروسية)</option>
+          <option value="ur">اردو (الأردية)</option>
+          <option value="hi">हिन्दी (الهندية)</option>
+          <option value="id">Bahasa Indonesia (الإندونيسية)</option>
+          <option value="zh-CN">中文 (الصينية)</option>
+        </select>
+      </div>
+
+      <!-- 3. Change Password Section -->
+      <form onsubmit="handleUserChangePassword(event)" class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-2.5">
+        <label class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="key-round" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span>تغيير كلمة المرور</span>
         </label>
         <div class="flex items-center gap-2">
@@ -3995,31 +4018,31 @@
               type="password"
               id="settingsNewPasswordInput"
               placeholder="أدخل كلمة المرور الجديدة..."
-              class="w-full bg-slate-900 text-xs rounded-lg pr-3 pl-8 py-2.5 border border-slate-800 focus:border-emerald-500 text-white placeholder-slate-500 focus:outline-none"
+              class="w-full bg-[#0f1c30] text-xs rounded-xl pr-3 pl-9 py-2.5 border border-slate-600/70 focus:border-emerald-500 text-white placeholder-slate-400 focus:outline-none"
             />
             <button type="button" onclick="toggleSettingsPasswordVis()" class="absolute left-2.5 top-2.5 text-slate-400 hover:text-slate-200 cursor-pointer">
               <i id="settingsPassEyeIcon" data-lucide="eye" class="w-3.5 h-3.5"></i>
             </button>
           </div>
-          <button type="submit" id="settingsSavePassBtn" class="px-4 py-2.5 rounded-lg bg-emerald-600 hover:bg-emerald-500 text-white font-semibold text-xs shrink-0 cursor-pointer transition">
+          <button type="submit" id="settingsSavePassBtn" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs shrink-0 cursor-pointer transition">
             حفظ الرمز
           </button>
         </div>
         <div id="settingsPasswordMsg" class="hidden text-[11px] font-medium px-1"></div>
       </form>
 
-      <!-- 3. Useful Extractor Settings for the User -->
-      <div class="space-y-3.5">
-        <div class="text-xs font-semibold text-slate-200 flex items-center gap-1.5">
-          <i data-lucide="sliders" class="w-3.5 h-3.5 text-slate-400"></i>
+      <!-- 4. Clean Extractor Preferences -->
+      <div class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-3">
+        <div class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
+          <i data-lucide="sliders" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span>إعدادات البحث والخريطة</span>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">المدينة الافتراضية</label>
-            <select id="prefDefaultCity" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
-              <option value="auto">تلقائي حسب موقعي (Auto-Detect)</option>
+            <select id="prefDefaultCity" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+              <option value="auto">تلقائي حسب موقعي</option>
               <option value="صنعاء">صنعاء</option>
               <option value="عدن">عدن</option>
               <option value="تعز">تعز</option>
@@ -4032,51 +4055,33 @@
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">نمط الخريطة</label>
-            <select id="prefDefaultView" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            <select id="prefDefaultView" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
               <option value="streets">شوارع (عادي)</option>
               <option value="hybrid">قمر صناعي</option>
             </select>
           </div>
         </div>
 
-        <div class="grid grid-cols-2 gap-3">
+        <div class="grid grid-cols-2 gap-2.5">
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">طريقة عرض النتائج</label>
-            <select id="prefDefaultDisplay" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            <select id="prefDefaultDisplay" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
               <option value="cards">بطاقات مصغرة</option>
               <option value="table">جدول بيانات</option>
             </select>
           </div>
           <div>
             <label class="block text-[11px] text-slate-400 mb-1">فلترة الهواتف</label>
-            <select id="prefAutoPhoneFilter" class="w-full bg-slate-900 border border-slate-800 rounded-lg px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+            <select id="prefAutoPhoneFilter" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-2.5 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
               <option value="all">عرض كل المواقع</option>
               <option value="phone_only">برقم هاتف فقط</option>
-              <option value="verified_intl">أرقام دولية موثقة فقط (بدون أرقام وهمية)</option>
+              <option value="verified_intl">أرقام دولية موثقة فقط</option>
             </select>
           </div>
         </div>
 
-        <!-- Custom WhatsApp Outreach Message Template -->
-        <div class="pt-1">
-          <label class="block text-[11px] text-slate-400 mb-1">رسالة واتساب التلقائية (يدعم المتغيرات <span dir="ltr">{name}</span> و <span dir="ltr">{area}</span>)</label>
-          <textarea
-            id="prefWhatsappTemplate"
-            rows="2"
-            placeholder="مرحباً {name} في {area}، تواصلت معكم عبر دليل الخرائط بخصوص..."
-            class="w-full bg-slate-900 border border-slate-800 focus:border-emerald-500 rounded-lg px-3 py-2 text-xs text-white placeholder-slate-500 focus:outline-none"
-          >مرحباً {name} ({area})، تواصلت معكم عبر دليل GeoRadar بخصوص خدماتكم.</textarea>
-        </div>
-
-        <!-- Quick Tools Inside Settings -->
-        <div class="grid grid-cols-2 gap-2.5 pt-1">
-          <button type="button" onclick="closeUserSettingsModal(); centerMapOnUserGps();" class="py-2 px-3 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
-            <span>تحديث موقعي GPS</span>
-          </button>
-          <button type="button" onclick="clearAllResults(true); closeUserSettingsModal();" class="py-2 px-3 rounded-lg bg-transparent hover:bg-slate-800 border border-slate-700/80 text-slate-300 hover:text-white text-xs font-medium flex items-center justify-center gap-1.5 cursor-pointer transition">
-            <span>تفريغ النتائج</span>
-          </button>
-        </div>
+        <!-- Hidden default WhatsApp template input for backward compatibility -->
+        <input type="hidden" id="prefWhatsappTemplate" value="مرحباً {name} ({area})، تواصلت معكم عبر رادار الخرائط بخصوص خدماتكم." />
 
         <!-- Legal & Instructions Links Inside Settings -->
         <div class="flex flex-wrap items-center justify-center gap-3 pt-2 border-t border-slate-800 text-[11px] text-slate-400">
@@ -15868,6 +15873,34 @@
       }
       setTimeout(function () { sweep(document); }, 600);
       setTimeout(function () { sweep(document); }, 2200);
+    })();
+  </script>
+
+  <script id="settings-language-helper">
+    window.applySettingsLanguageSelection = function(langCode) {
+      var code = String(langCode || 'ar').trim();
+      try {
+        localStorage.setItem('gmaps_manual_lang_override', code);
+        var cookieVal = code === 'ar' ? '/ar/ar' : ('/ar/' + code);
+        document.cookie = 'googtrans=' + cookieVal + '; path=/; SameSite=Lax';
+        document.cookie = 'googtrans=' + cookieVal + '; domain=' + window.location.hostname + '; path=/; SameSite=Lax';
+      } catch (_) {}
+      var gtCombo = document.querySelector('.goog-te-combo');
+      if (gtCombo) {
+        gtCombo.value = code;
+        gtCombo.dispatchEvent(new Event('change'));
+      } else {
+        window.location.reload();
+      }
+    };
+    (function syncSettingsLangDropdown() {
+      try {
+        var saved = localStorage.getItem('gmaps_manual_lang_override') || 'ar';
+        var sel = document.getElementById('settingsLanguageSelect');
+        if (sel && Array.from(sel.options).some(function(o) { return o.value === saved; })) {
+          sel.value = saved;
+        }
+      } catch (_) {}
     })();
   </script>
 </body>

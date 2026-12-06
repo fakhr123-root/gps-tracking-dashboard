@@ -3986,12 +3986,12 @@
       </div>
 
       <!-- 2. Language Selector -->
-      <div class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-2 notranslate" translate="no">
+      <div class="p-3.5 rounded-xl bg-[#081120]/90 border border-slate-700/60 space-y-2">
         <label for="settingsLanguageSelect" class="text-xs font-bold text-slate-200 flex items-center gap-1.5">
           <i data-lucide="globe" class="w-3.5 h-3.5 text-emerald-400"></i>
           <span>لغة البرنامج / Language</span>
         </label>
-        <select id="settingsLanguageSelect" onchange="applySettingsLanguageSelection(this.value)" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none cursor-pointer">
+        <select id="settingsLanguageSelect" translate="no" onchange="applySettingsLanguageSelection(this.value)" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs font-bold text-white focus:outline-none cursor-pointer">
           <option value="ar">العربية (Arabic)</option>
           <option value="en">English (الإنجليزية)</option>
           <option value="fr">Français (الفرنسية)</option>
@@ -4459,16 +4459,16 @@
         <div class="scan-progress-top text-xs">
           <span id="statusMessage" class="text-slate-100 font-semibold flex-1 min-w-[160px] leading-snug">جارٍ المسح...</span>
           <div class="scan-progress-actions">
-            <button type="button" id="btnResumeInterruptedScan" translate="no" onclick="resumeInterruptedScanNow()" class="hidden notranslate px-3 py-1 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs cursor-pointer transition">
+            <button type="button" id="btnResumeInterruptedScan" onclick="resumeInterruptedScanNow()" class="hidden px-3 py-1 rounded-lg bg-[#10b981] hover:bg-emerald-400 text-[#0b1320] font-bold text-xs cursor-pointer transition">
               استئناف
             </button>
-            <button type="button" id="btnPauseResumeScan" translate="no" onclick="togglePauseResumeActiveScan()" class="notranslate px-3 py-1 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
+            <button type="button" id="btnPauseResumeScan" onclick="togglePauseResumeActiveScan()" class="px-3 py-1 rounded-lg bg-[#0b1320] hover:bg-slate-800 border border-slate-400/20 text-slate-200 hover:text-white font-medium text-xs cursor-pointer transition">
               إيقاف
             </button>
           </div>
         </div>
 
-        <div class="scan-progress-metrics notranslate" translate="no">
+        <div class="scan-progress-metrics">
           <span id="progressRatio" class="scan-metric-chip text-slate-200 font-num font-semibold">0 موقع فريد</span>
           <span id="quadtreeCellsBadge" class="scan-metric-chip text-slate-400 font-num">الخلايا: 0 / 0</span>
           <span id="progressDualEngineBadge" class="scan-metric-chip text-slate-400 font-num">Google: 0 | OSM: 0</span>
@@ -4661,7 +4661,7 @@
             <div id="capsuleAdvancedOptionsPanel" class="hidden pt-3 border-t border-slate-800/80 space-y-4">
               <!-- Secondary Scan Controls + Speed Mode -->
               <div class="flex flex-wrap items-center justify-between gap-2.5">
-                <div class="flex flex-wrap items-center gap-2 notranslate" translate="no">
+                <div class="flex flex-wrap items-center gap-2">
                   <button
                     type="button"
                     id="btnPauseComprehensiveScan"
@@ -15879,8 +15879,11 @@
   <script id="settings-language-helper">
     window.applySettingsLanguageSelection = function(langCode) {
       var code = String(langCode || 'ar').trim();
+      var isRtl = (code === 'ar' || code === 'ur');
       try {
         localStorage.setItem('gmaps_manual_lang_override', code);
+        document.documentElement.lang = code;
+        document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
         var cookieVal = code === 'ar' ? '/ar/ar' : ('/ar/' + code);
         document.cookie = 'googtrans=' + cookieVal + '; path=/; SameSite=Lax';
         document.cookie = 'googtrans=' + cookieVal + '; domain=' + window.location.hostname + '; path=/; SameSite=Lax';
@@ -15889,6 +15892,15 @@
       if (gtCombo) {
         gtCombo.value = code;
         gtCombo.dispatchEvent(new Event('change'));
+        // Re-trigger once after 400ms to ensure dynamically rendered status/results bars translate 100%
+        setTimeout(function() {
+          try {
+            if (gtCombo.value !== code) {
+              gtCombo.value = code;
+              gtCombo.dispatchEvent(new Event('change'));
+            }
+          } catch (_) {}
+        }, 400);
       } else {
         window.location.reload();
       }

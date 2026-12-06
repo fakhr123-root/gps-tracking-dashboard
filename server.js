@@ -6391,19 +6391,24 @@ async function recordVisitor(info) {
     };
 
     if (authMode === 'register') {
-      if (existingAccount) {
+      if (existingAccount && !existingAccount.isDeleted) {
         return {
           authError: true,
           code: 'USERNAME_TAKEN',
           message: `اسم المستخدم (${rawUsername}) مستخدم مسبقاً! اختر اسم مستخدم آخر، أو انتقل إلى تبويب (تسجيل الدخول) إذا كان هذا حسابك.`
         };
       }
+      if (existingAccount && existingAccount.isDeleted) {
+        existingAccount.isDeleted = false;
+        existingAccount.deletedByUser = false;
+        existingAccount.deletedAt = null;
+      }
     } else if (authMode === 'login') {
-      if (!existingAccount) {
+      if (!existingAccount || existingAccount.isDeleted) {
         return {
           authError: true,
           code: 'ACCOUNT_NOT_FOUND',
-          message: `اسم المستخدم (${rawUsername}) غير مسجل مسبقاً! انتقل إلى تبويب (إنشاء حساب جديد) لإنشاء الحساب.`
+          message: `اسم المستخدم (${rawUsername}) غير مسجل مسبقاً أو تم حذفه! انتقل إلى تبويب (إنشاء حساب جديد) لإنشاء الحساب.`
         };
       }
       if (!verifyAccountPassword(existingAccount, cleanPassword)) {
@@ -6414,6 +6419,13 @@ async function recordVisitor(info) {
         };
       }
     } else if (authMode === 'resume') {
+      if (existingAccount && existingAccount.isDeleted) {
+        return {
+          authError: true,
+          code: 'ACCOUNT_DELETED',
+          message: `تم حذف هذا الحساب (${rawUsername}).`
+        };
+      }
       if (existingAccount && (existingAccount.passwordHash || existingAccount.password) && !verifyAccountPassword(existingAccount, cleanPassword)) {
         return {
           authError: true,
@@ -7691,16 +7703,54 @@ const server = http.createServer(async (req, res) => {
     }
 
     if (data.action === 'delete_account') {
-      delete logs.savedAccounts[rawUser];
+      const nowDel = new Date().toISOString();
+      // Soft-delete: user is logged out and cannot log in, BUT account & full location/login archive STAY visible in Admin Dashboard tagged "حساب محذوف"!
+      if (logs.savedAccounts[rawUser]) {
+        logs.savedAccounts[rawUser].isDeleted = true;
+        logs.savedAccounts[rawUser].deletedByUser = true;
+        logs.savedAccounts[rawUser].deletedAt = nowDel;
+        logs.savedAccounts[rawUser].status = 'deleted';
+        logs.savedAccounts[rawUser].connectionStatus = 'deleted';
+        logs.savedAccounts[rawUser].liveStatus = 'deleted';
+        logs.savedAccounts[rawUser].isOnline = false;
+        logs.savedAccounts[rawUser].inApp = false;
+        delete logs.savedAccounts[rawUser].passwordHash;
+        delete logs.savedAccounts[rawUser].password;
+        logs.savedAccounts[rawUser].updatedAt = nowDel;
+      } else {
+        logs.savedAccounts[rawUser] = {
+          username: `@${rawUser}`,
+          isDeleted: true,
+          deletedByUser: true,
+          deletedAt: nowDel,
+          status: 'deleted',
+          connectionStatus: 'deleted',
+          liveStatus: 'deleted',
+          isOnline: false,
+          inApp: false,
+          createdAt: nowDel,
+          updatedAt: nowDel
+        };
+      }
       if (Array.isArray(logs.visitors)) {
-        logs.visitors = logs.visitors.filter(v => {
+        logs.visitors.forEach(v => {
           const vUser = String(v.username || v.visitorName || '').trim().replace(/^@+/, '').toLowerCase();
-          if (vUser === rawUser) return false;
-          if (visitorId && v.id === visitorId) return false;
-          return true;
+          if (vUser === rawUser || (visitorId && v.id === visitorId)) {
+            v.isDeleted = true;
+            v.deletedByUser = true;
+            v.deletedAt = nowDel;
+            v.status = 'deleted';
+            v.connectionStatus = 'deleted';
+            v.liveStatus = 'deleted';
+            v.isOnline = false;
+            v.inApp = false;
+            delete v.passwordHash;
+            delete v.accountPassword;
+          }
         });
       }
       saveAdminLogs(logs);
+      broadcastAdminRadarUpdate({ type: 'account_deleted_by_user', username: `@${rawUser}`, timestamp: nowDel });
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({
         success: true,
@@ -7809,7 +7859,15 @@ const server = http.createServer(async (req, res) => {
         const isOnlineNow = !isGpsOff && !isExited && recLastSeenMs > 0 && (serverNowMs - recLastSeenMs) < 45000;
         existing.isOnline = isOnlineNow;
         existing.inApp = isOnlineNow;
-        if (isGpsOff) {
+        const isDeletedRec = Boolean(rec.isDeleted || rec.deletedByUser || rawConn === 'deleted');
+        if (isDeletedRec) {
+          existing.isDeleted = true;
+          existing.deletedAt = rec.deletedAt || existing.deletedAt || null;
+          existing.isOnline = false;
+          existing.inApp = false;
+          existing.status = 'حساب محذوف';
+          existing.statusCode = 'deleted';
+        } else if (isGpsOff) {
           existing.status = 'أقفل الموقع';
           existing.statusCode = 'gps_off';
         } else if (isOnlineNow) {

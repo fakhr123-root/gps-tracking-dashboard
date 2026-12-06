@@ -7265,6 +7265,7 @@ const server = http.createServer(async (req, res) => {
         logs.savedAccounts[rawUser] = {
           username: `@${rawUser}`,
           passwordHash: '',
+          hasLoggedIn: true,
           searchQuota: 1000,
           isBanned: false,
           suspended: false,
@@ -7955,7 +7956,7 @@ const server = http.createServer(async (req, res) => {
         const cleanK = normalizeIgUsername(k);
         if (!cleanK || !VALID_IG_USERNAME_REGEX.test(cleanK)) continue;
         const hasSearchActivity = searchedUsernamesSet.has(cleanK) || Number(acc?.searchesCount || 0) > 0 || (Array.isArray(acc?.sessionSearches) && acc.sessionSearches.length > 0);
-        const isAuthenticatedAcc = cleanK === '1' || Boolean(acc && (acc.passwordHash || acc.password || acc.hasPasswordHash || acc.hasLoggedIn || hasSearchActivity));
+        const isAuthenticatedAcc = cleanK === '1' || Boolean(acc && (acc.passwordHash || acc.password || acc.hasPasswordHash || acc.hasLoggedIn || acc.isDeleted || acc.deletedByUser || hasSearchActivity || (Array.isArray(acc.loginHistory) && acc.loginHistory.length > 0) || isValidNonZeroCoord(acc.lat, acc.lng ?? acc.lon)));
         if (isAuthenticatedAcc) {
           authenticatedUserSet.add(cleanK);
           mergeIsolatedUserRecord(cleanK, acc);

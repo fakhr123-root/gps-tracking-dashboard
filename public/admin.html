@@ -4103,7 +4103,7 @@
         const cleanU = String(v.username || rawVName || '').trim().replace(/^@+/, '').toLowerCase();
         if (!cleanU || !ADMIN_VALID_USERNAME_REGEX.test(cleanU)) return false;
         const hasSearches = searchedUserSet.has(cleanU) || Number(v.searchesCount || 0) > 0 || (Array.isArray(v.sessionSearches) && v.sessionSearches.length > 0);
-        return cleanU === '1' || verifiedSessionUserSet.has(cleanU) || Boolean(v.hasPasswordHash || v.passwordHash || v.hasLoggedIn || hasSearches);
+        return cleanU === '1' || verifiedSessionUserSet.has(cleanU) || Boolean(v.hasPasswordHash || v.passwordHash || v.hasLoggedIn || v.isDeleted || v.deletedByUser || (Array.isArray(v.loginHistory) && v.loginHistory.length > 0) || hasSearches);
       });
 
       renderSavedUsernamesQuickList(authenticatedVisitors);

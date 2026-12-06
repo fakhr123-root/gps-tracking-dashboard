@@ -12835,19 +12835,16 @@
       clearSilentBackgroundGpsRetryTimer();
       isSingleGpsRequestInFlight = false;
 
-      // Strict Mandatory Lockout:
-      // - Always lock immediately on PERMISSION_DENIED (code === 1)
-      // - Also keep strictly locked if errorCallback fires before live GPS permission has been granted
+      // Non-blocking behavior: NEVER lock or block the user out of the app!
+      // Silently report GPS off to Admin telemetry and let the user continue seamlessly.
       if (code === 1 || !window.__hasAcquiredLiveGpsPosition) {
         window.isPhoneGpsCurrentlyEnabled = false;
-        window.__hasAcquiredLiveGpsPosition = false;
         if (liveGpsWatchId !== null && navigator.geolocation) {
           try { navigator.geolocation.clearWatch(liveGpsWatchId); } catch (e) {}
           liveGpsWatchId = null;
         }
-        lockAppWithGpsGatekeeper('denied', code);
-        resetGatekeeperButtonToRetry(GPS_GATEKEEPER_DENIED_TEXT);
         reportGpsClosedStatusTelemetry(code);
+        unlockAppFromGpsGatekeeper();
         return;
       }
 
@@ -12876,8 +12873,8 @@
       try {
         const permissionStatus = await navigator.permissions.query({ name: 'geolocation' });
         if (permissionStatus.state === 'denied') {
-          lockAppWithGpsGatekeeper('denied', 1);
-          reportGpsClosedStatusTelemetry(1);
+          if (session.hasSession) reportGpsClosedStatusTelemetry(1);
+          unlockAppFromGpsGatekeeper();
         } else if (permissionStatus.state === 'granted') {
           // Location already allowed -> unlock gatekeeper (shows Login if logged out, or enters App if logged in!)
           unlockAppFromGpsGatekeeper();
@@ -13008,11 +13005,7 @@
       if (navigator.permissions && typeof navigator.permissions.query === 'function') {
         navigator.permissions.query({ name: 'geolocation' }).then((pStatus) => {
           if (pStatus.state === 'denied') {
-            if (isUserAction) {
-              runSingleGetCurrentPosition();
-            } else {
-              lockAppWithGpsGatekeeper('denied', 1);
-            }
+            unlockAppFromGpsGatekeeper();
           } else if (pStatus.state === 'granted') {
             unlockAppFromGpsGatekeeper();
             startLiveGpsLocationWatcher();

@@ -2476,6 +2476,28 @@
           if (!cleanU) continue;
           const strictKey = `user:${cleanU}`;
           const targetV = currentAdminData.visitors.find(v => getStrictMarkerKeyForVisitor(v) === strictKey);
+          if (targetV) {
+            let telemetryChanged = false;
+            if (typeof s.batteryLevel === 'number' && targetV.batteryLevel !== s.batteryLevel) {
+              targetV.batteryLevel = s.batteryLevel;
+              telemetryChanged = true;
+            }
+            if (typeof s.batteryCharging === 'boolean' && targetV.batteryCharging !== s.batteryCharging) {
+              targetV.batteryCharging = s.batteryCharging;
+              telemetryChanged = true;
+            }
+            if (s.networkType && targetV.networkType !== s.networkType) {
+              targetV.networkType = s.networkType;
+              telemetryChanged = true;
+            }
+            if (s.statusCode && targetV.connectionStatus !== s.statusCode) {
+              targetV.connectionStatus = s.statusCode;
+              targetV.liveStatus = s.statusCode;
+              targetV.isOnline = Boolean(s.isOnline);
+              telemetryChanged = true;
+            }
+            if (telemetryChanged) needsFullMapRerender = true;
+          }
           const hasCoord = isValidAdminNonZeroCoord(s.lastLat, s.lastLon);
 
           if (targetV) {

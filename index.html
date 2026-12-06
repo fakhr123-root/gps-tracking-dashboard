@@ -3348,6 +3348,24 @@
       color: #022c22 !important;
       border-color: #34d399 !important;
     }
+
+    /* Single-Hub Unified App Layout: remove duplicate sidebar & hamburger, keep ALL settings inside the single Profile Avatar menu */
+    #appSidebar,
+    #appSidebarBackdrop,
+    #mobileSidebarToggleBtn {
+      display: none !important;
+      width: 0 !important;
+      visibility: hidden !important;
+      pointer-events: none !important;
+    }
+    #appMainContent,
+    .app-shell-container,
+    .app-main-content {
+      margin-right: 0 !important;
+      margin-left: 0 !important;
+      width: 100% !important;
+      max-width: 100% !important;
+    }
   </style>
   <style id="georadar-laptop-mobile-ui">
     /* ==================== LAPTOP-GRADE COMPACT MOBILE UI (<= 899px) ==================== */
@@ -4358,19 +4376,32 @@
                 </button>
               </div>
 
-              <!-- Quick Settings, GPS & Account Actions -->
+              <!-- Unified All-In-One Settings, Tools & Account Hub -->
               <div class="space-y-1.5 pt-1">
-                <button type="button" id="settingsMenuGpsBtn" onclick="closeUserAvatarPopover(); centerMapOnUserGps();" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center gap-2.5 cursor-pointer">
-                  <i data-lucide="locate-fixed" class="w-4 h-4 text-emerald-400 shrink-0"></i>
-                  <span>موقعي على الخريطة (GPS)</span>
-                </button>
-                <button type="button" onclick="closeUserAvatarPopover(); openUserSettingsModal();" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center gap-2.5 cursor-pointer">
+                <button type="button" onclick="closeUserAvatarPopover(); openUserSettingsModal();" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-bold flex items-center gap-2.5 cursor-pointer">
                   <i data-lucide="settings" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                   <span>إعدادات الحساب واللغة</span>
                 </button>
                 <button type="button" onclick="closeUserAvatarPopover(); openSavedProjectsModal();" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center gap-2.5 cursor-pointer">
                   <i data-lucide="folder" class="w-4 h-4 text-emerald-400 shrink-0"></i>
                   <span>مشاريعي المحفوظة</span>
+                </button>
+                <button type="button" onclick="closeUserAvatarPopover(); switchAppView('view-export');" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center gap-2.5 cursor-pointer">
+                  <i data-lucide="download" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                  <span>التصدير والملفات</span>
+                </button>
+                <button type="button" id="settingsMenuGpsBtn" onclick="closeUserAvatarPopover(); centerMapOnUserGps();" class="btn-secondary w-full min-h-[40px] px-3 py-2 text-xs font-semibold flex items-center gap-2.5 cursor-pointer">
+                  <i data-lucide="locate-fixed" class="w-4 h-4 text-emerald-400 shrink-0"></i>
+                  <span>موقعي على الخريطة</span>
+                </button>
+                <div class="flex items-center justify-between gap-2 pt-2 mt-1 border-t border-slate-700/60 text-[11px] text-slate-400 px-1">
+                  <button type="button" onclick="closeUserAvatarPopover(); openLegalInfoModal('terms_privacy');" class="hover:text-white cursor-pointer">الشروط والأحكام</button>
+                  <span>•</span>
+                  <button type="button" onclick="closeUserAvatarPopover(); openLegalInfoModal('instructions');" class="hover:text-white cursor-pointer">تعليمات الاستخدام</button>
+                </div>
+                <button type="button" onclick="closeUserAvatarPopover(); handleUserLogoutAccount();" class="w-full min-h-[38px] px-3 py-1.5 rounded-xl bg-rose-950/40 hover:bg-rose-900/60 border border-rose-500/35 text-rose-300 text-xs font-bold flex items-center justify-center gap-2 cursor-pointer transition mt-1">
+                  <i data-lucide="log-out" class="w-3.5 h-3.5 shrink-0"></i>
+                  <span>تسجيل الخروج</span>
                 </button>
               </div>
             </div>
@@ -15877,6 +15908,6 @@
     })();
   </script>
 
-    <script src="/i18n.js?v=4"></script>
+    <script src="/i18n.js?v=5"></script>
 </body>
 </html>

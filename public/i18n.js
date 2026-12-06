@@ -123,7 +123,16 @@
     'ابحث بالاسم، الحي، أو رقم الهاتف...': { en:'Search by name, area, or phone...', fr:'Rechercher par nom, quartier ou tél...', tr:'İsim, mahalle veya telefonla arayın...', es:'Buscar por nombre, barrio o teléfono...', de:'Nach Name, Viertel oder Telefon suchen...', it:'Cerca per nome, zona o telefono...', pt:'Buscar por nome, bairro ou telefone...', ru:'Поиск по названию, району или телефону...', fa:'جستجو با نام، محله یا شماره تلفن...', ur:'نام، محلے یا فون نمبر سے تلاش کریں...', hi:'नाम, क्षेत्र या फ़ोन से खोजें...', bn:'নাম, এলাকা বা ফোন দিয়ে খুঁজুন...', id:'Cari nama, area, atau nomor HP...', ms:'Cari nama, kawasan atau telefon...', 'zh-CN':'按名称、地区或电话搜索...', ja:'名前・地域・電話番号で検索...', ko:'이름, 지역 또는 전화번호 검색...', nl:'Zoek op naam, wijk of telefoon...', pl:'Szukaj po nazwie, dzielnicy lub telefonie...', uk:'Пошук за назвою, районом або телефоном...', sw:'Tafuta kwa jina, eneo au simu...', so:'Ku raadi magac, xaafad ama lambar...', am:'በስም፣ አካባቢ ወይም ስልክ ፈልግ...', vi:'Tìm theo tên, khu vực hoặc SĐT...' }
   };
 
+  const CITY_LATIN_MAP = {
+    'صنعاء': "Sana'a", 'عدن': 'Aden', 'تعز': 'Taiz', 'إب': 'Ibb', 'ذمار': 'Dhamar',
+    'الحديدة': 'Al Hudaydah', 'حضرموت': 'Hadhramaut', 'المكلا': 'Mukalla', 'مأرب': 'Marib',
+    'عمران': 'Amran', 'صعدة': 'Saada', 'حجة': 'Hajjah', 'البيضاء': 'Al Bayda',
+    'اليمن': 'Yemen', 'الرياض': 'Riyadh', 'جدة': 'Jeddah', 'دبي': 'Dubai', 'القاهرة': 'Cairo'
+  };
+
   const DYNAMIC_REPLACEMENTS = [
+    { re: /استعادة الجلسة السابقة/g, map: { en:'Restore previous session', fr:'Restaurer la session', tr:'Önceki oturumu geri yükle', es:'Restaurar sesión anterior', de:'Vorherige Sitzung wiederherstellen', it:'Ripristina sessione', pt:'Restaurar sessão anterior', ru:'Восстановить сессию', fa:'بازیابی جلسه قبلی', ur:'پچھلا سیشن بحال کریں', hi:'पिछला सत्र बहाल करें', bn:'আগের সেশন ফিরিয়ে আনুন', id:'Pulihkan sesi sebelumnya', ms:'Pulihkan sesi terdahulu', 'zh-CN':'恢复上次会话', ja:'前回のセッションを復元', ko:'이전 세션 복원', nl:'Vorige sessie herstellen', pl:'Przywróć poprzednią sesję', uk:'Відновити попередню сесію', sw:'Rejesha kipindi kilichopita', so:'Soo celi fadhigii hore', am:'ቀዳሚውን ክፍለ ጊዜ መልስ', vi:'Khôi phục phiên trước' } },
+    { re: /\bموقع\b/g, map: { en:'places', fr:'lieux', tr:'yer', es:'lugares', de:'Orte', it:'luoghi', pt:'locais', ru:'мест', fa:'مکان', ur:'مقامات', hi:'स्थान', bn:'স্থান', id:'lokasi', ms:'lokasi', 'zh-CN':'个地点', ja:'件', ko:'곳', nl:'plaatsen', pl:'miejsc', uk:'місць', sw:'maeneo', so:'goobood', am:'ቦታዎች', vi:'địa điểm' } },
     { re: /الخلايا\s*:/g, map: { en:'Cells:', fr:'Cellules :', tr:'Hücre:', es:'Celdas:', de:'Zellen:', it:'Celle:', pt:'Células:', ru:'Ячейки:', fa:'سلول‌ها:', ur:'سیلز:', hi:'सेल्स:', bn:'সেল:', id:'Sel:', ms:'Sel:', 'zh-CN':'网格:', ja:'セル:', ko:'셀:', nl:'Cellen:', pl:'Komórki:', uk:'Комірки:', sw:'Seli:', so:'Unugyo:', am:'ሴሎች:', vi:'Ô:' } },
     { re: /صافي بدون تكرار\s*:/g, map: { en:'Unique places:', fr:'Lieux uniques :', tr:'Benzersiz:', es:'Únicos:', de:'Eindeutig:', it:'Unici:', pt:'Únicos:', ru:'Уникальных:', fa:'نتایج یکتا:', ur:'خالص مقامات:', hi:'अद्वितीय:', bn:'ইউনিক:', id:'Unik:', ms:'Unik:', 'zh-CN':'去重结果:', ja:'重複なし:', ko:'고유 결과:', nl:'Uniek:', pl:'Unikalne:', uk:'Унікальних:', sw:'Maeneo halisi:', so:'Goobo gaar ah:', am:'ልዩ ቦታዎች:', vi:'Kết quả duy nhất:' } }
   ];
@@ -132,6 +141,71 @@
   let observer = null;
   let isApplying = false;
 
+  const ARABIC_CHAR_RE = /[\u0600-\u06FF]/;
+  const runtimeCache = {};
+  const pendingNodesByLang = new Map();
+  let batchTimer = null;
+
+  function loadRuntimeLangCache(lang) {
+    if (runtimeCache[lang]) return runtimeCache[lang];
+    try {
+      runtimeCache[lang] = JSON.parse(localStorage.getItem('georadar_i18n_cache_' + lang) || '{}') || {};
+    } catch (_) {
+      runtimeCache[lang] = {};
+    }
+    return runtimeCache[lang];
+  }
+
+  function saveRuntimeLangCache(lang) {
+    try {
+      const obj = runtimeCache[lang] || {};
+      const keys = Object.keys(obj);
+      if (keys.length > 600) {
+        const trimmed = {};
+        keys.slice(-500).forEach(k => { trimmed[k] = obj[k]; });
+        runtimeCache[lang] = trimmed;
+      }
+      localStorage.setItem('georadar_i18n_cache_' + lang, JSON.stringify(runtimeCache[lang]));
+    } catch (_) {}
+  }
+
+  function scheduleBatchServerTranslate(lang) {
+    if (batchTimer || lang === 'ar') return;
+    batchTimer = setTimeout(async () => {
+      batchTimer = null;
+      const set = pendingNodesByLang.get(lang);
+      if (!set || set.size === 0) return;
+      const batch = Array.from(set).slice(0, 45);
+      batch.forEach(t => set.delete(t));
+      try {
+        const res = await fetch('/api/translate-batch', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ lang, texts: batch })
+        });
+        if (!res.ok) return;
+        const data = await res.json();
+        const map = (data && data.translations) || {};
+        const cache = loadRuntimeLangCache(lang);
+        let anyNew = false;
+        for (const [k, v] of Object.entries(map)) {
+          if (v && v !== k) {
+            cache[k] = v;
+            anyNew = true;
+          }
+        }
+        if (anyNew) {
+          saveRuntimeLangCache(lang);
+          if (currentLang === lang) {
+            isApplying = true;
+            try { walkAndTranslate(document.body, lang); } finally { isApplying = false; }
+          }
+        }
+      } catch (_) {}
+      if (set.size > 0 && currentLang === lang) scheduleBatchServerTranslate(lang);
+    }, 180);
+  }
+
   function translateText(raw, lang) {
     if (!raw || lang === 'ar') return raw;
     const trimmed = raw.trim();
@@ -139,11 +213,24 @@
     if (DICT[trimmed] && DICT[trimmed][lang]) {
       return raw.replace(trimmed, DICT[trimmed][lang]);
     }
+    if (CITY_LATIN_MAP[trimmed] && lang !== 'ar' && lang !== 'ur' && lang !== 'fa') {
+      return raw.replace(trimmed, CITY_LATIN_MAP[trimmed]);
+    }
+    const cache = loadRuntimeLangCache(lang);
+    if (cache[trimmed]) {
+      return raw.replace(trimmed, cache[trimmed]);
+    }
     let out = raw;
     for (const rule of DYNAMIC_REPLACEMENTS) {
       if (rule.re.test(out) && rule.map[lang]) {
         out = out.replace(rule.re, rule.map[lang]);
       }
+    }
+    // If any Arabic text still remains (e.g. dynamic messages/toasts/instructions), queue for silent server batch translation!
+    if (ARABIC_CHAR_RE.test(out) && trimmed.length >= 2 && trimmed.length <= 260) {
+      if (!pendingNodesByLang.has(lang)) pendingNodesByLang.set(lang, new Set());
+      pendingNodesByLang.get(lang).add(trimmed);
+      scheduleBatchServerTranslate(lang);
     }
     return out;
   }
@@ -229,6 +316,8 @@
 
     isApplying = true;
     try {
+      if (!window.__origDocTitle) window.__origDocTitle = document.title;
+      document.title = code === 'ar' ? window.__origDocTitle : translateText(window.__origDocTitle, code);
       walkAndTranslate(document.body, code);
     } finally {
       isApplying = false;
@@ -258,12 +347,33 @@
     observer.observe(document.body, { childList: true, subtree: true, characterData: true });
   }
 
+  function detectDeviceSystemLanguage() {
+    try {
+      const list = (Array.isArray(navigator.languages) && navigator.languages.length > 0)
+        ? navigator.languages
+        : [navigator.language || navigator.userLanguage || 'ar'];
+      for (const raw of list) {
+        const norm = String(raw || '').trim();
+        if (!norm) continue;
+        const lower = norm.toLowerCase();
+        if (lower.startsWith('zh')) return 'zh-CN';
+        const base = lower.split('-')[0];
+        const exact = LANG_OPTIONS.find((l) => l.code.toLowerCase() === lower || l.code.toLowerCase() === base);
+        if (exact) return exact.code;
+      }
+    } catch (_) {}
+    return 'ar';
+  }
+
   function initNativeI18n() {
-    let saved = 'ar';
+    let saved = '';
     try {
       const s = localStorage.getItem(STORAGE_KEY);
       if (s && LANG_OPTIONS.some((l) => l.code === s)) saved = s;
     } catch (_) {}
+    if (!saved) {
+      saved = detectDeviceSystemLanguage();
+    }
     currentLang = saved;
     const settingsSel = document.getElementById('settingsLanguageSelect');
     if (settingsSel) populateSelectOptions(settingsSel);

@@ -4932,8 +4932,24 @@
           if (liveC.acc >= savedC.acc && liveC.srch >= savedC.srch && (liveC.acc > 0 || liveC.vis > 0 || liveC.srch > 0)) {
             liveBackup.__mirroredAt = Date.now();
             try { localStorage.setItem(MIRROR_KEY, JSON.stringify(liveBackup)); } catch (_) {}
-          } else if (saved && (savedC.acc > liveC.acc || savedC.srch > liveC.srch)) {
-            // Server restarted or switched link with fewer records -> offer instant 1-click restore!
+          } else if (saved && (savedC.acc > liveC.acc || savedC.vis > liveC.vis || savedC.srch > liveC.srch)) {
+            // Server restarted with fewer records -> automatically restore saved mirror back to live server!
+            if (!window.__autoMirrorRestoredOnce) {
+              window.__autoMirrorRestoredOnce = true;
+              try {
+                var rAuto = await fetch('/api/admin/restore-backup', {
+                  method: 'POST',
+                  headers: { 'Content-Type': 'application/json', 'x-admin-token': tok },
+                  body: JSON.stringify(saved)
+                });
+                if (rAuto.ok) {
+                  if (typeof fetchAdminData === 'function') fetchAdminData();
+                  if (typeof fetchAndRenderUsersLastSessionsTable === 'function') fetchAndRenderUsersLastSessionsTable();
+                  if (typeof showAdminCornerToast === 'function') showAdminCornerToast('✅ تم استرجاع الحسابات المحفوظة تلقائياً بعد تحديث السيرفر', false);
+                  return;
+                }
+              } catch (_) {}
+            }
             showRestoreMirrorBanner(saved);
           }
         } catch (_) {}

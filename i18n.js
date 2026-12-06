@@ -1,12 +1,12 @@
 /* ============================================================================
  * GeoRadar Native Built-In Multi-Language Engine (Zero Google Translate Widget)
- * Supports: ar, en, fr, tr, es, de, ru, ur, hi, id, zh-CN — Instant 0ms Switch
+ * Supports 25 World Languages — Instant 0ms Switch, Zero External Dependencies
  * ============================================================================ */
 (function () {
   'use strict';
 
   const STORAGE_KEY = 'gmaps_manual_lang_override';
-  const RTL_LANGS = new Set(['ar', 'ur']);
+  const RTL_LANGS = new Set(['ar', 'ur', 'fa']);
 
   const LANG_OPTIONS = [
     { code: 'ar', label: 'العربية (Arabic)' },
@@ -15,125 +15,117 @@
     { code: 'tr', label: 'Türkçe' },
     { code: 'es', label: 'Español' },
     { code: 'de', label: 'Deutsch' },
+    { code: 'it', label: 'Italiano' },
+    { code: 'pt', label: 'Português' },
     { code: 'ru', label: 'Русский' },
-    { code: 'ur', label: 'اردو' },
-    { code: 'hi', label: 'हिन्दी' },
+    { code: 'fa', label: 'فارسی (Persian)' },
+    { code: 'ur', label: 'اردو (Urdu)' },
+    { code: 'hi', label: 'हिन्दी (Hindi)' },
+    { code: 'bn', label: 'বাংলা (Bengali)' },
     { code: 'id', label: 'Bahasa Indonesia' },
-    { code: 'zh-CN', label: '中文' }
+    { code: 'ms', label: 'Bahasa Melayu' },
+    { code: 'zh-CN', label: '中文 (Chinese)' },
+    { code: 'ja', label: '日本語 (Japanese)' },
+    { code: 'ko', label: '한국어 (Korean)' },
+    { code: 'nl', label: 'Nederlands' },
+    { code: 'pl', label: 'Polski' },
+    { code: 'uk', label: 'Українська' },
+    { code: 'sw', label: 'Kiswahili' },
+    { code: 'so', label: 'Soomaali' },
+    { code: 'am', label: 'አማርኛ (Amharic)' },
+    { code: 'vi', label: 'Tiếng Việt' }
   ];
 
-  // Core phrase dictionary (Arabic source -> Target languages)
+  // Compact multi-language dictionary (Arabic source -> 24 target languages)
   const DICT = {
-    // Navigation & Header
-    'رجوع': { en: 'Back', fr: 'Retour', tr: 'Geri', es: 'Volver', de: 'Zurück', ru: 'Назад', ur: 'واپس', hi: 'वापस', id: 'Kembali', 'zh-CN': '返回' },
-    'البحث': { en: 'Search', fr: 'Recherche', tr: 'Arama', es: 'Buscar', de: 'Suche', ru: 'Поиск', ur: 'تلاش', hi: 'खोजें', id: 'Cari', 'zh-CN': '搜索' },
-    'النتائج': { en: 'Results', fr: 'Résultats', tr: 'Sonuçlar', es: 'Resultados', de: 'Ergebnisse', ru: 'Результаты', ur: 'نتائج', hi: 'परिणाम', id: 'Hasil', 'zh-CN': '结果' },
-    'الخريطة': { en: 'Map', fr: 'Carte', tr: 'Harita', es: 'Mapa', de: 'Karte', ru: 'Карта', ur: 'نقشہ', hi: 'मानचित्र', id: 'Peta', 'zh-CN': '地图' },
-    'المواقع:': { en: 'Places:', fr: 'Lieux :', tr: 'Yerler:', es: 'Lugares:', de: 'Orte:', ru: 'Места:', ur: 'مقامات:', hi: 'स्थान:', id: 'Lokasi:', 'zh-CN': '地点:' },
-    'الأرقام:': { en: 'Phones:', fr: 'Téléphones :', tr: 'Telefonlar:', es: 'Teléfonos:', de: 'Telefone:', ru: 'Телефоны:', ur: 'نمبرز:', hi: 'फ़ोन:', id: 'Nomor:', 'zh-CN': '电话:' },
-    'القائمة': { en: 'Menu', fr: 'Menu', tr: 'Menü', es: 'Menú', de: 'Menü', ru: 'Меню', ur: 'مینو', hi: 'मेनू', id: 'Menu', 'zh-CN': '菜单' },
-    'أدوات': { en: 'Tools', fr: 'Outils', tr: 'Araçlar', es: 'Herramientas', de: 'Werkzeuge', ru: 'Инструменты', ur: 'ٹولز', hi: 'टूल्स', id: 'Alat', 'zh-CN': '工具' },
-    'البحث والمسح': { en: 'Search & Scan', fr: 'Recherche et scan', tr: 'Arama ve Tarama', es: 'Buscar y Escanear', de: 'Suchen & Scannen', ru: 'Поиск и скан', ur: 'تلاش اور اسکین', hi: 'खोज और स्कैन', id: 'Cari & Pindai', 'zh-CN': '搜索与扫描' },
-    'الخريطة التفاعلية': { en: 'Interactive Map', fr: 'Carte interactive', tr: 'Etkileşimli Harita', es: 'Mapa interactivo', de: 'Interaktive Karte', ru: 'Интерактивная карта', ur: 'انٹرایکٹو نقشہ', hi: 'इंटरैक्टिव मैप', id: 'Peta Interaktif', 'zh-CN': '交互地图' },
-    'النتائج والجدول': { en: 'Results & Table', fr: 'Résultats et tableau', tr: 'Sonuçlar ve Tablo', es: 'Resultados y tabla', de: 'Ergebnisse & Tabelle', ru: 'Результаты и таблица', ur: 'نتائج اور ٹیبل', hi: 'परिणाम और तालिका', id: 'Hasil & Tabel', 'zh-CN': '结果与表格' },
-    'التصدير والملفات': { en: 'Export & Files', fr: 'Exportation et fichiers', tr: 'Dışa Aktar ve Dosyalar', es: 'Exportar y archivos', de: 'Export & Dateien', ru: 'Экспорт и файлы', ur: 'ایکسپورٹ اور فائلیں', hi: 'निर्यात और फ़ाइलें', id: 'Ekspor & File', 'zh-CN': '导出与文件' },
-    'مشاريعي المحفوظة': { en: 'Saved Projects', fr: 'Projets enregistrés', tr: 'Kayıtlı Projeler', es: 'Proyectos guardados', de: 'Gespeicherte Projekte', ru: 'Сохранённые проекты', ur: 'محفوظ پروجیکٹس', hi: 'सहेजे गए प्रोजेक्ट', id: 'Proyek Tersimpan', 'zh-CN': '已保存项目' },
-    'إعدادات الحساب واللغة': { en: 'Account & Language', fr: 'Compte et langue', tr: 'Hesap ve Dil', es: 'Cuenta e idioma', de: 'Konto & Sprache', ru: 'Аккаунт и язык', ur: 'اکاؤنٹ اور زبان', hi: 'खाता और भाषा', id: 'Akun & Bahasa', 'zh-CN': '账户与语言' },
-    'الشروط والأحكام': { en: 'Terms & Conditions', fr: 'Conditions', tr: 'Şartlar', es: 'Términos', de: 'AGB', ru: 'Условия', ur: 'شرائط و ضوابط', hi: 'नियम और शर्तें', id: 'Syarat & Ketentuan', 'zh-CN': '条款与条件' },
-    'تعليمات الاستخدام': { en: 'User Guide', fr: 'Mode d’emploi', tr: 'Kullanım Kılavuzu', es: 'Guía de uso', de: 'Anleitung', ru: 'Инструкция', ur: 'استعمال کی ہدایات', hi: 'उपयोग गाइड', id: 'Panduan', 'zh-CN': '使用指南' },
-    'مستخرج خرائط جوجل': { en: 'Maps Data Extractor', fr: 'Extracteur de cartes', tr: 'Harita Veri Çıkarıcı', es: 'Extractor de mapas', de: 'Karten-Extraktor', ru: 'Экстрактор карт', ur: 'نقشہ ڈیٹا ایکسٹریکٹر', hi: 'मैप डेटा एक्सट्रैक्टर', id: 'Ekstraktor Peta', 'zh-CN': '地图数据提取器' },
+    'رجوع': { en:'Back', fr:'Retour', tr:'Geri', es:'Volver', de:'Zurück', it:'Indietro', pt:'Voltar', ru:'Назад', fa:'بازگشت', ur:'واپس', hi:'वापस', bn:'ফিরে যান', id:'Kembali', ms:'Kembali', 'zh-CN':'返回', ja:'戻る', ko:'뒤로', nl:'Terug', pl:'Wstecz', uk:'Назад', sw:'Rudi', so:'Noqo', am:'ተመለስ', vi:'Quay lại' },
+    'البحث': { en:'Search', fr:'Recherche', tr:'Arama', es:'Buscar', de:'Suche', it:'Cerca', pt:'Buscar', ru:'Поиск', fa:'جستجو', ur:'تلاش', hi:'खोजें', bn:'খুঁজুন', id:'Cari', ms:'Cari', 'zh-CN':'搜索', ja:'検索', ko:'검색', nl:'Zoeken', pl:'Szukaj', uk:'Пошук', sw:'Tafuta', so:'Raadi', am:'ፈልግ', vi:'Tìm kiếm' },
+    'النتائج': { en:'Results', fr:'Résultats', tr:'Sonuçlar', es:'Resultados', de:'Ergebnisse', it:'Risultati', pt:'Resultados', ru:'Результаты', fa:'نتایج', ur:'نتائج', hi:'परिणाम', bn:'ফলাফল', id:'Hasil', ms:'Keputusan', 'zh-CN':'结果', ja:'結果', ko:'결과', nl:'Resultaten', pl:'Wyniki', uk:'Результати', sw:'Matokeo', so:'Natiijooyin', am:'ውጤቶች', vi:'Kết quả' },
+    'الخريطة': { en:'Map', fr:'Carte', tr:'Harita', es:'Mapa', de:'Karte', it:'Mappa', pt:'Mapa', ru:'Карта', fa:'نقشه', ur:'نقشہ', hi:'मानचित्र', bn:'মানচিত্র', id:'Peta', ms:'Peta', 'zh-CN':'地图', ja:'地図', ko:'지도', nl:'Kaart', pl:'Mapa', uk:'Карта', sw:'Ramani', so:'Khariidad', am:'ካርታ', vi:'Bản đồ' },
+    'المواقع:': { en:'Places:', fr:'Lieux :', tr:'Yerler:', es:'Lugares:', de:'Orte:', it:'Luoghi:', pt:'Locais:', ru:'Места:', fa:'مکان‌ها:', ur:'مقامات:', hi:'स्थान:', bn:'স্থান:', id:'Lokasi:', ms:'Lokasi:', 'zh-CN':'地点:', ja:'場所:', ko:'장소:', nl:'Plaatsen:', pl:'Miejsca:', uk:'Місця:', sw:'Maeneo:', so:'Goobo:', am:'ቦታዎች:', vi:'Địa điểm:' },
+    'الأرقام:': { en:'Phones:', fr:'Tél. :', tr:'Telefon:', es:'Teléfonos:', de:'Telefone:', it:'Telefoni:', pt:'Telefones:', ru:'Телефоны:', fa:'شماره‌ها:', ur:'نمبرز:', hi:'फ़ोन:', bn:'ফোন:', id:'Nomor:', ms:'Telefon:', 'zh-CN':'电话:', ja:'電話:', ko:'전화:', nl:'Telefoons:', pl:'Telefony:', uk:'Телефони:', sw:'Simu:', so:'Lambaro:', am:'ስልኮች:', vi:'Số ĐT:' },
+    'القائمة': { en:'Menu', fr:'Menu', tr:'Menü', es:'Menú', de:'Menü', it:'Menu', pt:'Menu', ru:'Меню', fa:'منو', ur:'مینو', hi:'मेनू', bn:'মেনু', id:'Menu', ms:'Menu', 'zh-CN':'菜单', ja:'メニュー', ko:'메뉴', nl:'Menu', pl:'Menu', uk:'Меню', sw:'Menyu', so:'Liiska', am:'ዝርዝር', vi:'Menu' },
+    'أدوات': { en:'Tools', fr:'Outils', tr:'Araçlar', es:'Herramientas', de:'Werkzeuge', it:'Strumenti', pt:'Ferramentas', ru:'Инструменты', fa:'ابزارها', ur:'ٹولز', hi:'टूल्स', bn:'টুলস', id:'Alat', ms:'Alatan', 'zh-CN':'工具', ja:'ツール', ko:'도구', nl:'Hulpmiddelen', pl:'Narzędzia', uk:'Інструменти', sw:'Zana', so:'Qalabka', am:'መሳሪያዎች', vi:'Công cụ' },
+    'البحث والمسح': { en:'Search & Scan', fr:'Recherche & Scan', tr:'Arama ve Tarama', es:'Buscar y Escanear', de:'Suchen & Scannen', it:'Cerca e Scansiona', pt:'Buscar e Escanear', ru:'Поиск и скан', fa:'جستجو و اسکن', ur:'تلاش اور اسکین', hi:'खोज और स्कैन', bn:'খোঁজ ও স্ক্যান', id:'Cari & Pindai', ms:'Cari & Imbas', 'zh-CN':'搜索与扫描', ja:'検索とスキャン', ko:'검색 및 스캔', nl:'Zoeken & Scannen', pl:'Szukaj i Skanuj', uk:'Пошук і скан', sw:'Tafuta & Changanua', so:'Raadi & Baadh', am:'ፍለጋ እና ቅኝት', vi:'Tìm & Quét' },
+    'الخريطة التفاعلية': { en:'Interactive Map', fr:'Carte interactive', tr:'Etkileşimli Harita', es:'Mapa interactivo', de:'Interaktive Karte', it:'Mappa interattiva', pt:'Mapa interativo', ru:'Интерактивная карта', fa:'نقشه تعاملی', ur:'انٹرایکٹو نقشہ', hi:'इंटरैक्टिव मैप', bn:'ইন্টারেক্টিভ ম্যাপ', id:'Peta Interaktif', ms:'Peta Interaktif', 'zh-CN':'交互地图', ja:'対話型マップ', ko:'인터랙티브 지도', nl:'Interactieve kaart', pl:'Mapa interaktywna', uk:'Інтерактивна карта', sw:'Ramani Hai', so:'Khariidad', am:'በይነተገናኝ ካርታ', vi:'Bản đồ tương tác' },
+    'النتائج والجدول': { en:'Results & Table', fr:'Résultats & Tableau', tr:'Sonuçlar ve Tablo', es:'Resultados y Tabla', de:'Ergebnisse & Tabelle', it:'Risultati e Tabella', pt:'Resultados e Tabela', ru:'Результаты и таблица', fa:'نتایج و جدول', ur:'نتائج اور ٹیبل', hi:'परिणाम और तालिका', bn:'ফলাফল ও টেবিল', id:'Hasil & Tabel', ms:'Keputusan & Jadual', 'zh-CN':'结果与表格', ja:'結果とテーブル', ko:'결과 및 표', nl:'Resultaten & Tabel', pl:'Wyniki i Tabela', uk:'Результати і таблиця', sw:'Matokeo & Jedwali', so:'Natiijooyin & Jadwal', am:'ውጤቶች እና ሰንጠረዥ', vi:'Kết quả & Bảng' },
+    'التصدير والملفات': { en:'Export & Files', fr:'Export & Fichiers', tr:'Dışa Aktar', es:'Exportar y Archivos', de:'Export & Dateien', it:'Esporta e File', pt:'Exportar e Arquivos', ru:'Экспорт и файлы', fa:'خروجی و فایل‌ها', ur:'ایکسپورٹ اور فائلیں', hi:'निर्यात और फ़ाइलें', bn:'এক্সপোর্ট ও ফাইল', id:'Ekspor & File', ms:'Eksport & Fail', 'zh-CN':'导出与文件', ja:'エクスポート', ko:'내보내기 및 파일', nl:'Export & Bestanden', pl:'Eksport i Pliki', uk:'Експорт і файли', sw:'Hamisha & Faili', so:'Dhoofi & Faylal', am:'ላክ እና ፋይሎች', vi:'Xuất & Tệp' },
+    'مشاريعي المحفوظة': { en:'Saved Projects', fr:'Projets enregistrés', tr:'Kayıtlı Projeler', es:'Proyectos guardados', de:'Gespeicherte Projekte', it:'Progetti salvati', pt:'Projetos salvos', ru:'Сохранённые проекты', fa:'پروژه‌های ذخیره شده', ur:'محفوظ پروجیکٹس', hi:'सहेजे गए प्रोजेक्ट', bn:'সংরক্ষিত প্রজেক্ট', id:'Proyek Tersimpan', ms:'Projek Disimpan', 'zh-CN':'已保存项目', ja:'保存済みプロジェクト', ko:'저장된 프로젝트', nl:'Opgeslagen projecten', pl:'Zapisane projekty', uk:'Збережені проєкти', sw:'Miradi Iliyohifadhiwa', so:'Mashaariicda Kaydsan', am:'የተቀመጡ ፕሮጀክቶች', vi:'Dự án đã lưu' },
+    'إعدادات الحساب واللغة': { en:'Account & Language', fr:'Compte et langue', tr:'Hesap ve Dil', es:'Cuenta e idioma', de:'Konto & Sprache', it:'Account e Lingua', pt:'Conta e Idioma', ru:'Аккаунт и язык', fa:'حساب و زبان', ur:'اکاؤنٹ اور زبان', hi:'खाता और भाषा', bn:'অ্যাকাউন্ট ও ভাষা', id:'Akun & Bahasa', ms:'Akaun & Bahasa', 'zh-CN':'账户与语言', ja:'アカウントと言語', ko:'계정 및 언어', nl:'Account & Taal', pl:'Konto i Język', uk:'Акаунт і мова', sw:'Akaunti & Lugha', so:'Akoonka & Luqadda', am:'መለያ እና ቋንቋ', vi:'Tài khoản & Ngôn ngữ' },
+    'الشروط والأحكام': { en:'Terms & Conditions', fr:'Conditions', tr:'Şartlar', es:'Términos', de:'AGB', it:'Termini', pt:'Termos', ru:'Условия', fa:'قوانین و مقررات', ur:'شرائط و ضوابط', hi:'नियम व शर्तें', bn:'শর্তাবলী', id:'Syarat & Ketentuan', ms:'Terma & Syarat', 'zh-CN':'条款与条件', ja:'利用規約', ko:'이용약관', nl:'Voorwaarden', pl:'Regulamin', uk:'Умови', sw:'Masharti', so:'Shuruudaha', am:'ውሎች', vi:'Điều khoản' },
+    'تعليمات الاستخدام': { en:'User Guide', fr:'Guide d’utilisation', tr:'Kullanım Kılavuzu', es:'Guía de uso', de:'Anleitung', it:'Guida', pt:'Guia de uso', ru:'Инструкция', fa:'راهنمای استفاده', ur:'استعمال کی ہدایات', hi:'उपयोग गाइड', bn:'ব্যবহারের নির্দেশিকা', id:'Panduan', ms:'Panduan', 'zh-CN':'使用指南', ja:'使い方ガイド', ko:'사용 가이드', nl:'Handleiding', pl:'Instrukcja', uk:'Інструкція', sw:'Mwongozo', so:'Hagaha', am:'መመሪያ', vi:'Hướng dẫn' },
+    'مستخرج خرائط جوجل': { en:'Maps Data Extractor', fr:'Extracteur de cartes', tr:'Harita Veri Çıkarıcı', es:'Extractor de mapas', de:'Karten-Extraktor', it:'Estrattore Mappe', pt:'Extrator de Mapas', ru:'Экстрактор карт', fa:'استخراج‌گر نقشه', ur:'نقشہ ڈیٹا ایکسٹریکٹر', hi:'मैप डेटा एक्सट्रैक्टर', bn:'ম্যাপ ডেটা এক্সট্র্যাক্টর', id:'Ekstraktor Peta', ms:'Pengekstrak Peta', 'zh-CN':'地图数据提取器', ja:'マップデータ抽出', ko:'지도 데이터 추출기', nl:'Kaart-extractor', pl:'Ekstraktor map', uk:'Екстрактор карт', sw:'Kichimba Ramani', so:'Soo-saaraha Khariidadda', am:'የካርታ መረጃ አውጪ', vi:'Trình trích xuất bản đồ' },
 
     // Search & Categories
-    'مسح شامل': { en: 'Full Scan', fr: 'Scan complet', tr: 'Tam Tarama', es: 'Escaneo completo', de: 'Vollscan', ru: 'Полный скан', ur: 'مکمل اسکین', hi: 'पूर्ण स्कैन', id: 'Pindai Penuh', 'zh-CN': '全面扫描' },
-    'المسح السريع': { en: 'Quick Scan', fr: 'Scan rapide', tr: 'Hızlı Tarama', es: 'Escaneo rápido', de: 'Schnellscan', ru: 'Быстрый скан', ur: 'فوری اسکین', hi: 'त्वरित स्कैन', id: 'Pindai Cepat', 'zh-CN': '快速扫描' },
-    'بقالات': { en: 'Groceries', fr: 'Épiceries', tr: 'Marketler', es: 'Tiendas', de: 'Lebensmittel', ru: 'Продукты', ur: 'کریانہ', hi: 'किराना', id: 'Toko Kelontong', 'zh-CN': '杂货店' },
-    'صيدليات': { en: 'Pharmacies', fr: 'Pharmacies', tr: 'Eczaneler', es: 'Farmacias', de: 'Apotheken', ru: 'Аптеки', ur: 'فارمیسی', hi: 'फार्मेसी', id: 'Apotek', 'zh-CN': '药店' },
-    'مطاعم': { en: 'Restaurants', fr: 'Restaurants', tr: 'Restoranlar', es: 'Restaurantes', de: 'Restaurants', ru: 'Рестораны', ur: 'ریستوران', hi: 'रेस्तरां', id: 'Restoran', 'zh-CN': '餐厅' },
-    'شركات': { en: 'Companies', fr: 'Entreprises', tr: 'Şirketler', es: 'Empresas', de: 'Unternehmen', ru: 'Компании', ur: 'کمپنیاں', hi: 'कंपनियाँ', id: 'Perusahaan', 'zh-CN': '公司' },
-    'صرافة': { en: 'Exchange', fr: 'Change', tr: 'Döviz', es: 'Cambio', de: 'Wechselstube', ru: 'Обмен валют', ur: 'منی ایکسچینج', hi: 'मनी एक्सचेंज', id: 'Penukaran Uang', 'zh-CN': '货币兑换' },
-    'بنوك': { en: 'Banks', fr: 'Banques', tr: 'Bankalar', es: 'Bancos', de: 'Banken', ru: 'Банки', ur: 'بینک', hi: 'बैंक', id: 'Bank', 'zh-CN': '银行' },
-    'فنادق': { en: 'Hotels', fr: 'Hôtels', tr: 'Oteller', es: 'Hoteles', de: 'Hotels', ru: 'Отели', ur: 'ہوٹل', hi: 'होटल', id: 'Hotel', 'zh-CN': '酒店' },
-    'مستشفيات': { en: 'Hospitals', fr: 'Hôpitaux', tr: 'Hastaneler', es: 'Hospitales', de: 'Krankenhäuser', ru: 'Больницы', ur: 'ہسپتال', hi: 'अस्पताल', id: 'Rumah Sakit', 'zh-CN': '医院' },
-    'مولات': { en: 'Malls', fr: 'Centres comm.', tr: 'AVM', es: 'Centros com.', de: 'Einkaufszentren', ru: 'ТЦ', ur: 'مالز', hi: 'मॉल', id: 'Mal', 'zh-CN': '商场' },
-    'تلفونات': { en: 'Phones', fr: 'Téléphones', tr: 'Telefonlar', es: 'Teléfonos', de: 'Handys', ru: 'Телефоны', ur: 'موبائل شاپس', hi: 'मोबाइल', id: 'Toko HP', 'zh-CN': '手机店' },
-    'صالات': { en: 'Halls', fr: 'Salles', tr: 'Salonlar', es: 'Salones', de: 'Säle', ru: 'Залы', ur: 'ہالز', hi: 'हॉल', id: 'Aula', 'zh-CN': '大厅' },
-    'جهات حكومية': { en: 'Government', fr: 'Gouvernement', tr: 'Devlet', es: 'Gobierno', de: 'Behörden', ru: 'Госорганы', ur: 'سرکاری ادارے', hi: 'सरकारी', id: 'Pemerintah', 'zh-CN': '政府机构' },
-    'محاكم': { en: 'Courts', fr: 'Tribunaux', tr: 'Mahkemeler', es: 'Tribunales', de: 'Gerichte', ru: 'Суды', ur: 'عدالتیں', hi: 'अदालतें', id: 'Pengadilan', 'zh-CN': '法院' },
-    'منافذ وفرز': { en: 'Stations', fr: 'Gares', tr: 'Terminaller', es: 'Estaciones', de: 'Stationen', ru: 'Станции', ur: 'اسٹیشنز', hi: 'स्टेशन', id: 'Terminal', 'zh-CN': '站点' },
-    'مسابح': { en: 'Pools', fr: 'Piscines', tr: 'Havuzlar', es: 'Piscinas', de: 'Schwimmbäder', ru: 'Бассейны', ur: 'سوئمنگ پول', hi: 'स्विमिंग पूल', id: 'Kolam Renang', 'zh-CN': '游泳池' },
+    'مسح شامل': { en:'Full Scan', fr:'Scan complet', tr:'Tam Tarama', es:'Escaneo completo', de:'Vollscan', it:'Scansione completa', pt:'Varredura completa', ru:'Полный скан', fa:'اسکن کامل', ur:'مکمل اسکین', hi:'पूर्ण स्कैन', bn:'সম্পূর্ণ স্ক্যান', id:'Pindai Penuh', ms:'Imbas Penuh', 'zh-CN':'全面扫描', ja:'フルスキャン', ko:'전체 스캔', nl:'Volledige scan', pl:'Pełne skanowanie', uk:'Повний скан', sw:'Changanua Yote', so:'Baadhitaan Buuxa', am:'ሙሉ ቅኝት', vi:'Quét toàn bộ' },
+    'المسح السريع': { en:'Quick Scan', fr:'Scan rapide', tr:'Hızlı Tarama', es:'Escaneo rápido', de:'Schnellscan', it:'Scansione rapida', pt:'Varredura rápida', ru:'Быстрый скан', fa:'اسکن سریع', ur:'فوری اسکین', hi:'त्वरित स्कैन', bn:'দ্রুত স্ক্যান', id:'Pindai Cepat', ms:'Imbas Pantas', 'zh-CN':'快速扫描', ja:'クイックスキャン', ko:'빠른 스캔', nl:'Snelle scan', pl:'Szybkie skanowanie', uk:'Швидкий скан', sw:'Changanua Haraka', so:'Baadhitaan Degdeg ah', am:'ፈጣን ቅኝት', vi:'Quét nhanh' },
+    'بقالات': { en:'Groceries', fr:'Épiceries', tr:'Marketler', es:'Tiendas', de:'Lebensmittel', it:'Alimentari', pt:'Mercearias', ru:'Продукты', fa:'سوپرمارکت', ur:'کریانہ', hi:'किराना', bn:'মুদি দোকান', id:'Toko Kelontong', ms:'Kedai Runcit', 'zh-CN':'杂货店', ja:'食料品店', ko:'식료품점', nl:'Supermarkten', pl:'Sklepy spożywcze', uk:'Продукти', sw:'Maduka', so:'Dukaamo', am:'ግሮሰሪዎች', vi:'Tạp hóa' },
+    'صيدليات': { en:'Pharmacies', fr:'Pharmacies', tr:'Eczaneler', es:'Farmacias', de:'Apotheken', it:'Farmacie', pt:'Farmácias', ru:'Аптеки', fa:'داروخانه‌ها', ur:'فارمیسی', hi:'फार्मेसी', bn:'ফার্মেসি', id:'Apotek', ms:'Farmasi', 'zh-CN':'药店', ja:'薬局', ko:'약국', nl:'Apotheken', pl:'Apteki', uk:'Аптеки', sw:'Maduka ya Dawa', so:'Farmashiye', am:'ፋርማሲዎች', vi:'Nhà thuốc' },
+    'مطاعم': { en:'Restaurants', fr:'Restaurants', tr:'Restoranlar', es:'Restaurantes', de:'Restaurants', it:'Ristoranti', pt:'Restaurantes', ru:'Рестораны', fa:'رستوران‌ها', ur:'ریستوران', hi:'रेस्तरां', bn:'রেস্তোরাঁ', id:'Restoran', ms:'Restoran', 'zh-CN':'餐厅', ja:'レストラン', ko:'레스토랑', nl:'Restaurants', pl:'Restauracje', uk:'Ресторани', sw:'Mikahawa', so:'Maqaayado', am:'ምግብ ቤቶች', vi:'Nhà hàng' },
+    'شركات': { en:'Companies', fr:'Entreprises', tr:'Şirketler', es:'Empresas', de:'Unternehmen', it:'Aziende', pt:'Empresas', ru:'Компании', fa:'شرکت‌ها', ur:'کمپنیاں', hi:'कंपनियाँ', bn:'কোম্পানি', id:'Perusahaan', ms:'Syarikat', 'zh-CN':'公司', ja:'企業', ko:'기업', nl:'Bedrijven', pl:'Firmy', uk:'Компанії', sw:'Makampuni', so:'Shirkado', am:'ኩባንያዎች', vi:'Công ty' },
+    'صرافة': { en:'Exchange', fr:'Change', tr:'Döviz', es:'Cambio', de:'Wechselstube', it:'Cambio valuta', pt:'Câmbio', ru:'Обмен валют', fa:'صرافی', ur:'منی ایکسچینج', hi:'मनी एक्सचेंज', bn:'মানি এক্সচেঞ্জ', id:'Penukaran Uang', ms:'Pengurup Wang', 'zh-CN':'货币兑换', ja:'両替', ko:'환전소', nl:'Geldwissel', pl:'Kantory', uk:'Обмін валют', sw:'Kubadili Fedha', so:'Sarifka', am:'ምንዛሬ', vi:'Đổi tiền' },
+    'بنوك': { en:'Banks', fr:'Banques', tr:'Bankalar', es:'Bancos', de:'Banken', it:'Banche', pt:'Bancos', ru:'Банки', fa:'بانک‌ها', ur:'بینک', hi:'बैंक', bn:'ব্যাংক', id:'Bank', ms:'Bank', 'zh-CN':'银行', ja:'銀行', ko:'은행', nl:'Banken', pl:'Banki', uk:'Банки', sw:'Benki', so:'Bangiyo', am:'ባንኮች', vi:'Ngân hàng' },
+    'فنادق': { en:'Hotels', fr:'Hôtels', tr:'Oteller', es:'Hoteles', de:'Hotels', it:'Hotel', pt:'Hotéis', ru:'Отели', fa:'هتل‌ها', ur:'ہوٹل', hi:'होटल', bn:'হোটেল', id:'Hotel', ms:'Hotel', 'zh-CN':'酒店', ja:'ホテル', ko:'호텔', nl:'Hotels', pl:'Hotele', uk:'Готелі', sw:'Hoteli', so:'Hoteelo', am:'ሆቴሎች', vi:'Khách sạn' },
+    'مستشفيات': { en:'Hospitals', fr:'Hôpitaux', tr:'Hastaneler', es:'Hospitales', de:'Krankenhäuser', it:'Ospedali', pt:'Hospitais', ru:'Больницы', fa:'بیمارستان‌ها', ur:'ہسپتال', hi:'अस्पताल', bn:'হাসপাতাল', id:'Rumah Sakit', ms:'Hospital', 'zh-CN':'医院', ja:'病院', ko:'병원', nl:'Ziekenhuizen', pl:'Szpitale', uk:'Лікарні', sw:'Hospitali', so:'Isbitaalo', am:'ሆስፒታሎች', vi:'Bệnh viện' },
+    'مولات': { en:'Malls', fr:'Centres comm.', tr:'AVM', es:'Centros com.', de:'Einkaufszentren', it:'Centri comm.', pt:'Shoppings', ru:'ТЦ', fa:'مراکز خرید', ur:'مالز', hi:'मॉल', bn:'শপিং মল', id:'Mal', ms:'Pusat Beli-belah', 'zh-CN':'商场', ja:'モール', ko:'쇼핑몰', nl:'Winkelcentra', pl:'Galerie', uk:'ТРЦ', sw:'Maduka Makubwa', so:'Suuqyo', am:'ሞሎች', vi:'Trung tâm TM' },
+    'تلفونات': { en:'Phones', fr:'Téléphones', tr:'Telefonlar', es:'Teléfonos', de:'Handys', it:'Telefonia', pt:'Celulares', ru:'Телефоны', fa:'موبایل', ur:'موبائل شاپس', hi:'मोबाइल', bn:'মোবাইল', id:'Toko HP', ms:'Kedai Telefon', 'zh-CN':'手机店', ja:'携帯ショップ', ko:'휴대폰', nl:'Telefoons', pl:'Telefony', uk:'Телефони', sw:'Simu', so:'Taleefano', am:'ስልኮች', vi:'Điện thoại' },
+    'صالات': { en:'Halls', fr:'Salles', tr:'Salonlar', es:'Salones', de:'Säle', it:'Sale', pt:'Salões', ru:'Залы', fa:'تالارها', ur:'ہالز', hi:'हॉल', bn:'হল', id:'Aula', ms:'Dewan', 'zh-CN':'大厅', ja:'ホール', ko:'홀', nl:'Zalen', pl:'Sale', uk:'Зали', sw:'Kumbi', so:'Hoolal', am:'አዳራሾች', vi:'Hội trường' },
+    'جهات حكومية': { en:'Government', fr:'Gouvernement', tr:'Devlet', es:'Gobierno', de:'Behörden', it:'Enti pubblici', pt:'Governo', ru:'Госорганы', fa:'دولتی', ur:'سرکاری ادارے', hi:'सरकारी', bn:'সরকারি', id:'Pemerintah', ms:'Kerajaan', 'zh-CN':'政府机构', ja:'官公庁', ko:'공공기관', nl:'Overheid', pl:'Urzędy', uk:'Держустанови', sw:'Serikali', so:'Dowladda', am:'መንግስታዊ', vi:'Cơ quan nhà nước' },
+    'محاكم': { en:'Courts', fr:'Tribunaux', tr:'Mahkemeler', es:'Tribunales', de:'Gerichte', it:'Tribunali', pt:'Tribunais', ru:'Суды', fa:'دادگاه‌ها', ur:'عدالتیں', hi:'अदालतें', bn:'আদালত', id:'Pengadilan', ms:'Mahkamah', 'zh-CN':'法院', ja:'裁判所', ko:'법원', nl:'Rechtbanken', pl:'Sądy', uk:'Суди', sw:'Mahakama', so:'Maxkamado', am:'ፍርድ ቤቶች', vi:'Tòa án' },
+    'منافذ وفرز': { en:'Stations', fr:'Gares', tr:'Terminaller', es:'Estaciones', de:'Stationen', it:'Stazioni', pt:'Estações', ru:'Станции', fa:'ترمینال‌ها', ur:'اسٹیشنز', hi:'स्टेशन', bn:'স্টেশন', id:'Terminal', ms:'Stesen', 'zh-CN':'站点', ja:'駅・ターミナル', ko:'터미널', nl:'Stations', pl:'Stacje', uk:'Станції', sw:'Vituo', so:'Boosteejooyin', am:'ጣቢያዎች', vi:'Bến xe' },
+    'مسابح': { en:'Pools', fr:'Piscines', tr:'Havuzlar', es:'Piscinas', de:'Schwimmbäder', it:'Piscine', pt:'Piscinas', ru:'Бассейны', fa:'استخرها', ur:'سوئمنگ پول', hi:'स्विमिंग पूल', bn:'সুইমিং পুল', id:'Kolam Renang', ms:'Kolam Renang', 'zh-CN':'游泳池', ja:'プール', ko:'수영장', nl:'Zwembaden', pl:'Baseny', uk:'Басейни', sw:'Mabwawa', so:'Barkado', am:'መዋኛ ገንዳዎች', vi:'Hồ bơi' },
 
     // Filters & Actions
-    'الكل': { en: 'All', fr: 'Tout', tr: 'Tümü', es: 'Todo', de: 'Alle', ru: 'Все', ur: 'سب', hi: 'सभी', id: 'Semua', 'zh-CN': '全部' },
-    'مع هاتف': { en: 'With Phone', fr: 'Avec tél.', tr: 'Telefonlu', es: 'Con teléfono', de: 'Mit Telefon', ru: 'С телефоном', ur: 'فون کے ساتھ', hi: 'फ़ोन सहित', id: 'Dengan HP', 'zh-CN': '含电话' },
-    'مفتوح': { en: 'Open', fr: 'Ouvert', tr: 'Açık', es: 'Abierto', de: 'Geöffnet', ru: 'Открыто', ur: 'کھلا', hi: 'खुला', id: 'Buka', 'zh-CN': '营业中' },
-    'المدينة': { en: 'City', fr: 'Ville', tr: 'Şehir', es: 'Ciudad', de: 'Stadt', ru: 'Город', ur: 'شہر', hi: 'शहर', id: 'Kota', 'zh-CN': '城市' },
-    'رسم دائرة': { en: 'Draw Circle', fr: 'Tracer cercle', tr: 'Daire Çiz', es: 'Dibujar círculo', de: 'Kreis zeichnen', ru: 'Нарисовать круг', ur: 'دائرہ بنائیں', hi: 'वृत्त बनाएं', id: 'Gambar Lingkaran', 'zh-CN': '画圆' },
-    'خيارات': { en: 'Options', fr: 'Options', tr: 'Seçenekler', es: 'Opciones', de: 'Optionen', ru: 'Опции', ur: 'آپشنز', hi: 'विकल्प', id: 'Opsi', 'zh-CN': '选项' },
+    'الكل': { en:'All', fr:'Tout', tr:'Tümü', es:'Todo', de:'Alle', it:'Tutti', pt:'Todos', ru:'Все', fa:'همه', ur:'سب', hi:'सभी', bn:'সব', id:'Semua', ms:'Semua', 'zh-CN':'全部', ja:'すべて', ko:'전체', nl:'Alles', pl:'Wszystkie', uk:'Усі', sw:'Zote', so:'Dhammaan', am:'ሁሉም', vi:'Tất cả' },
+    'مع هاتف': { en:'With Phone', fr:'Avec tél.', tr:'Telefonlu', es:'Con teléfono', de:'Mit Telefon', it:'Con telefono', pt:'Com telefone', ru:'С телефоном', fa:'دارای تلفن', ur:'فون کے ساتھ', hi:'फ़ोन सहित', bn:'ফোনসহ', id:'Dengan HP', ms:'Ada Telefon', 'zh-CN':'含电话', ja:'電話あり', ko:'전화번호 있음', nl:'Met telefoon', pl:'Z telefonem', uk:'З телефоном', sw:'Yenye Simu', so:'Leh Lambaro', am:'ስልክ ያለው', vi:'Có số ĐT' },
+    'مفتوح': { en:'Open', fr:'Ouvert', tr:'Açık', es:'Abierto', de:'Geöffnet', it:'Aperto', pt:'Aberto', ru:'Открыто', fa:'باز', ur:'کھلا', hi:'खुला', bn:'খোলা', id:'Buka', ms:'Buka', 'zh-CN':'营业中', ja:'営業中', ko:'영업중', nl:'Open', pl:'Otwarte', uk:'Відкрито', sw:'Wazi', so:'Furan', am:'ክፍት', vi:'Đang mở' },
+    'المدينة': { en:'City', fr:'Ville', tr:'Şehir', es:'Ciudad', de:'Stadt', it:'Città', pt:'Cidade', ru:'Город', fa:'شهر', ur:'شہر', hi:'शहर', bn:'শহর', id:'Kota', ms:'Bandar', 'zh-CN':'城市', ja:'都市', ko:'도시', nl:'Stad', pl:'Miasto', uk:'Місто', sw:'Mji', so:'Magaalo', am:'ከተማ', vi:'Thành phố' },
+    'رسم دائرة': { en:'Draw Circle', fr:'Tracer cercle', tr:'Daire Çiz', es:'Dibujar círculo', de:'Kreis zeichnen', it:'Disegna cerchio', pt:'Desenhar círculo', ru:'Нарисовать круг', fa:'رسم دایره', ur:'دائرہ بنائیں', hi:'वृत्त बनाएं', bn:'বৃত্ত আঁকুন', id:'Gambar Lingkaran', ms:'Lukis Bulatan', 'zh-CN':'画圆', ja:'円を描く', ko:'원 그리기', nl:'Cirkel tekenen', pl:'Rysuj okrąg', uk:'Намалювати коло', sw:'Chora Duara', so:'Sawir Goobo', am:'ክብ ይሳሉ', vi:'Vẽ vòng tròn' },
+    'خيارات': { en:'Options', fr:'Options', tr:'Seçenekler', es:'Opciones', de:'Optionen', it:'Opzioni', pt:'Opções', ru:'Опции', fa:'گزینه‌ها', ur:'آپشنز', hi:'विकल्प', bn:'বিকল্প', id:'Opsi', ms:'Pilihan', 'zh-CN':'选项', ja:'オプション', ko:'옵션', nl:'Opties', pl:'Opcje', uk:'Опції', sw:'Chaguo', so:'Ikhtiyaaro', am:'አማራጮች', vi:'Tùy chọn' },
 
-    // Results & Scan Status
-    'بطاقات': { en: 'Cards', fr: 'Cartes', tr: 'Kartlar', es: 'Tarjetas', de: 'Karten', ru: 'Карточки', ur: 'کارڈز', hi: 'कार्ड्स', id: 'Kartu', 'zh-CN': '卡片' },
-    'جدول': { en: 'Table', fr: 'Tableau', tr: 'Tablo', es: 'Tabla', de: 'Tabelle', ru: 'Таблица', ur: 'ٹیبل', hi: 'तालिका', id: 'Tabel', 'zh-CN': '表格' },
-    'تصدير Excel': { en: 'Export Excel', fr: 'Exporter Excel', tr: 'Excel İndir', es: 'Exportar Excel', de: 'Excel-Export', ru: 'Экспорт Excel', ur: 'ایکسل ایکسپورٹ', hi: 'Excel निर्यात', id: 'Ekspor Excel', 'zh-CN': '导出 Excel' },
-    'نسخ الأرقام': { en: 'Copy Phones', fr: 'Copier numéros', tr: 'Numaraları Kopyala', es: 'Copiar teléfonos', de: 'Nummern kopieren', ru: 'Копировать номера', ur: 'نمبرز کاپی کریں', hi: 'नंबर कॉपी करें', id: 'Salin Nomor', 'zh-CN': '复制号码' },
-    'التصدير': { en: 'Export', fr: 'Exporter', tr: 'Dışa Aktar', es: 'Exportar', de: 'Exportieren', ru: 'Экспорт', ur: 'ایکسپورٹ', hi: 'निर्यात', id: 'Ekspor', 'zh-CN': '导出' },
-    'إيقاف مؤقت': { en: 'Pause', fr: 'Pause', tr: 'Duraklat', es: 'Pausar', de: 'Pause', ru: 'Пауза', ur: 'روکیں', hi: 'रोकें', id: 'Jeda', 'zh-CN': '暂停' },
-    'استئناف': { en: 'Resume', fr: 'Reprendre', tr: 'Devam Et', es: 'Reanudar', de: 'Fortsetzen', ru: 'Продолжить', ur: 'جاری رکھیں', hi: 'जारी रखें', id: 'Lanjutkan', 'zh-CN': '继续' },
-    'استئناف المسح': { en: 'Resume Scan', fr: 'Reprendre le scan', tr: 'Taramaya Devam', es: 'Reanudar escaneo', de: 'Scan fortsetzen', ru: 'Продолжить скан', ur: 'اسکین جاری رکھیں', hi: 'स्कैन जारी रखें', id: 'Lanjut Pindai', 'zh-CN': '继续扫描' },
-    'جارِ استخراج المنطقة كاملة...': { en: 'Scanning full area...', fr: 'Analyse de la zone...', tr: 'Tüm bölge taranıyor...', es: 'Escaneando zona...', de: 'Gebiet wird gescannt...', ru: 'Сканирование области...', ur: 'پورا علاقہ اسکین ہو رہا ہے...', hi: 'पूरा क्षेत्र स्कैन हो रहा है...', id: 'Memindai area...', 'zh-CN': '正在扫描整个区域...' },
-    'الترتيب: الأحدث': { en: 'Sort: Newest', fr: 'Tri : Plus récent', tr: 'Sırala: En Yeni', es: 'Orden: Reciente', de: 'Sortieren: Neueste', ru: 'Сорт.: Новые', ur: 'ترتیب: تازہ ترین', hi: 'क्रम: नवीनतम', id: 'Urut: Terbaru', 'zh-CN': '排序: 最新' },
-    'واتساب': { en: 'WhatsApp', fr: 'WhatsApp', tr: 'WhatsApp', es: 'WhatsApp', de: 'WhatsApp', ru: 'WhatsApp', ur: 'واٹس ایپ', hi: 'व्हाट्सऐप', id: 'WhatsApp', 'zh-CN': 'WhatsApp' },
-    'اتصال': { en: 'Call', fr: 'Appeler', tr: 'Ara', es: 'Llamar', de: 'Anrufen', ru: 'Позвонить', ur: 'کال', hi: 'कॉल', id: 'Telepon', 'zh-CN': '致电' },
-    'موقع': { en: 'Location', fr: 'Position', tr: 'Konum', es: 'Ubicación', de: 'Standort', ru: 'Локация', ur: 'مقام', hi: 'स्थान', id: 'Lokasi', 'zh-CN': '位置' },
-    'خريطة': { en: 'Map', fr: 'Carte', tr: 'Harita', es: 'Mapa', de: 'Karte', ru: 'Карта', ur: 'نقشہ', hi: 'मैप', id: 'Peta', 'zh-CN': '地图' },
-    'موثّق بالخريطة': { en: 'Map Verified', fr: 'Vérifié', tr: 'Doğrulandı', es: 'Verificado', de: 'Verifiziert', ru: 'Подтверждено', ur: 'تصدیق شدہ', hi: 'सत्यापित', id: 'Terverifikasi', 'zh-CN': '已验证' },
-    'مفتوح الآن': { en: 'Open Now', fr: 'Ouvert', tr: 'Şimdi Açık', es: 'Abierto', de: 'Geöffnet', ru: 'Открыто', ur: 'ابھی کھلا ہے', hi: 'अभी खुला', id: 'Buka Sekarang', 'zh-CN': '营业中' },
-    'مغلق الآن': { en: 'Closed Now', fr: 'Fermé', tr: 'Kapalı', es: 'Cerrado', de: 'Geschlossen', ru: 'Закрыто', ur: 'بند ہے', hi: 'बंद है', id: 'Tutup', 'zh-CN': '已打烊' },
+    // Results & Cards
+    'بطاقات': { en:'Cards', fr:'Cartes', tr:'Kartlar', es:'Tarjetas', de:'Karten', it:'Schede', pt:'Cartões', ru:'Карточки', fa:'کارت‌ها', ur:'کارڈز', hi:'कार्ड्स', bn:'কার্ড', id:'Kartu', ms:'Kad', 'zh-CN':'卡片', ja:'カード', ko:'카드', nl:'Kaarten', pl:'Karty', uk:'Картки', sw:'Kadi', so:'Kaarar', am:'ካርዶች', vi:'Thẻ' },
+    'جدول': { en:'Table', fr:'Tableau', tr:'Tablo', es:'Tabla', de:'Tabelle', it:'Tabella', pt:'Tabela', ru:'Таблица', fa:'جدول', ur:'ٹیبل', hi:'तालिका', bn:'টেবিল', id:'Tabel', ms:'Jadual', 'zh-CN':'表格', ja:'テーブル', ko:'표', nl:'Tabel', pl:'Tabela', uk:'Таблиця', sw:'Jedwali', so:'Jadwal', am:'ሰንጠረዥ', vi:'Bảng' },
+    'تصدير Excel': { en:'Export Excel', fr:'Exporter Excel', tr:'Excel İndir', es:'Exportar Excel', de:'Excel-Export', it:'Esporta Excel', pt:'Exportar Excel', ru:'Экспорт Excel', fa:'خروجی اکسل', ur:'ایکسل ایکسپورٹ', hi:'Excel निर्यात', bn:'এক্সেল এক্সপোর্ট', id:'Ekspor Excel', ms:'Eksport Excel', 'zh-CN':'导出 Excel', ja:'Excel出力', ko:'Excel 내보내기', nl:'Excel-export', pl:'Eksport Excel', uk:'Експорт Excel', sw:'Hamisha Excel', so:'Dhoofi Excel', am:'ወደ Excel ላክ', vi:'Xuất Excel' },
+    'نسخ الأرقام': { en:'Copy Phones', fr:'Copier numéros', tr:'Numaraları Kopyala', es:'Copiar teléfonos', de:'Nummern kopieren', it:'Copia numeri', pt:'Copiar números', ru:'Копировать номера', fa:'کپی شماره‌ها', ur:'نمبرز کاپی کریں', hi:'नंबर कॉपी करें', bn:'নম্বর কপি', id:'Salin Nomor', ms:'Salin Nombor', 'zh-CN':'复制号码', ja:'番号コピー', ko:'번호 복사', nl:'Nummers kopiëren', pl:'Kopiuj numery', uk:'Копіювати номери', sw:'Nakili Namba', so:'Koobi Lambaro', am:'ቁጥሮችን ቅዳ', vi:'Sao chép SĐT' },
+    'التصدير': { en:'Export', fr:'Exporter', tr:'Dışa Aktar', es:'Exportar', de:'Exportieren', it:'Esporta', pt:'Exportar', ru:'Экспорт', fa:'خروجی', ur:'ایکسپورٹ', hi:'निर्यात', bn:'এক্সপোর্ট', id:'Ekspor', ms:'Eksport', 'zh-CN':'导出', ja:'出力', ko:'내보내기', nl:'Exporteren', pl:'Eksportuj', uk:'Експорт', sw:'Hamisha', so:'Dhoofi', am:'ላክ', vi:'Xuất' },
+    'إيقاف مؤقت': { en:'Pause', fr:'Pause', tr:'Duraklat', es:'Pausar', de:'Pause', it:'Pausa', pt:'Pausar', ru:'Пауза', fa:'توقف موقت', ur:'روکیں', hi:'रोकें', bn:'বিরতি', id:'Jeda', ms:'Jeda', 'zh-CN':'暂停', ja:'一時停止', ko:'일시정지', nl:'Pauze', pl:'Pauza', uk:'Пауза', sw:'Simamisha', so:'Haki', am:'ለአፍታ አቁም', vi:'Tạm dừng' },
+    'استئناف': { en:'Resume', fr:'Reprendre', tr:'Devam Et', es:'Reanudar', de:'Fortsetzen', it:'Riprendi', pt:'Retomar', ru:'Продолжить', fa:'ادامه', ur:'جاری رکھیں', hi:'जारी रखें', bn:'চালিয়ে যান', id:'Lanjutkan', ms:'Sambung', 'zh-CN':'继续', ja:'再開', ko:'재개', nl:'Hervatten', pl:'Wznów', uk:'Продовжити', sw:'Endelea', so:'Sii wad', am:'ቀጥል', vi:'Tiếp tục' },
+    'جارِ استخراج المنطقة كاملة...': { en:'Scanning full area...', fr:'Analyse de la zone...', tr:'Tüm bölge taranıyor...', es:'Escaneando zona...', de:'Gebiet wird gescannt...', it:'Scansione area...', pt:'Escaneando área...', ru:'Сканирование области...', fa:'در حال اسکن منطقه...', ur:'پورا علاقہ اسکین ہو رہا ہے...', hi:'पूरा क्षेत्र स्कैन हो रहा है...', bn:'এলাকা স্ক্যান হচ্ছে...', id:'Memindai area...', ms:'Mengimbas kawasan...', 'zh-CN':'正在扫描整个区域...', ja:'エリアをスキャン中...', ko:'지역 스캔 중...', nl:'Gebied scannen...', pl:'Skanowanie obszaru...', uk:'Сканування області...', sw:'Inachanganua eneo...', so:'Baadhaya aagga...', am:'አካባቢን በመቃኘት ላይ...', vi:'Đang quét khu vực...' },
+    'الترتيب: الأحدث': { en:'Sort: Newest', fr:'Tri : Récent', tr:'Sırala: En Yeni', es:'Orden: Reciente', de:'Sortieren: Neueste', it:'Ordina: Recenti', pt:'Ordenar: Recentes', ru:'Сорт.: Новые', fa:'مرتب‌سازی: جدیدترین', ur:'ترتیب: تازہ ترین', hi:'क्रम: नवीनतम', bn:'সাজান: নতুন', id:'Urut: Terbaru', ms:'Susun: Terkini', 'zh-CN':'排序: 最新', ja:'並替: 新着順', ko:'정렬: 최신순', nl:'Sort.: Nieuwste', pl:'Sortuj: Najnowsze', uk:'Сорт.: Нові', sw:'Panga: Mpya', so:'Habee: Ugu cusub', am:'ደርድር: አዲስ', vi:'Sắp xếp: Mới nhất' },
+    'واتساب': { en:'WhatsApp', fr:'WhatsApp', tr:'WhatsApp', es:'WhatsApp', de:'WhatsApp', it:'WhatsApp', pt:'WhatsApp', ru:'WhatsApp', fa:'واتساپ', ur:'واٹس ایپ', hi:'व्हाट्सऐप', bn:'হোয়াটসঅ্যাপ', id:'WhatsApp', ms:'WhatsApp', 'zh-CN':'WhatsApp', ja:'WhatsApp', ko:'WhatsApp', nl:'WhatsApp', pl:'WhatsApp', uk:'WhatsApp', sw:'WhatsApp', so:'WhatsApp', am:'WhatsApp', vi:'WhatsApp' },
+    'اتصال': { en:'Call', fr:'Appeler', tr:'Ara', es:'Llamar', de:'Anrufen', it:'Chiama', pt:'Ligar', ru:'Позвонить', fa:'تماس', ur:'کال', hi:'कॉल', bn:'কল', id:'Telepon', ms:'Panggil', 'zh-CN':'致电', ja:'電話', ko:'전화', nl:'Bellen', pl:'Zadzwoń', uk:'Подзвонити', sw:'Piga', so:'Wac', am:'ደውል', vi:'Gọi' },
+    'موقع': { en:'Location', fr:'Position', tr:'Konum', es:'Ubicación', de:'Standort', it:'Posizione', pt:'Localização', ru:'Локация', fa:'موقعیت', ur:'مقام', hi:'स्थान', bn:'অবস্থান', id:'Lokasi', ms:'Lokasi', 'zh-CN':'位置', ja:'位置', ko:'위치', nl:'Locatie', pl:'Lokalizacja', uk:'Локація', sw:'Eneo', so:'Goob', am:'ቦታ', vi:'Vị trí' },
+    'خريطة': { en:'Map', fr:'Carte', tr:'Harita', es:'Mapa', de:'Karte', it:'Mappa', pt:'Mapa', ru:'Карта', fa:'نقشه', ur:'نقشہ', hi:'मैप', bn:'ম্যাপ', id:'Peta', ms:'Peta', 'zh-CN':'地图', ja:'地図', ko:'지도', nl:'Kaart', pl:'Mapa', uk:'Карта', sw:'Ramani', so:'Khariidad', am:'ካርታ', vi:'Bản đồ' },
+    'موثّق بالخريطة': { en:'Map Verified', fr:'Vérifié', tr:'Doğrulandı', es:'Verificado', de:'Verifiziert', it:'Verificato', pt:'Verificado', ru:'Подтверждено', fa:'تایید شده', ur:'تصدیق شدہ', hi:'सत्यापित', bn:'যাচাইকৃত', id:'Terverifikasi', ms:'Disahkan', 'zh-CN':'已验证', ja:'確認済み', ko:'확인됨', nl:'Geverifieerd', pl:'Zweryfikowano', uk:'Підтверджено', sw:'Imethibitishwa', so:'La xaqiijiyay', am:'የተረጋገጠ', vi:'Đã xác minh' },
+    'مفتوح الآن': { en:'Open Now', fr:'Ouvert', tr:'Şimdi Açık', es:'Abierto', de:'Geöffnet', it:'Aperto ora', pt:'Aberto agora', ru:'Открыто', fa:'اکنون باز است', ur:'ابھی کھلا ہے', hi:'अभी खुला', bn:'এখন খোলা', id:'Buka Sekarang', ms:'Buka Sekarang', 'zh-CN':'营业中', ja:'営業中', ko:'영업중', nl:'Nu open', pl:'Otwarte teraz', uk:'Зараз відкрито', sw:'Wazi Sasa', so:'Hadda Furan', am:'አሁን ክፍት', vi:'Đang mở cửa' },
+    'مغلق الآن': { en:'Closed Now', fr:'Fermé', tr:'Kapalı', es:'Cerrado', de:'Geschlossen', it:'Chiuso ora', pt:'Fechado agora', ru:'Закрыто', fa:'بسته است', ur:'بند ہے', hi:'बंद है', bn:'এখন বন্ধ', id:'Tutup', ms:'Tutup', 'zh-CN':'已打烊', ja:'閉店中', ko:'영업종료', nl:'Gesloten', pl:'Zamknięte', uk:'Зачинено', sw:'Imefungwa', so:'Xiran Hadda', am:'አሁን ዝግ', vi:'Đã đóng cửa' },
 
     // Settings & Auth
-    'إدارة حسابك، اللغة، وتفضيلات البحث': { en: 'Manage your account, language & search preferences', fr: 'Gérez votre compte, langue et préférences', tr: 'Hesabınızı, dilinizi ve arama ayarlarınızı yönetin', es: 'Gestiona tu cuenta, idioma y preferencias', de: 'Konto, Sprache & Sucheinstellungen verwalten', ru: 'Управление аккаунтом, языком и настройками', ur: 'اپنا اکاؤنٹ، زبان اور ترجیحات منظم کریں', hi: 'अपना खाता, भाषा और सेटिंग्स प्रबंधित करें', id: 'Kelola akun, bahasa & preferensi pencarian', 'zh-CN': '管理账户、语言和搜索偏好' },
-    'الحساب المسجل حالياً': { en: 'Signed in as', fr: 'Connecté en tant que', tr: 'Giriş yapılan hesap', es: 'Sesión iniciada como', de: 'Angemeldet als', ru: 'Текущий аккаунт', ur: 'موجودہ اکاؤنٹ', hi: 'वर्तमान खाता', id: 'Masuk sebagai', 'zh-CN': '当前登录账户' },
-    'متصل': { en: 'Online', fr: 'En ligne', tr: 'Çevrimiçi', es: 'En línea', de: 'Online', ru: 'В сети', ur: 'آن لائن', hi: 'ऑनलाइन', id: 'Online', 'zh-CN': '在线' },
-    'تسجيل الخروج': { en: 'Sign Out', fr: 'Déconnexion', tr: 'Çıkış Yap', es: 'Cerrar sesión', de: 'Abmelden', ru: 'Выйти', ur: 'لاگ آؤٹ', hi: 'लॉग आउट', id: 'Keluar', 'zh-CN': '退出登录' },
-    'تغيير الحساب': { en: 'Switch Account', fr: 'Changer de compte', tr: 'Hesap Değiştir', es: 'Cambiar cuenta', de: 'Konto wechseln', ru: 'Сменить аккаунт', ur: 'اکاؤنٹ بدلیں', hi: 'खाता बदलें', id: 'Ganti Akun', 'zh-CN': '切换账户' },
-    'حذف الحساب': { en: 'Delete Account', fr: 'Supprimer compte', tr: 'Hesabı Sil', es: 'Eliminar cuenta', de: 'Konto löschen', ru: 'Удалить аккаунт', ur: 'اکاؤنٹ حذف کریں', hi: 'खाता हटाएं', id: 'Hapus Akun', 'zh-CN': '删除账户' },
-    'لغة البرنامج / Language': { en: 'App Language', fr: 'Langue de l’application', tr: 'Uygulama Dili', es: 'Idioma de la app', de: 'App-Sprache', ru: 'Язык приложения', ur: 'ایپ کی زبان', hi: 'ऐप की भाषा', id: 'Bahasa Aplikasi', 'zh-CN': '应用语言' },
-    'تغيير كلمة المرور': { en: 'Change Password', fr: 'Changer le mot de passe', tr: 'Şifre Değiştir', es: 'Cambiar contraseña', de: 'Passwort ändern', ru: 'Изменить пароль', ur: 'پاس ورڈ تبدیل کریں', hi: 'पासवर्ड बदलें', id: 'Ubah Kata Sandi', 'zh-CN': '修改密码' },
-    'حفظ الرمز': { en: 'Save Password', fr: 'Enregistrer', tr: 'Kaydet', es: 'Guardar', de: 'Speichern', ru: 'Сохранить', ur: 'محفوظ کریں', hi: 'सहेजें', id: 'Simpan', 'zh-CN': '保存密码' },
-    'إعدادات البحث والخريطة': { en: 'Search & Map Settings', fr: 'Paramètres recherche et carte', tr: 'Arama ve Harita Ayarları', es: 'Ajustes de búsqueda y mapa', de: 'Such- & Karteneinstellungen', ru: 'Настройки поиска и карты', ur: 'تلاش اور نقشہ سیٹنگز', hi: 'खोज और मानचित्र सेटिंग्स', id: 'Pengaturan Pencarian & Peta', 'zh-CN': '搜索与地图设置' },
-    'المدينة الافتراضية': { en: 'Default City', fr: 'Ville par défaut', tr: 'Varsayılan Şehir', es: 'Ciudad predeterminada', de: 'Standardstadt', ru: 'Город по умолчанию', ur: 'ڈیفالٹ شہر', hi: 'डिफ़ॉल्ट शहर', id: 'Kota Default', 'zh-CN': '默认城市' },
-    'تلقائي حسب موقعي': { en: 'Auto-detect my location', fr: 'Détection automatique', tr: 'Konumuma göre otomatik', es: 'Detectar automáticamente', de: 'Automatisch erkennen', ru: 'Автоопределение', ur: 'خودکار مقام', hi: 'स्वतः स्थान पहचानें', id: 'Deteksi otomatis', 'zh-CN': '自动检测位置' },
-    'نمط الخريطة': { en: 'Map Style', fr: 'Style de carte', tr: 'Harita Stili', es: 'Estilo de mapa', de: 'Kartenstil', ru: 'Стиль карты', ur: 'نقشے کا انداز', hi: 'मैप शैली', id: 'Gaya Peta', 'zh-CN': '地图样式' },
-    'شوارع (عادي)': { en: 'Streets (Standard)', fr: 'Rues (Standard)', tr: 'Sokaklar (Standart)', es: 'Calles (Estándar)', de: 'Straßen (Standard)', ru: 'Улицы (Обычная)', ur: 'سڑکیں (عام)', hi: 'सड़कें (सामान्य)', id: 'Jalan (Standar)', 'zh-CN': '街道（标准）' },
-    'قمر صناعي': { en: 'Satellite', fr: 'Satellite', tr: 'Uydu', es: 'Satélite', de: 'Satellit', ru: 'Спутник', ur: 'سیٹلائٹ', hi: 'सैटेलाइट', id: 'Satelit', 'zh-CN': '卫星图' },
-    'طريقة عرض النتائج': { en: 'Results View', fr: 'Affichage des résultats', tr: 'Sonuç Görünümü', es: 'Vista de resultados', de: 'Ergebnisansicht', ru: 'Вид результатов', ur: 'نتائج کا منظر', hi: 'परिणाम दृश्य', id: 'Tampilan Hasil', 'zh-CN': '结果视图' },
-    'بطاقات مصغرة': { en: 'Compact Cards', fr: 'Cartes compactes', tr: 'Kompakt Kartlar', es: 'Tarjetas compactas', de: 'Kompakte Karten', ru: 'Компактные карточки', ur: 'مختصر کارڈز', hi: 'कॉम्पैक्ट कार्ड्स', id: 'Kartu Ringkas', 'zh-CN': '紧凑卡片' },
-    'جدول بيانات': { en: 'Data Table', fr: 'Tableau de données', tr: 'Veri Tablosu', es: 'Tabla de datos', de: 'Datentabelle', ru: 'Таблица данных', ur: 'ڈیٹا ٹیبل', hi: 'डेटा तालिका', id: 'Tabel Data', 'zh-CN': '数据表' },
-    'فلترة الهواتف': { en: 'Phone Filter', fr: 'Filtre téléphone', tr: 'Telefon Filtresi', es: 'Filtro de teléfonos', de: 'Telefonfilter', ru: 'Фильтр телефонов', ur: 'فون فلٹر', hi: 'फ़ोन फ़िल्टर', id: 'Filter Telepon', 'zh-CN': '电话筛选' },
-    'عرض كل المواقع': { en: 'Show all places', fr: 'Afficher tous les lieux', tr: 'Tüm yerleri göster', es: 'Mostrar todos', de: 'Alle Orte anzeigen', ru: 'Показать все', ur: 'تمام مقامات دکھائیں', hi: 'सभी स्थान दिखाएं', id: 'Tampilkan semua', 'zh-CN': '显示所有地点' },
-    'برقم هاتف فقط': { en: 'With phone only', fr: 'Avec téléphone uniquement', tr: 'Sadece telefonlu', es: 'Solo con teléfono', de: 'Nur mit Telefon', ru: 'Только с телефоном', ur: 'صرف فون نمبر والے', hi: 'केवल फ़ोन वाले', id: 'Hanya dengan HP', 'zh-CN': '仅含电话' },
-    'أرقام دولية موثقة فقط': { en: 'Verified international only', fr: 'Internationaux vérifiés', tr: 'Sadece doğrulanmış', es: 'Solo verificados', de: 'Nur verifizierte', ru: 'Только проверенные', ur: 'صرف تصدیق شدہ', hi: 'केवल सत्यापित', id: 'Hanya terverifikasi', 'zh-CN': '仅限已验证号码' },
-    'حفظ إعدادات المستخرج': { en: 'Save Settings', fr: 'Enregistrer les paramètres', tr: 'Ayarları Kaydet', es: 'Guardar configuración', de: 'Einstellungen speichern', ru: 'Сохранить настройки', ur: 'سیٹنگز محفوظ کریں', hi: 'सेटिंग्स सहेजें', id: 'Simpan Pengaturan', 'zh-CN': '保存设置' },
-    'الشروط والأحكام والخصوصية': { en: 'Terms & Privacy', fr: 'Conditions et confidentialité', tr: 'Şartlar ve Gizlilik', es: 'Términos y privacidad', de: 'AGB & Datenschutz', ru: 'Условия и конфиденциальность', ur: 'شرائط اور رازداری', hi: 'नियम और गोपनीयता', id: 'Syarat & Privasi', 'zh-CN': '条款与隐私' },
-
-    // Login & Location Gatekeeper
-    'تسجيل الدخول': { en: 'Sign In', fr: 'Connexion', tr: 'Giriş Yap', es: 'Iniciar sesión', de: 'Anmelden', ru: 'Войти', ur: 'لاگ ان', hi: 'लॉग इन', id: 'Masuk', 'zh-CN': '登录' },
-    'إنشاء حساب جديد': { en: 'Create Account', fr: 'Créer un compte', tr: 'Hesap Oluştur', es: 'Crear cuenta', de: 'Konto erstellen', ru: 'Создать аккаунт', ur: 'نیا اکاؤنٹ بنائیں', hi: 'नया खाता बनाएं', id: 'Buat Akun', 'zh-CN': '创建账户' },
-    'السماح بالوصول إلى الموقع': { en: 'Allow Location Access', fr: 'Autoriser la localisation', tr: 'Konum İznini Ver', es: 'Permitir ubicación', de: 'Standort erlauben', ru: 'Разрешить геолокацию', ur: 'مقام کی اجازت دیں', hi: 'लोकेशन की अनुमति दें', id: 'Izinkan Lokasi', 'zh-CN': '允许访问位置' },
-    'السماح بالموقع والدخول': { en: 'Allow Location & Enter', fr: 'Autoriser et entrer', tr: 'İzin Ver ve Gir', es: 'Permitir y entrar', de: 'Erlauben & Eintreten', ru: 'Разрешить и войти', ur: 'اجازت دیں اور داخل ہوں', hi: 'अनुमति दें और प्रवेश करें', id: 'Izinkan & Masuk', 'zh-CN': '允许并进入' },
-    'يرجى السماح بالوصول إلى الموقع للدخول إلى البرنامج.': { en: 'Please allow location access to enter the app.', fr: 'Veuillez autoriser la localisation pour entrer.', tr: 'Uygulamaya girmek için konum izni verin.', es: 'Permite el acceso a la ubicación para entrar.', de: 'Bitte erlauben Sie den Standortzugriff.', ru: 'Разрешите доступ к геолокации для входа.', ur: 'ایپ میں داخل ہونے کے لیے مقام کی اجازت دیں۔', hi: 'ऐप में प्रवेश के लिए लोकेशन की अनुमति दें।', id: 'Izinkan akses lokasi untuk masuk.', 'zh-CN': '请允许访问位置以进入应用。' },
+    'إدارة حسابك، اللغة، وتفضيلات البحث': { en:'Manage account, language & search settings', fr:'Gérez compte, langue et paramètres', tr:'Hesap, dil ve arama ayarlarını yönetin', es:'Gestiona cuenta, idioma y ajustes', de:'Konto, Sprache & Einstellungen verwalten', it:'Gestisci account, lingua e preferenze', pt:'Gerencie conta, idioma e preferências', ru:'Управление аккаунтом, языком и настройками', fa:'مدیریت حساب، زبان و تنظیمات جستجو', ur:'اکاؤنٹ، زبان اور سیٹنگز منظم کریں', hi:'खाता, भाषा और सेटिंग्स प्रबंधित करें', bn:'অ্যাকাউন্ট, ভাষা ও সেটিংস পরিচালনা করুন', id:'Kelola akun, bahasa & pengaturan', ms:'Urus akaun, bahasa & tetapan', 'zh-CN':'管理账户、语言和搜索设置', ja:'アカウント・言語・検索設定の管理', ko:'계정, 언어 및 검색 설정 관리', nl:'Beheer account, taal en instellingen', pl:'Zarządzaj kontem, językiem i ustawieniami', uk:'Керуйте акаунтом, мовою та налаштуваннями', sw:'Dhibiti akaunti, lugha na mipangilio', so:'Maamul akoonka, luqadda iyo dejinta', am:'መለያ፣ ቋንቋ እና ቅንብሮችን ያስተዳድሩ', vi:'Quản lý tài khoản, ngôn ngữ & cài đặt' },
+    'الحساب المسجل حالياً': { en:'Signed in as', fr:'Connecté en tant que', tr:'Giriş yapılan hesap', es:'Sesión iniciada', de:'Angemeldet als', it:'Connesso come', pt:'Conectado como', ru:'Текущий аккаунт', fa:'حساب فعلی', ur:'موجودہ اکاؤنٹ', hi:'वर्तमान खाता', bn:'বর্তমান অ্যাকাউন্ট', id:'Masuk sebagai', ms:'Log masuk sebagai', 'zh-CN':'当前账户', ja:'ログイン中', ko:'로그인됨', nl:'Ingelogd als', pl:'Zalogowano jako', uk:'Поточний акаунт', sw:'Umeingia kama', so:'Ku jira sida', am:'የገባው መለያ', vi:'Đăng nhập là' },
+    'متصل': { en:'Online', fr:'En ligne', tr:'Çevrimiçi', es:'En línea', de:'Online', it:'Online', pt:'Online', ru:'В сети', fa:'آنلاین', ur:'آن لائن', hi:'ऑनलाइन', bn:'অনলাইন', id:'Online', ms:'Dalam talian', 'zh-CN':'在线', ja:'オンライン', ko:'온라인', nl:'Online', pl:'Online', uk:'Онлайн', sw:'Mtandaoni', so:'Online', am:'መስመር ላይ', vi:'Trực tuyến' },
+    'تسجيل الخروج': { en:'Sign Out', fr:'Déconnexion', tr:'Çıkış Yap', es:'Cerrar sesión', de:'Abmelden', it:'Esci', pt:'Sair', ru:'Выйти', fa:'خروج', ur:'لاگ آؤٹ', hi:'लॉग आउट', bn:'লগ আউট', id:'Keluar', ms:'Log Keluar', 'zh-CN':'退出', ja:'ログアウト', ko:'로그아웃', nl:'Uitloggen', pl:'Wyloguj', uk:'Вийти', sw:'Ondoka', so:'Ka bax', am:'ውጣ', vi:'Đăng xuất' },
+    'تغيير الحساب': { en:'Switch Account', fr:'Changer compte', tr:'Hesap Değiştir', es:'Cambiar cuenta', de:'Konto wechseln', it:'Cambia account', pt:'Trocar conta', ru:'Сменить аккаунт', fa:'تغییر حساب', ur:'اکاؤنٹ بدلیں', hi:'खाता बदलें', bn:'অ্যাকাউন্ট বদলান', id:'Ganti Akun', ms:'Tukar Akaun', 'zh-CN':'切换账户', ja:'切替', ko:'계정 전환', nl:'Wissel account', pl:'Zmień konto', uk:'Змінити акаунт', sw:'Badili Akaunti', so:'Beddel Akoon', am:'መለያ ቀይር', vi:'Đổi tài khoản' },
+    'حذف الحساب': { en:'Delete Account', fr:'Supprimer', tr:'Hesabı Sil', es:'Eliminar cuenta', de:'Konto löschen', it:'Elimina', pt:'Excluir conta', ru:'Удалить', fa:'حذف حساب', ur:'اکاؤنٹ حذف کریں', hi:'खाता हटाएं', bn:'মুছে ফেলুন', id:'Hapus Akun', ms:'Padam Akaun', 'zh-CN':'删除账户', ja:'削除', ko:'계정 삭제', nl:'Verwijderen', pl:'Usuń konto', uk:'Видалити', sw:'Futa Akaunti', so:'Tirtir Akoon', am:'መለያ ሰርዝ', vi:'Xóa tài khoản' },
+    'لغة البرنامج / Language': { en:'App Language', fr:'Langue', tr:'Uygulama Dili', es:'Idioma', de:'Sprache', it:'Lingua', pt:'Idioma', ru:'Язык', fa:'زبان برنامه', ur:'ایپ کی زبان', hi:'ऐप की भाषा', bn:'অ্যাপের ভাষা', id:'Bahasa Aplikasi', ms:'Bahasa Aplikasi', 'zh-CN':'应用语言', ja:'アプリ言語', ko:'앱 언어', nl:'Taal', pl:'Język', uk:'Мова', sw:'Lugha ya App', so:'Luqadda', am:'የመተግበሪያ ቋንቋ', vi:'Ngôn ngữ' },
+    'تغيير كلمة المرور': { en:'Change Password', fr:'Changer mot de passe', tr:'Şifre Değiştir', es:'Cambiar contraseña', de:'Passwort ändern', it:'Cambia password', pt:'Alterar senha', ru:'Изменить пароль', fa:'تغییر رمز عبور', ur:'پاس ورڈ تبدیل کریں', hi:'पासवर्ड बदलें', bn:'পাসওয়ার্ড পরিবর্তন', id:'Ubah Kata Sandi', ms:'Tukar Kata Laluan', 'zh-CN':'修改密码', ja:'パスワード変更', ko:'비밀번호 변경', nl:'Wachtwoord wijzigen', pl:'Zmień hasło', uk:'Змінити пароль', sw:'Badili Nenosiri', so:'Beddel Furaha', am:'የይለፍ ቃል ቀይር', vi:'Đổi mật khẩu' },
+    'حفظ الرمز': { en:'Save', fr:'Enregistrer', tr:'Kaydet', es:'Guardar', de:'Speichern', it:'Salva', pt:'Salvar', ru:'Сохранить', fa:'ذخیره', ur:'محفوظ کریں', hi:'सहेजें', bn:'সংরক্ষণ', id:'Simpan', ms:'Simpan', 'zh-CN':'保存', ja:'保存', ko:'저장', nl:'Opslaan', pl:'Zapisz', uk:'Зберегти', sw:'Hifadhi', so:'Kaydi', am:'አስቀምጥ', vi:'Lưu' },
+    'إعدادات البحث والخريطة': { en:'Search & Map Settings', fr:'Paramètres recherche', tr:'Arama ve Harita Ayarları', es:'Ajustes de búsqueda', de:'Sucheinstellungen', it:'Impostazioni ricerca', pt:'Configurações de busca', ru:'Настройки поиска', fa:'تنظیمات جستجو و نقشه', ur:'تلاش اور نقشہ سیٹنگز', hi:'खोज और मानचित्र सेटिंग्स', bn:'খোঁজ ও ম্যাপ সেটিংস', id:'Pengaturan Pencarian', ms:'Tetapan Carian', 'zh-CN':'搜索与地图设置', ja:'検索と地図の設定', ko:'검색 및 지도 설정', nl:'Zoekinstellingen', pl:'Ustawienia wyszukiwania', uk:'Налаштування пошуку', sw:'Mipangilio ya Utafutaji', so:'Dejinta Raadinta', am:'የፍለጋ እና ካርታ ቅንብሮች', vi:'Cài đặt tìm kiếm' },
+    'حفظ إعدادات المستخرج': { en:'Save Settings', fr:'Enregistrer', tr:'Ayarları Kaydet', es:'Guardar ajustes', de:'Speichern', it:'Salva impostazioni', pt:'Salvar configurações', ru:'Сохранить настройки', fa:'ذخیره تنظیمات', ur:'سیٹنگز محفوظ کریں', hi:'सेटिंग्स सहेजें', bn:'সেটিংস সংরক্ষণ', id:'Simpan Pengaturan', ms:'Simpan Tetapan', 'zh-CN':'保存设置', ja:'設定を保存', ko:'설정 저장', nl:'Instellingen opslaan', pl:'Zapisz ustawienia', uk:'Зберегти налаштування', sw:'Hifadhi Mipangilio', so:'Kaydi Dejinta', am:'ቅንብሮችን አስቀምጥ', vi:'Lưu cài đặt' },
+    'تسجيل الدخول': { en:'Sign In', fr:'Connexion', tr:'Giriş Yap', es:'Iniciar sesión', de:'Anmelden', it:'Accedi', pt:'Entrar', ru:'Войти', fa:'ورود', ur:'لاگ ان', hi:'लॉग इन', bn:'লগ ইন', id:'Masuk', ms:'Log Masuk', 'zh-CN':'登录', ja:'ログイン', ko:'로그인', nl:'Inloggen', pl:'Zaloguj', uk:'Увійти', sw:'Ingia', so:'Gal', am:'ግባ', vi:'Đăng nhập' },
+    'إنشاء حساب جديد': { en:'Create Account', fr:'Créer un compte', tr:'Hesap Oluştur', es:'Crear cuenta', de:'Konto erstellen', it:'Crea account', pt:'Criar conta', ru:'Создать аккаунт', fa:'ایجاد حساب', ur:'نیا اکاؤنٹ بنائیں', hi:'नया खाता बनाएं', bn:'নতুন অ্যাকাউন্ট', id:'Buat Akun', ms:'Daftar Akaun', 'zh-CN':'创建账户', ja:'新規登録', ko:'계정 만들기', nl:'Account aanmaken', pl:'Utwórz konto', uk:'Створити акаунт', sw:'Fungua Akaunti', so:'Samee Akoon', am:'መለያ ፍጠር', vi:'Tạo tài khoản' },
+    'السماح بالوصول إلى الموقع': { en:'Allow Location Access', fr:'Autoriser localisation', tr:'Konum İznini Ver', es:'Permitir ubicación', de:'Standort erlauben', it:'Consenti posizione', pt:'Permitir localização', ru:'Разрешить геолокацию', fa:'اجازه دسترسی به موقعیت', ur:'مقام کی اجازت دیں', hi:'लोकेशन की अनुमति दें', bn:'অবস্থানের অনুমতি দিন', id:'Izinkan Lokasi', ms:'Benarkan Lokasi', 'zh-CN':'允许访问位置', ja:'位置情報を許可', ko:'위치 권한 허용', nl:'Locatie toestaan', pl:'Zezwól na lokalizację', uk:'Дозволити геолокацію', sw:'Ruhusu Eneo', so:'Oggolow Goobta', am:'ቦታን ፍቀድ', vi:'Cho phép vị trí' },
+    'السماح بالموقع والدخول': { en:'Allow & Enter', fr:'Autoriser et entrer', tr:'İzin Ver ve Gir', es:'Permitir y entrar', de:'Erlauben & Eintreten', it:'Consenti ed entra', pt:'Permitir e entrar', ru:'Разрешить и войти', fa:'اجازه و ورود', ur:'اجازت دیں اور داخل ہوں', hi:'अनुमति दें और प्रवेश करें', bn:'অনুমতি দিন ও প্রবেশ করুন', id:'Izinkan & Masuk', ms:'Benarkan & Masuk', 'zh-CN':'允许并进入', ja:'許可して入る', ko:'허용 및 입장', nl:'Toestaan & Binnen', pl:'Zezwól i wejdź', uk:'Дозволити і увійти', sw:'Ruhusu na Ingia', so:'Oggolow oo Gal', am:'ፍቀድ እና ግባ', vi:'Cho phép & Vào' },
 
     // Placeholders
-    'ابحث عن أي نشاط يدوياً (بقالة، صيدلية، مطعم، شركة...)': { en: 'Search any business (grocery, pharmacy, restaurant, company...)', fr: 'Rechercher une activité (épicerie, pharmacie, restaurant...)', tr: 'Herhangi bir işletme arayın (market, eczane, restoran...)', es: 'Buscar cualquier negocio (tienda, farmacia, restaurante...)', de: 'Beliebiges Geschäft suchen (Apotheke, Restaurant...)', ru: 'Поиск бизнеса (магазин, аптека, ресторан, компания...)', ur: 'کوئی بھی کاروبار تلاش کریں (کریانہ، فارمیسی، ریستوران...)', hi: 'कोई भी व्यवसाय खोजें (किराना, फार्मेसी, रेस्तरां...)', id: 'Cari bisnis apa saja (toko, apotek, restoran...)', 'zh-CN': '搜索任何商家（杂货店、药店、餐厅、公司...）' },
-    'ابحث بالاسم، الحي، أو رقم الهاتف...': { en: 'Search by name, neighborhood, or phone...', fr: 'Rechercher par nom, quartier ou téléphone...', tr: 'İsim, mahalle veya telefonla arayın...', es: 'Buscar por nombre, barrio o teléfono...', de: 'Nach Name, Viertel oder Telefon suchen...', ru: 'Поиск по названию, району или телефону...', ur: 'نام، محلے یا فون نمبر سے تلاش کریں...', hi: 'नाम, क्षेत्र या फ़ोन नंबर से खोजें...', id: 'Cari nama, area, atau nomor HP...', 'zh-CN': '按名称、地区或电话搜索...' },
-    'أدخل كلمة المرور الجديدة...': { en: 'Enter new password...', fr: 'Nouveau mot de passe...', tr: 'Yeni şifre girin...', es: 'Nueva contraseña...', de: 'Neues Passwort...', ru: 'Введите новый пароль...', ur: 'نیا پاس ورڈ درج کریں...', hi: 'नया पासवर्ड दर्ज करें...', id: 'Masukkan kata sandi baru...', 'zh-CN': '输入新密码...' }
+    'ابحث عن أي نشاط يدوياً (بقالة، صيدلية، مطعم، شركة...)': { en:'Search any business (grocery, pharmacy, restaurant...)', fr:'Rechercher une activité (épicerie, pharmacie, restaurant...)', tr:'İşletme arayın (market, eczane, restoran...)', es:'Buscar negocio (tienda, farmacia, restaurante...)', de:'Geschäft suchen (Apotheke, Restaurant...)', it:'Cerca attività (farmacia, ristorante, negozio...)', pt:'Buscar negócio (farmácia, restaurante, loja...)', ru:'Поиск бизнеса (магазин, аптека, ресторан...)', fa:'جستجوی کسب‌وکار (داروخانه، رستوران، شرکت...)', ur:'کوئی بھی کاروبار تلاش کریں...', hi:'कोई भी व्यवसाय खोजें...', bn:'যেকোনো ব্যবসা খুঁজুন...', id:'Cari bisnis apa saja...', ms:'Cari sebarang perniagaan...', 'zh-CN':'搜索任何商家（药店、餐厅、公司...）', ja:'お店や企業を検索...', ko:'업체 검색 (약국, 식당, 회사...)', nl:'Zoek een bedrijf...', pl:'Szukaj firmy...', uk:'Пошук бізнесу...', sw:'Tafuta biashara yoyote...', so:'Raadi ganacsi kasta...', am:'ማንኛውንም ንግድ ፈልግ...', vi:'Tìm kiếm doanh nghiệp...' },
+    'ابحث بالاسم، الحي، أو رقم الهاتف...': { en:'Search by name, area, or phone...', fr:'Rechercher par nom, quartier ou tél...', tr:'İsim, mahalle veya telefonla arayın...', es:'Buscar por nombre, barrio o teléfono...', de:'Nach Name, Viertel oder Telefon suchen...', it:'Cerca per nome, zona o telefono...', pt:'Buscar por nome, bairro ou telefone...', ru:'Поиск по названию, району или телефону...', fa:'جستجو با نام، محله یا شماره تلفن...', ur:'نام، محلے یا فون نمبر سے تلاش کریں...', hi:'नाम, क्षेत्र या फ़ोन से खोजें...', bn:'নাম, এলাকা বা ফোন দিয়ে খুঁজুন...', id:'Cari nama, area, atau nomor HP...', ms:'Cari nama, kawasan atau telefon...', 'zh-CN':'按名称、地区或电话搜索...', ja:'名前・地域・電話番号で検索...', ko:'이름, 지역 또는 전화번호 검색...', nl:'Zoek op naam, wijk of telefoon...', pl:'Szukaj po nazwie, dzielnicy lub telefonie...', uk:'Пошук за назвою, районом або телефоном...', sw:'Tafuta kwa jina, eneo au simu...', so:'Ku raadi magac, xaafad ama lambar...', am:'በስም፣ አካባቢ ወይም ስልክ ፈልግ...', vi:'Tìm theo tên, khu vực hoặc SĐT...' }
   };
 
-  // Dynamic partial-phrase replacements (for live scan counters like "الخلايا: 0 / 36", "صافي بدون تكرار: 120 موقع")
   const DYNAMIC_REPLACEMENTS = [
-    { re: /الخلايا\s*:/g, map: { en: 'Cells:', fr: 'Cellules :', tr: 'Hücre:', es: 'Celdas:', de: 'Zellen:', ru: 'Ячейки:', ur: 'سیلز:', hi: 'सेल्स:', id: 'Sel:', 'zh-CN': '网格:' } },
-    { re: /صافي بدون تكرار\s*:/g, map: { en: 'Unique places:', fr: 'Lieux uniques :', tr: 'Benzersiz:', es: 'Únicos:', de: 'Eindeutig:', ru: 'Уникальных:', ur: 'خالص مقامات:', hi: 'अद्वितीय:', id: 'Unik:', 'zh-CN': '去重结果:' } },
-    { re: /جارِ البحث السريع عن/g, map: { en: 'Quick searching for', fr: 'Recherche rapide :', tr: 'Hızlı aranıyor:', es: 'Buscando rápido:', de: 'Schnellsuche:', ru: 'Быстрый поиск:', ur: 'فوری تلاش:', hi: 'त्वरित खोज:', id: 'Mencari cepat:', 'zh-CN': '正在快速搜索' } },
-    { re: /تقسيم تلقائي للخلايا المزدحمة/g, map: { en: 'Auto-splitting dense cells', fr: 'Découpage auto des zones', tr: 'Yoğun hücreler bölünüyor', es: 'Dividiendo zonas densas', de: 'Dichte Zellen teilen', ru: 'Разбиение плотных ячеек', ur: 'گنجان علاقوں کی تقسیم', hi: 'घने क्षेत्र विभाजित हो रहे हैं', id: 'Membagi sel padat', 'zh-CN': '正在自动细分密集区域' } }
+    { re: /الخلايا\s*:/g, map: { en:'Cells:', fr:'Cellules :', tr:'Hücre:', es:'Celdas:', de:'Zellen:', it:'Celle:', pt:'Células:', ru:'Ячейки:', fa:'سلول‌ها:', ur:'سیلز:', hi:'सेल्स:', bn:'সেল:', id:'Sel:', ms:'Sel:', 'zh-CN':'网格:', ja:'セル:', ko:'셀:', nl:'Cellen:', pl:'Komórki:', uk:'Комірки:', sw:'Seli:', so:'Unugyo:', am:'ሴሎች:', vi:'Ô:' } },
+    { re: /صافي بدون تكرار\s*:/g, map: { en:'Unique places:', fr:'Lieux uniques :', tr:'Benzersiz:', es:'Únicos:', de:'Eindeutig:', it:'Unici:', pt:'Únicos:', ru:'Уникальных:', fa:'نتایج یکتا:', ur:'خالص مقامات:', hi:'अद्वितीय:', bn:'ইউনিক:', id:'Unik:', ms:'Unik:', 'zh-CN':'去重结果:', ja:'重複なし:', ko:'고유 결과:', nl:'Uniek:', pl:'Unikalne:', uk:'Унікальних:', sw:'Maeneo halisi:', so:'Goobo gaar ah:', am:'ልዩ ቦታዎች:', vi:'Kết quả duy nhất:' } }
   ];
 
   let currentLang = 'ar';
@@ -174,33 +166,37 @@
     while ((n = walker.nextNode())) nodes.push(n);
 
     for (const node of nodes) {
-      if (node.__i18nOrig === undefined) {
-        node.__i18nOrig = node.nodeValue;
-      }
+      if (node.__i18nOrig === undefined) node.__i18nOrig = node.nodeValue;
       const base = node.__i18nOrig;
       const target = lang === 'ar' ? base : translateText(base, lang);
-      if (node.nodeValue !== target) {
-        node.nodeValue = target;
-      }
+      if (node.nodeValue !== target) node.nodeValue = target;
     }
 
-    // Translate placeholders & titles
     if (root.querySelectorAll) {
       root.querySelectorAll('input[placeholder], textarea[placeholder]').forEach((el) => {
-        if (el.dataset.i18nOrigPh === undefined) {
-          el.dataset.i18nOrigPh = el.getAttribute('placeholder') || '';
-        }
+        if (el.dataset.i18nOrigPh === undefined) el.dataset.i18nOrigPh = el.getAttribute('placeholder') || '';
         const origPh = el.dataset.i18nOrigPh;
         const nextPh = lang === 'ar' ? origPh : translateText(origPh, lang);
-        if (el.getAttribute('placeholder') !== nextPh) {
-          el.setAttribute('placeholder', nextPh);
-        }
+        if (el.getAttribute('placeholder') !== nextPh) el.setAttribute('placeholder', nextPh);
       });
     }
   }
 
+  function populateSelectOptions(sel) {
+    if (!sel) return;
+    sel.innerHTML = '';
+    for (const opt of LANG_OPTIONS) {
+      const o = document.createElement('option');
+      o.value = opt.code;
+      o.textContent = opt.label;
+      sel.appendChild(o);
+    }
+    sel.value = currentLang;
+  }
+
   function syncAllLanguageSelects(lang) {
     document.querySelectorAll('#settingsLanguageSelect, .native-lang-select').forEach((sel) => {
+      if (sel.options.length !== LANG_OPTIONS.length) populateSelectOptions(sel);
       if (sel.value !== lang) sel.value = lang;
     });
   }
@@ -213,13 +209,7 @@
     sel.className = 'native-lang-select w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-2.5 py-2 text-xs font-bold text-white focus:outline-none cursor-pointer';
     sel.setAttribute('aria-label', 'Language / اللغة');
     sel.setAttribute('data-i18n-skip', '1');
-    for (const opt of LANG_OPTIONS) {
-      const o = document.createElement('option');
-      o.value = opt.code;
-      o.textContent = opt.label;
-      sel.appendChild(o);
-    }
-    sel.value = currentLang;
+    populateSelectOptions(sel);
     sel.addEventListener('change', () => window.applyNativeAppLanguage(sel.value));
     slot.appendChild(sel);
   }
@@ -229,7 +219,6 @@
     currentLang = code;
     try {
       localStorage.setItem(STORAGE_KEY, code);
-      // Clear any leftover Google Translate cookie so external GT widget NEVER activates
       document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; path=/';
       document.cookie = 'googtrans=; expires=Thu, 01 Jan 1970 00:00:00 GMT; domain=' + window.location.hostname + '; path=/';
     } catch (_) {}
@@ -275,6 +264,9 @@
       const s = localStorage.getItem(STORAGE_KEY);
       if (s && LANG_OPTIONS.some((l) => l.code === s)) saved = s;
     } catch (_) {}
+    currentLang = saved;
+    const settingsSel = document.getElementById('settingsLanguageSelect');
+    if (settingsSel) populateSelectOptions(settingsSel);
     mountNativeSelectIntoSlot('sidebarTranslateSlot');
     mountNativeSelectIntoSlot('loginTranslateSlot');
     window.applyNativeAppLanguage(saved);

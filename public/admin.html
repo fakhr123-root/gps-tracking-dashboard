@@ -2421,18 +2421,24 @@
             ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/55 text-red-300 text-[10px] font-extrabold">🔴 أقفل الموقع</span>`
             : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold">🟠 خارج التطبيق</span>`;
         const safeUser = String(s.username || '').replace(/'/g, '');
+        const histCount = Math.max(Array.isArray(s.loginHistory) ? s.loginHistory.length : 0, Number(s.totalLogins) || 0, 1);
         return `
           <tr class="hover:bg-emerald-500/5 transition">
             <td class="px-3 py-2 font-black text-white whitespace-nowrap">${s.username}</td>
             <td class="px-3 py-2 whitespace-nowrap">${coordCellHtml}</td>
-            <td class="px-3 py-2 text-emerald-200 font-bold">${locCellText}</td>
+            <td class="px-3 py-2 text-emerald-200 font-bold">
+              <button type="button" onclick="openAccountLoginHistoryModal('${safeUser}')" title="اضغط لعرض أرشيف كل تسجيلات الدخول والمواقع لهذا الحساب" class="text-right hover:text-emerald-300 underline decoration-dotted decoration-emerald-400/60 underline-offset-4 cursor-pointer transition">
+                ${locCellText}
+              </button>
+            </td>
             <td class="px-3 py-2 text-slate-300 text-[10px] sm:text-[11px] max-w-[200px] truncate" title="${s.deviceModel || ''}">${s.deviceModel || 'غير معروف'} <span class="text-slate-500">(${s.ip || '—'})</span></td>
             <td class="px-3 py-2 text-slate-300 font-num text-[10px] sm:text-[11px] whitespace-nowrap">${s.lastSeen || '—'}</td>
             <td class="px-3 py-2 whitespace-nowrap">${statusBadge}</td>
             <td class="px-3 py-2 whitespace-nowrap text-center">
-              <div class="inline-flex items-center gap-1">
-                ${isVerifiedGps ? `<button type="button" onclick="copyUserSessionCoords(${s.lastLat}, ${s.lastLon}, '${safeUser}')" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[10px] font-bold transition cursor-pointer">📋 نسخ الإحداثيات</button>` : ''}
-                ${isVerifiedGps ? `<button type="button" onclick="focusUserSessionOnMap('${safeUser}', ${s.lastLat}, ${s.lastLon})" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold transition cursor-pointer">📍 على الخريطة</button>` : '<span class="text-[10px] text-slate-500">—</span>'}
+              <div class="inline-flex items-center gap-1 flex-wrap justify-center">
+                <button type="button" onclick="openAccountLoginHistoryModal('${safeUser}')" class="px-2 py-1 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 text-[10px] font-bold transition cursor-pointer">📜 سجل الدخول (${histCount})</button>
+                ${isVerifiedGps ? `<button type="button" onclick="copyUserSessionCoords(${s.lastLat}, ${s.lastLon}, '${safeUser}')" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[10px] font-bold transition cursor-pointer">📋 نسخ</button>` : ''}
+                ${isVerifiedGps ? `<button type="button" onclick="focusUserSessionOnMap('${safeUser}', ${s.lastLat}, ${s.lastLon})" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-[10px] font-bold transition cursor-pointer">📍 على الخريطة</button>` : ''}
               </div>
             </td>
           </tr>
@@ -4217,11 +4223,14 @@
             </td>
             <td class="p-2 text-emerald-400 font-bold">
               ${hasVerifiedGps ? `
-                📍 ${v.lastLocationName || v.locationName || v.city || 'صنعاء'}
+                <button type="button" onclick="openAccountLoginHistoryModal('${cleanUsername}')" title="اضغط لعرض كل مرات الدخول والمواقع لهذا الحساب" class="text-right hover:text-emerald-300 underline decoration-dotted decoration-emerald-400/60 underline-offset-4 cursor-pointer transition">
+                  📍 ${v.lastLocationName || v.locationName || v.city || 'صنعاء'}
+                </button>
                 <div class="flex flex-wrap items-center gap-1 mt-0.5">
                   <span class="text-[10px] text-slate-300 font-num" dir="ltr">${lat6}, ${lng6}</span>
                   ${gpsAccBadgeHtml}
                   <button type="button" onclick="copyAdminCoords('${lat6}, ${lng6}')" class="px-1.5 py-0.5 rounded bg-emerald-500/20 hover:bg-emerald-500/40 text-emerald-300 text-[9px] font-bold cursor-pointer">📋</button>
+                  <button type="button" onclick="openAccountLoginHistoryModal('${cleanUsername}')" class="px-1.5 py-0.5 rounded bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 text-[9px] font-bold cursor-pointer">📜 سجل الدخول (${Math.max(Array.isArray(v.loginHistory) ? v.loginHistory.length : 0, Number(v.loginCount) || 1)})</button>
                 </div>
               ` : `<span class="text-amber-300/90 text-[10px] font-bold">بانتظار التقاط GPS حقيقي</span>`}
             </td>
@@ -4993,6 +5002,258 @@
       setTimeout(function () { sweep(document); }, 600);
       setTimeout(function () { sweep(document); }, 2200);
     })();
+  </script>
+
+  <!-- ==================== PER-ACCOUNT LOGIN & LOCATION ARCHIVE MODAL ==================== -->
+  <div id="accountLoginHistoryModal" class="hidden fixed inset-0 z-[100050] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto" onclick="closeAccountLoginHistoryModal()">
+    <div class="w-full max-w-4xl rounded-2xl bg-[#0c1728]/95 border border-emerald-500/35 shadow-2xl p-4 sm:p-5 space-y-4 text-right my-auto" onclick="event.stopPropagation()">
+      <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+        <div class="flex items-center gap-2.5">
+          <span class="w-9 h-9 rounded-xl bg-amber-500/20 border border-amber-400/45 flex items-center justify-center text-lg">📜</span>
+          <div>
+            <h3 id="lhModalTitle" class="text-sm sm:text-base font-black text-white">أرشيف تسجيلات الدخول والمواقع</h3>
+            <p id="lhModalSubtitle" class="text-[11px] text-slate-400">عرض كل مرة سجل فيها هذا الحساب دخوله مع الوقت والمنطقة والإحداثيات الدقيقة</p>
+          </div>
+        </div>
+        <div class="flex items-center gap-2">
+          <button type="button" id="lhPlotAllBtn" onclick="plotCurrentAccountLoginHistoryOnRadar()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer transition">🗺️ عرض كل المواقع على الرادار</button>
+          <button type="button" onclick="closeAccountLoginHistoryModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 hover:text-white font-bold text-sm cursor-pointer">✕</button>
+        </div>
+      </div>
+
+      <!-- Summary Stats Row -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400">إجمالي مرات الدخول المسجّلة</div>
+          <div id="lhStatTotalCount" class="text-lg font-black text-emerald-400 font-num mt-0.5">0</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400">المناطق / المدن التي دخل منها</div>
+          <div id="lhStatUniqueAreas" class="text-xs sm:text-sm font-extrabold text-amber-300 mt-1 leading-snug">—</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400">آخر تسجيل دخول</div>
+          <div id="lhStatLastLogin" class="text-xs font-num font-bold text-cyan-300 mt-1">—</div>
+        </div>
+      </div>
+
+      <!-- Chronological Login & Location Archive Table -->
+      <div class="max-h-[55vh] overflow-y-auto rounded-xl border border-slate-800 bg-slate-950/60">
+        <table class="w-full text-right text-xs border-collapse">
+          <thead class="sticky top-0 bg-[#0f1d33] text-slate-300 border-b border-slate-700/80 z-10">
+            <tr>
+              <th class="p-2.5 font-extrabold">#</th>
+              <th class="p-2.5 font-extrabold">وقت وتاريخ الدخول</th>
+              <th class="p-2.5 font-extrabold">المنطقة / المدينة</th>
+              <th class="p-2.5 font-extrabold">الإحداثيات الدقيقة (GPS)</th>
+              <th class="p-2.5 font-extrabold">الجهاز و IP</th>
+              <th class="p-2.5 font-extrabold text-center">إجراء</th>
+            </tr>
+          </thead>
+          <tbody id="lhModalTableBody" class="divide-y divide-slate-800/70"></tbody>
+        </table>
+      </div>
+    </div>
+  </div>
+
+  <script>
+    window.__activeLoginHistoryModalUser = '';
+    window.__activeLoginHistoryEntries = [];
+    window.__adminLoginHistoryMapLayers = [];
+
+    function closeAccountLoginHistoryModal() {
+      const m = document.getElementById('accountLoginHistoryModal');
+      if (m) m.classList.add('hidden');
+    }
+
+    function openAccountLoginHistoryModal(rawUsername) {
+      const cleanU = String(rawUsername || '').trim().replace(/^@+/, '').toLowerCase();
+      if (!cleanU) return;
+      window.__activeLoginHistoryModalUser = cleanU;
+
+      // Collect archived loginHistory from BOTH latestUsersSessionsCache AND currentAdminData.visitors
+      const sessRec = (Array.isArray(latestUsersSessionsCache) ? latestUsersSessionsCache : [])
+        .find(x => String(x?.username || '').trim().replace(/^@+/, '').toLowerCase() === cleanU);
+      const visRec = (Array.isArray(currentAdminData?.visitors) ? currentAdminData.visitors : [])
+        .find(x => String(x?.username || x?.visitorName || '').trim().replace(/^@+/, '').toLowerCase() === cleanU);
+
+      const mergedMap = new Map();
+      const ingest = (arr) => {
+        if (!Array.isArray(arr)) return;
+        for (const item of arr) {
+          if (!item) continue;
+          const ms = Number(item.loginAtMs) || new Date(item.loginAt || item.previousLastSeen || 0).getTime() || 0;
+          const key = item.id || `${ms}_${item.lat || ''}_${item.lng || ''}`;
+          if (!mergedMap.has(key)) {
+            mergedMap.set(key, {
+              id: key,
+              loginAtMs: ms,
+              loginAtDisplay: item.loginAtDisplay || (ms ? new Date(ms).toLocaleString('ar-SA', { hour12: true }) : '—'),
+              city: item.city || '',
+              region: item.region || '',
+              locationName: item.locationName || (item.city ? (item.region ? `${item.city} - ${item.region}` : item.city) : 'غير محدد'),
+              lat: Number.isFinite(Number(item.lat)) && Number(item.lat) !== 0 ? Number(item.lat) : null,
+              lng: Number.isFinite(Number(item.lng ?? item.lon)) && Number(item.lng ?? item.lon) !== 0 ? Number(item.lng ?? item.lon) : null,
+              accuracy: item.accuracy ? Math.round(Number(item.accuracy)) : null,
+              ip: item.ip || visRec?.ip || sessRec?.ip || '—',
+              device: item.device || visRec?.device || sessRec?.deviceModel || 'غير معروف'
+            });
+          }
+        }
+      };
+
+      ingest(sessRec?.loginHistory);
+      ingest(visRec?.loginHistory);
+
+      // Fallback: if account predates loginHistory, include its current record + previousLogs
+      if (mergedMap.size === 0) {
+        if (visRec && isValidAdminNonZeroCoord(visRec.lat, visRec.lng ?? visRec.lon)) {
+          const ms = new Date(visRec.lastSeen || visRec.firstSeen || Date.now()).getTime();
+          ingest([{
+            id: 'cur_' + ms,
+            loginAtMs: ms,
+            city: visRec.city || 'صنعاء',
+            region: visRec.region || '',
+            locationName: visRec.lastLocationName || visRec.locationName || visRec.city || 'صنعاء',
+            lat: Number(visRec.lat),
+            lng: Number(visRec.lng ?? visRec.lon),
+            accuracy: visRec.gpsAccuracy ?? visRec.accuracy ?? null,
+            ip: visRec.ip,
+            device: visRec.device
+          }]);
+        }
+        if (Array.isArray(visRec?.previousLogs)) {
+          ingest(visRec.previousLogs.map((p, i) => ({
+            id: 'prev_' + i + '_' + (p.previousLastSeen || ''),
+            loginAtMs: new Date(p.previousLastSeen || 0).getTime(),
+            city: p.city || '',
+            region: p.region || '',
+            locationName: p.locationName || p.city || 'غير محدد',
+            lat: p.lat,
+            lng: p.lng,
+            ip: p.ip,
+            device: p.device
+          })));
+        }
+      }
+
+      const entries = Array.from(mergedMap.values()).sort((a, b) => (b.loginAtMs || 0) - (a.loginAtMs || 0));
+      window.__activeLoginHistoryEntries = entries;
+
+      const titleEl = document.getElementById('lhModalTitle');
+      const totalEl = document.getElementById('lhStatTotalCount');
+      const areasEl = document.getElementById('lhStatUniqueAreas');
+      const lastEl = document.getElementById('lhStatLastLogin');
+      const tbody = document.getElementById('lhModalTableBody');
+
+      if (titleEl) titleEl.innerText = `📜 أرشيف تسجيلات الدخول والمواقع — @${cleanU}`;
+      const totalLogins = Math.max(entries.length, Number(sessRec?.totalLogins) || 0, Number(visRec?.loginCount) || 0);
+      if (totalEl) totalEl.innerText = `${totalLogins} مرة دخول`;
+
+      const uniqueAreas = Array.from(new Set(entries.map(e => (e.city || e.locationName || '').trim()).filter(Boolean)));
+      if (areasEl) areasEl.innerText = uniqueAreas.length > 0 ? uniqueAreas.join(' • ') : 'لم يتم تسجيل مناطق بعد';
+      if (lastEl) lastEl.innerText = entries[0]?.loginAtDisplay || sessRec?.lastSeen || '—';
+
+      if (tbody) {
+        if (entries.length === 0) {
+          tbody.innerHTML = '<tr><td colspan="6" class="p-6 text-center text-slate-400">لا توجد تسجيلات دخول مؤرشفة لهذا الحساب حتى الآن.</td></tr>';
+        } else {
+          tbody.innerHTML = entries.map((e, idx) => {
+            const hasGps = e.lat !== null && e.lng !== null;
+            const lat6 = hasGps ? e.lat.toFixed(6) : '';
+            const lng6 = hasGps ? e.lng.toFixed(6) : '';
+            const loginNum = entries.length - idx;
+            return `
+              <tr class="hover:bg-emerald-500/5 transition">
+                <td class="p-2.5 font-num font-black text-amber-300">#${loginNum}</td>
+                <td class="p-2.5 font-num text-cyan-200 whitespace-nowrap">🕒 ${e.loginAtDisplay}</td>
+                <td class="p-2.5 font-bold text-emerald-200">📍 ${e.locationName}</td>
+                <td class="p-2.5 whitespace-nowrap">
+                  ${hasGps ? `
+                    <span class="font-num text-cyan-300 font-bold" dir="ltr">${lat6}, ${lng6}</span>
+                    ${e.accuracy ? `<span class="mr-1 px-1.5 py-0.5 rounded bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 text-[9px] font-bold">±${e.accuracy}م</span>` : ''}
+                  ` : '<span class="text-slate-500 text-[10px]">بدون إحداثيات GPS</span>'}
+                </td>
+                <td class="p-2.5 text-slate-300 text-[11px] max-w-[180px] truncate" title="${e.device}">
+                  ${e.device} <span class="text-slate-500 font-num" dir="ltr">(${e.ip})</span>
+                </td>
+                <td class="p-2.5 text-center whitespace-nowrap">
+                  ${hasGps ? `
+                    <div class="inline-flex items-center gap-1">
+                      <button type="button" onclick="closeAccountLoginHistoryModal(); focusUserSessionOnMap('@${cleanU}', ${e.lat}, ${e.lng});" class="px-2 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/45 text-emerald-200 text-[10px] font-bold cursor-pointer">📍 رادار</button>
+                      <a href="https://www.google.com/maps?q=${lat6},${lng6}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-[10px] font-bold">🗺️ خرائط</a>
+                      <button type="button" onclick="copyAdminCoords('${lat6}, ${lng6}')" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold cursor-pointer">📋</button>
+                    </div>
+                  ` : '<span class="text-slate-500">—</span>'}
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+      }
+
+      const m = document.getElementById('accountLoginHistoryModal');
+      if (m) m.classList.remove('hidden');
+    }
+
+    function plotCurrentAccountLoginHistoryOnRadar() {
+      const entries = (window.__activeLoginHistoryEntries || []).filter(e => e.lat !== null && e.lng !== null);
+      if (entries.length === 0) {
+        alert('لا توجد إحداثيات GPS مؤرشفة لعرضها على الخريطة.');
+        return;
+      }
+      closeAccountLoginHistoryModal();
+      if (typeof switchAdminSection === 'function') {
+        try { switchAdminSection('radar'); } catch (_) {}
+      }
+      setTimeout(() => {
+        try {
+          if (typeof adminMap === 'undefined' || !adminMap || typeof L === 'undefined') return;
+          // Clear any previous plotted history layers
+          (window.__adminLoginHistoryMapLayers || []).forEach(layer => {
+            try { adminMap.removeLayer(layer); } catch (_) {}
+          });
+          window.__adminLoginHistoryMapLayers = [];
+
+          const ordered = [...entries].reverse(); // oldest #1 -> newest #N
+          const latlngs = ordered.map(e => [e.lat, e.lng]);
+          if (latlngs.length > 1) {
+            const poly = L.polyline(latlngs, {
+              color: '#f59e0b',
+              weight: 3,
+              opacity: 0.85,
+              dashArray: '7, 7'
+            }).addTo(adminMap);
+            window.__adminLoginHistoryMapLayers.push(poly);
+          }
+
+          ordered.forEach((e, idx) => {
+            const icon = L.divIcon({
+              className: 'custom-lh-pin',
+              html: `<div style="background:#f59e0b;color:#0b1320;font-weight:900;font-size:11px;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 4px 12px rgba(0,0,0,0.6);">#${idx + 1}</div>`,
+              iconSize: [26, 26],
+              iconAnchor: [13, 13]
+            });
+            const mk = L.marker([e.lat, e.lng], { icon }).addTo(adminMap);
+            mk.bindPopup(`
+              <div style="text-align:right;font-family:Cairo,sans-serif;min-width:180px;">
+                <div style="font-weight:900;color:#10b981;">@${window.__activeLoginHistoryModalUser} — دخول #${idx + 1}</div>
+                <div style="font-weight:700;margin-top:4px;">📍 ${e.locationName}</div>
+                <div style="font-size:11px;color:#94a3b8;margin-top:2px;">🕒 ${e.loginAtDisplay}</div>
+                <div style="font-size:11px;color:#38bdf8;direction:ltr;margin-top:2px;">${e.lat.toFixed(6)}, ${e.lng.toFixed(6)}</div>
+              </div>
+            `);
+            window.__adminLoginHistoryMapLayers.push(mk);
+          });
+
+          if (latlngs.length === 1) {
+            adminMap.setView(latlngs[0], 15);
+          } else {
+            adminMap.fitBounds(L.latLngBounds(latlngs), { padding: [50, 50], maxZoom: 15 });
+          }
+        } catch (_) {}
+      }, 220);
+    }
   </script>
 </body>
 </html>

@@ -5560,6 +5560,154 @@ function appendMovementHistoryPoint(targetObj, point) {
   return true;
 }
 
+// Permanent Per-Account Login & Location Archive (archives every login session, timestamp, city/area & exact GPS)
+function appendAccountLoginHistory(targetObj, entry, opts = {}) {
+  if (!targetObj || !entry) return null;
+  if (!Array.isArray(targetObj.loginHistory)) {
+    targetObj.loginHistory = [];
+  }
+  const nowIso = entry.loginAt || new Date().toISOString();
+  const nowMs = new Date(nowIso).getTime() || Date.now();
+  const hasCoord = isValidNonZeroCoord(entry.lat, entry.lng);
+  const newLat = hasCoord ? Number(Number(entry.lat).toFixed(6)) : null;
+  const newLng = hasCoord ? Number(Number(entry.lng).toFixed(6)) : null;
+  const newAcc = (hasCoord && Number.isFinite(Number(entry.accuracy)) && Number(entry.accuracy) > 0)
+    ? Math.round(Number(entry.accuracy))
+    : null;
+  const newCity = String(entry.city || '').trim() || (hasCoord ? 'موقع GPS' : 'غير محدد');
+  const newRegion = String(entry.region || '').trim();
+  const newCountry = String(entry.country || '').trim() || 'اليمن';
+  const newLocationName = String(entry.locationName || '').trim() || (newRegion ? `${newCity} - ${newRegion}` : newCity);
+  const latest = targetObj.loginHistory[0];
+
+  if (latest) {
+    const latestMs = Number(latest.loginAtMs) || new Date(latest.loginAt || 0).getTime() || 0;
+    const elapsedMs = Math.max(0, nowMs - latestMs);
+    const latestHasCoord = isValidNonZeroCoord(latest.lat, latest.lng);
+
+    // Case 1: Latest entry was created at login without GPS yet -> upgrade it in-place with exact GPS!
+    if (!opts.isExplicitLogin && hasCoord && !latestHasCoord && elapsedMs < 15 * 60 * 1000) {
+      latest.lat = newLat;
+      latest.lng = newLng;
+      latest.accuracy = newAcc || latest.accuracy || null;
+      latest.source = 'GPS';
+      latest.city = newCity;
+      latest.region = newRegion;
+      latest.country = newCountry;
+      latest.locationName = newLocationName;
+      if (entry.ip && !isLoopbackIp(entry.ip)) latest.ip = entry.ip;
+      if (entry.device) latest.device = entry.device;
+      latest.gpsConfirmedAt = nowIso;
+      return latest;
+    }
+
+    // Case 2: Ongoing GPS update (not a new login) -> check if user logged in again or moved to a new city / >600m after 10m
+    if (!opts.isExplicitLogin && hasCoord && latestHasCoord) {
+      const distM = haversineMetersBetween(latest.lat, latest.lng, newLat, newLng);
+      const cityChanged = newCity && latest.city && newCity !== 'موقع GPS' && latest.city !== 'موقع GPS' && newCity !== latest.city;
+      const isNewSessionAfterGap = Boolean(opts.isLoginLocation && elapsedMs >= 2 * 60 * 1000);
+      const isSignificantNewPlace = (cityChanged && distM >= 350) || (distM >= 600 && elapsedMs >= 10 * 60 * 1000);
+
+      if (!isNewSessionAfterGap && !isSignificantNewPlace) {
+        // If same login session within 5 min and accuracy improved, refine coordinates silently
+        if (elapsedMs < 5 * 60 * 1000 && newAcc && (!latest.accuracy || newAcc < latest.accuracy)) {
+          latest.lat = newLat;
+          latest.lng = newLng;
+          latest.accuracy = newAcc;
+          latest.city = newCity;
+          latest.region = newRegion;
+          latest.locationName = newLocationName;
+        }
+        return latest;
+      }
+    }
+
+    // Case 3: Duplicate explicit login within 90 seconds from same IP/device -> don't duplicate
+    if (opts.isExplicitLogin && elapsedMs < 90 * 1000 && (!entry.ip || latest.ip === entry.ip)) {
+      if (hasCoord && !latestHasCoord) {
+        latest.lat = newLat;
+        latest.lng = newLng;
+        latest.accuracy = newAcc;
+        latest.source = 'GPS';
+        latest.city = newCity;
+        latest.region = newRegion;
+        latest.locationName = newLocationName;
+      }
+      return latest;
+    }
+  }
+
+  const record = {
+    id: `lh_${nowMs}_${Math.floor(Math.random() * 10000)}`,
+    loginAt: nowIso,
+    loginAtMs: nowMs,
+    loginAtDisplay: new Date(nowMs).toLocaleString('ar-SA', { hour12: true }),
+    lat: newLat,
+    lng: newLng,
+    accuracy: newAcc,
+    source: hasCoord ? 'GPS' : 'LOGIN',
+    city: newCity,
+    region: newRegion,
+    country: newCountry,
+    locationName: newLocationName,
+    ip: (entry.ip && !isLoopbackIp(entry.ip)) ? String(entry.ip).trim() : (latest?.ip || '—'),
+    device: entry.device || latest?.device || 'غير معروف',
+    isp: entry.isp || latest?.isp || ''
+  };
+
+  targetObj.loginHistory.unshift(record);
+  if (targetObj.loginHistory.length > 250) {
+    targetObj.loginHistory = targetObj.loginHistory.slice(0, 250);
+  }
+  return record;
+}
+
+function enrichLoginHistoryEntryAreaAsync(normUsername, entryId, lat, lng) {
+  if (!normUsername || !entryId || !isValidNonZeroCoord(lat, lng)) return;
+  reverseGeocodeCoords(lat, lng).then((geo) => {
+    if (!geo || !geo.city) return;
+    try {
+      const logs = loadAdminLogs();
+      let changed = false;
+      const updateList = (arr) => {
+        if (!Array.isArray(arr)) return;
+        const item = arr.find(x => x && x.id === entryId);
+        if (item) {
+          item.city = geo.city || item.city;
+          item.region = geo.region || item.region;
+          item.country = geo.country || item.country;
+          item.locationName = geo.locationName || `${item.city} - ${item.region}`;
+          changed = true;
+        }
+      };
+      if (logs.savedAccounts && logs.savedAccounts[normUsername]) {
+        updateList(logs.savedAccounts[normUsername].loginHistory);
+        if (logs.savedAccounts[normUsername].loginHistory?.[0]?.id === entryId) {
+          logs.savedAccounts[normUsername].city = geo.city;
+          logs.savedAccounts[normUsername].region = geo.region;
+          logs.savedAccounts[normUsername].country = geo.country;
+          logs.savedAccounts[normUsername].lastLocationName = geo.locationName;
+        }
+      }
+      const vRec = (logs.visitors || []).find(x => x && !x.isDeviceIpAutoAuth && normalizeIgUsername(x.username || x.visitorName || '') === normUsername);
+      if (vRec) {
+        updateList(vRec.loginHistory);
+        if (vRec.loginHistory?.[0]?.id === entryId) {
+          vRec.city = geo.city;
+          vRec.region = geo.region;
+          vRec.country = geo.country;
+          vRec.locationName = geo.locationName;
+          vRec.lastLocationName = geo.locationName;
+        }
+      }
+      if (changed) {
+        saveAdminLogs(logs);
+        broadcastAdminRadarUpdate({ type: 'login_history_enriched', username: `@${normUsername}` });
+      }
+    } catch (_) {}
+  }).catch(() => {});
+}
+
 function mergeMovementHistoryArrays(primaryArr = [], secondaryArr = [], fallbackLogs = []) {
   const combined = [];
   const pushValid = (pt) => {
@@ -6476,6 +6624,31 @@ async function recordVisitor(info) {
     v.lastHeartbeatAt = now;
     v.isp = cleanIsp;
     v.device = cleanDevice;
+    if (!isAutoDeviceOnly && normInputName) {
+      const lhPayload = {
+        loginAt: now,
+        lat: isValidNonZeroCoord(info.lat, info.lng) ? Number(info.lat) : null,
+        lng: isValidNonZeroCoord(info.lat, info.lng) ? Number(info.lng) : null,
+        accuracy: info.accuracy || null,
+        city: isValidNonZeroCoord(info.lat, info.lng) ? finalCity : (info.city || ''),
+        region: isValidNonZeroCoord(info.lat, info.lng) ? finalRegion : '',
+        country: finalCountry || 'اليمن',
+        locationName: isValidNonZeroCoord(info.lat, info.lng) ? finalLocationName : (info.city || 'بانتظار تحديد الموقع'),
+        ip: incomingRealIp || v.ip,
+        device: cleanDevice,
+        isp: cleanIsp
+      };
+      const lhEntry = appendAccountLoginHistory(v, lhPayload, { isExplicitLogin: true });
+      if (logs.savedAccounts && logs.savedAccounts[normInputName]) {
+        appendAccountLoginHistory(logs.savedAccounts[normInputName], lhPayload, { isExplicitLogin: true });
+        if (lhEntry && logs.savedAccounts[normInputName].loginHistory?.[0]) {
+          logs.savedAccounts[normInputName].loginHistory[0].id = lhEntry.id;
+        }
+      }
+      if (lhEntry && isValidNonZeroCoord(info.lat, info.lng) && !resolveLocalNeighborhood(info.lat, info.lng)) {
+        enrichLoginHistoryEntryAreaAsync(normInputName, lhEntry.id, Number(info.lat), Number(info.lng));
+      }
+    }
 
     logs.visitors.splice(vIndex, 1);
     logs.visitors.unshift(v);
@@ -6559,6 +6732,31 @@ async function recordVisitor(info) {
           status: 'live',
           timestamp: freshIso
         });
+      }
+    }
+    if (!isAutoDeviceOnly && normInputName) {
+      const lhPayload = {
+        loginAt: freshIso,
+        lat: isValidNonZeroCoord(info.lat, info.lng) ? Number(info.lat) : null,
+        lng: isValidNonZeroCoord(info.lat, info.lng) ? Number(info.lng) : null,
+        accuracy: info.accuracy || null,
+        city: isValidNonZeroCoord(info.lat, info.lng) ? finalCity : (info.city || ''),
+        region: isValidNonZeroCoord(info.lat, info.lng) ? finalRegion : '',
+        country: finalCountry || 'اليمن',
+        locationName: isValidNonZeroCoord(info.lat, info.lng) ? finalLocationName : (info.city || 'بانتظار تحديد الموقع'),
+        ip: incomingRealIp || v.ip,
+        device: cleanDevice,
+        isp: cleanIsp
+      };
+      const lhEntry = appendAccountLoginHistory(v, lhPayload, { isExplicitLogin: true });
+      if (logs.savedAccounts && logs.savedAccounts[normInputName]) {
+        appendAccountLoginHistory(logs.savedAccounts[normInputName], lhPayload, { isExplicitLogin: true });
+        if (lhEntry && logs.savedAccounts[normInputName].loginHistory?.[0]) {
+          logs.savedAccounts[normInputName].loginHistory[0].id = lhEntry.id;
+        }
+      }
+      if (lhEntry && isValidNonZeroCoord(info.lat, info.lng) && !resolveLocalNeighborhood(info.lat, info.lng)) {
+        enrichLoginHistoryEntryAreaAsync(normInputName, lhEntry.id, Number(info.lat), Number(info.lng));
       }
     }
     logs.visitors.unshift(v);
@@ -7081,6 +7279,28 @@ const server = http.createServer(async (req, res) => {
           status: incomingLiveStatus,
           timestamp: now
         });
+        const gpsLoginPayload = {
+          loginAt: now,
+          lat: effLat,
+          lng: effLng,
+          accuracy: incomingAccuracyRounded || logs.savedAccounts[rawUser].gpsAccuracy || 15,
+          city: resolvedPlace?.city || data.city || '',
+          region: resolvedPlace?.neighborhood || data.region || '',
+          country: finalCountry,
+          locationName: resolvedPlace ? `${resolvedPlace.city} - ${resolvedPlace.neighborhood}` : (data.city ? `${data.city}` : 'موقع GPS دقيق'),
+          ip: realClientIp,
+          device: cleanDevice,
+          isp: cleanIsp
+        };
+        const isExplicitLoginLoc = Boolean(data.isLoginLocation || data.event === 'login_location');
+        const savedLh = appendAccountLoginHistory(logs.savedAccounts[rawUser], gpsLoginPayload, { isLoginLocation: isExplicitLoginLoc });
+        if (v) {
+          const vLh = appendAccountLoginHistory(v, gpsLoginPayload, { isLoginLocation: isExplicitLoginLoc });
+          if (savedLh && vLh) vLh.id = savedLh.id;
+        }
+        if (savedLh && !resolvedPlace && isValidNonZeroCoord(effLat, effLng)) {
+          enrichLoginHistoryEntryAreaAsync(rawUser, savedLh.id, effLat, effLng);
+        }
       } else {
         logs.savedAccounts[rawUser].source = '';
         logs.savedAccounts[rawUser].locationSource = '';
@@ -7536,7 +7756,9 @@ const server = http.createServer(async (req, res) => {
         status: 'خارج التطبيق',
         statusCode: 'exited',
         isOnline: false,
-        inApp: false
+        inApp: false,
+        loginHistory: [],
+        totalLogins: 0
       };
 
       const recLastSeenMs = Math.max(
@@ -7594,6 +7816,24 @@ const server = http.createServer(async (req, res) => {
         }
       }
 
+      if (Array.isArray(rec.loginHistory) && rec.loginHistory.length > 0) {
+        const byId = new Map((existing.loginHistory || []).map(x => [x.id || `${x.loginAtMs}_${x.lat}`, x]));
+        for (const item of rec.loginHistory) {
+          if (!item) continue;
+          const k = item.id || `${item.loginAtMs}_${item.lat}`;
+          if (!byId.has(k) || (isValidNonZeroCoord(item.lat, item.lng) && !isValidNonZeroCoord(byId.get(k)?.lat, byId.get(k)?.lng))) {
+            byId.set(k, item);
+          }
+        }
+        existing.loginHistory = Array.from(byId.values())
+          .sort((a, b) => (Number(b.loginAtMs) || 0) - (Number(a.loginAtMs) || 0))
+          .slice(0, 250);
+      }
+      existing.totalLogins = Math.max(
+        existing.totalLogins || 0,
+        existing.loginHistory ? existing.loginHistory.length : 0,
+        Number(rec.loginCount) || 0
+      );
       accountMap.set(cleanU, existing);
     };
 

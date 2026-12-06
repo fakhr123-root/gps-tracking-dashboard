@@ -12446,7 +12446,7 @@
 
       if (isDeniedOrError) {
         if (descEl) {
-          descEl.innerText = 'يرجى السماح بصلاحية الموقع من إعدادات المتصفح أو الجهاز ثم الضغط على الزر أدناه.';
+          descEl.innerText = 'تم حظر صلاحية الموقع سابقاً في المتصفح. لتفعيلها: اضغط على أيقونة الإعدادات (⚙️) بجانب رابط الموقع في الأعلى ← الأذونات ← الموقع الجغرافي ← سماح، ثم اضغط على الزر أدناه.';
         }
         if (guideEl) {
           guideEl.classList.add('hidden');
@@ -12865,8 +12865,8 @@
           unlockAppFromGpsGatekeeper();
           if (session.hasSession) startLiveGpsLocationWatcher();
         } else {
-          // 'prompt': show Location Allow screen FIRST before Login and request permission
-          window.verifyAndStreamDeviceLocation(false);
+          // 'prompt': show Location Allow screen cleanly and wait for user click so Chrome/Safari ALWAYS displays the permission popup!
+          lockAppWithGpsGatekeeper('prompt', 0);
         }
         if (!gpsPermissionListenerAttached) {
           gpsPermissionListenerAttached = true;

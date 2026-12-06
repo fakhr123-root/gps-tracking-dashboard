@@ -12448,12 +12448,12 @@
 
       if (isPermissionDenied) {
         if (descEl) {
-          descEl.innerText = 'صلاحية الموقع غير مفعّلة في المتصفح. اضغط على أيقونة الإعدادات (⚙️) بجانب الرابط في الأعلى ← الأذونات ← الموقع ← سماح (أو افتح الرابط في متصفح Chrome).';
+          descEl.innerText = 'يرجى السماح بالوصول إلى الموقع للدخول إلى شاشة تسجيل الدخول. إذا لم يظهر إشعار المتصفح، اضغط على (⚙️) بجانب الرابط في الأعلى ← الأذونات ← الموقع ← سماح.';
         }
         if (guideEl) guideEl.classList.add('hidden');
         if (msgEl) {
-          msgEl.className = 'py-2 px-3 rounded-xl bg-red-500/15 border border-red-400/50 text-red-300 text-xs font-extrabold text-center';
-          msgEl.innerText = '🔴 يرجى تفعيل صلاحية الموقع في المتصفح ثم الضغط على الزر أدناه';
+          msgEl.className = 'py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/45 text-amber-200 text-xs font-bold text-center';
+          msgEl.innerText = '📍 يرجى السماح بالموقع ثم الضغط على «السماح بالموقع والدخول»';
         }
       } else if (isGpsSwitchOff) {
         if (descEl) {
@@ -12835,16 +12835,12 @@
       clearSilentBackgroundGpsRetryTimer();
       isSingleGpsRequestInFlight = false;
 
-      // Non-blocking behavior: NEVER lock or block the user out of the app!
-      // Silently report GPS off to Admin telemetry and let the user continue seamlessly.
+      // Keep Location Allow required BEFORE login/entry, with a calm always-clickable prompt (never harsh "blocked" lockout)
       if (code === 1 || !window.__hasAcquiredLiveGpsPosition) {
         window.isPhoneGpsCurrentlyEnabled = false;
-        if (liveGpsWatchId !== null && navigator.geolocation) {
-          try { navigator.geolocation.clearWatch(liveGpsWatchId); } catch (e) {}
-          liveGpsWatchId = null;
-        }
+        window.__hasAcquiredLiveGpsPosition = false;
         reportGpsClosedStatusTelemetry(code);
-        unlockAppFromGpsGatekeeper();
+        lockAppWithGpsGatekeeper(code === 1 ? 'denied' : (code === 2 ? 'unavailable' : 'prompt'), code);
         return;
       }
 
@@ -12874,7 +12870,7 @@
         const permissionStatus = await navigator.permissions.query({ name: 'geolocation' });
         if (permissionStatus.state === 'denied') {
           if (session.hasSession) reportGpsClosedStatusTelemetry(1);
-          unlockAppFromGpsGatekeeper();
+          lockAppWithGpsGatekeeper('denied', 1);
         } else if (permissionStatus.state === 'granted') {
           // Location already allowed -> unlock gatekeeper (shows Login if logged out, or enters App if logged in!)
           unlockAppFromGpsGatekeeper();
@@ -13005,7 +13001,11 @@
       if (navigator.permissions && typeof navigator.permissions.query === 'function') {
         navigator.permissions.query({ name: 'geolocation' }).then((pStatus) => {
           if (pStatus.state === 'denied') {
-            unlockAppFromGpsGatekeeper();
+            if (isUserAction) {
+              runSingleGetCurrentPosition();
+            } else {
+              lockAppWithGpsGatekeeper('denied', 1);
+            }
           } else if (pStatus.state === 'granted') {
             unlockAppFromGpsGatekeeper();
             startLiveGpsLocationWatcher();

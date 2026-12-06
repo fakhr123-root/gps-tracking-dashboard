@@ -13029,8 +13029,75 @@
       if (event && typeof event.preventDefault === 'function') event.preventDefault();
       isSingleGpsRequestInFlight = false;
       clearGpsSignalDropGraceTimer();
+      clearGatekeeperSafetyWatchdog();
       enableBackgroundGpsKeepAlive();
-      window.syncUserLiveLocation(true);
+
+      const btn = document.getElementById('btnGpsRequiredRetry');
+      const btnTxt = document.getElementById('btnGpsRequiredRetryText');
+      const msgEl = document.getElementById('gpsRequiredLiveStatusMsg');
+      if (btn) btn.disabled = true;
+      if (btnTxt) btnTxt.innerText = '⏳ جاري طلب صلاحية الموقع...';
+      if (msgEl) {
+        msgEl.className = 'py-2 px-3 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 text-xs font-bold text-center';
+        msgEl.innerText = '📡 يرجى الضغط على «سماح» عند ظهور إشعار المتصفح...';
+      }
+
+      if (!navigator.geolocation) {
+        if (btn) btn.disabled = false;
+        if (btnTxt) btnTxt.innerText = 'السماح بالموقع والدخول';
+        if (msgEl) msgEl.innerText = '⚠️ هذا المتصفح لا يدعم خدمة الموقع. يرجى فتح الرابط في Chrome.';
+        return;
+      }
+
+      // SYNCHRONOUS call inside user click handler (preserves browser user-gesture token!)
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => {
+            if (btn) btn.disabled = false;
+            clearGatekeeperSafetyWatchdog();
+            onValidDeviceGpsPositionAcquired(pos);
+            startLiveGpsLocationWatcher();
+          },
+          (err) => {
+            if (btn) btn.disabled = false;
+            if (btnTxt) btnTxt.innerText = 'السماح بالموقع والدخول';
+            const code = (err && typeof err.code === 'number') ? err.code : 1;
+            if (code === 1) {
+              if (msgEl) {
+                msgEl.className = 'py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold text-center';
+                msgEl.innerText = '⚠️ المتصفح يمنع ظهور الإشعار لأنه مرفوض سابقاً — اضغط على أيقونة (⚙️) بجانب الرابط بالأعلى ← الأذونات ← الموقع ← سماح';
+              }
+            } else if (code === 2) {
+              if (msgEl) {
+                msgEl.className = 'py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold text-center';
+                msgEl.innerText = '⚠️ شغّل زر الموقع (GPS) من شريط الإشعارات في جهازك ثم اضغط الزر مرة أخرى';
+              }
+            } else {
+              if (msgEl) {
+                msgEl.className = 'py-2.5 px-3 rounded-xl bg-amber-500/20 border border-amber-400/60 text-amber-200 text-xs font-extrabold text-center';
+                msgEl.innerText = '⏳ انتهت المهلة — اضغط على «السماح بالموقع والدخول» للمحاولة مجدداً';
+              }
+            }
+          },
+          { enableHighAccuracy: false, timeout: 10000, maximumAge: 60000 }
+        );
+      } catch (e) {
+        if (btn) btn.disabled = false;
+        if (btnTxt) btnTxt.innerText = 'السماح بالموقع والدخول';
+      }
+
+      // Also check permissions API in parallel: if already granted, unlock immediately!
+      try {
+        if (navigator.permissions && typeof navigator.permissions.query === 'function') {
+          navigator.permissions.query({ name: 'geolocation' }).then((pStatus) => {
+            if (pStatus && pStatus.state === 'granted') {
+              if (btn) btn.disabled = false;
+              unlockAppFromGpsGatekeeper();
+              if (getSavedVisitorSession().hasSession) startLiveGpsLocationWatcher();
+            }
+          }).catch(() => {});
+        }
+      } catch (_) {}
     };
 
     function startLiveGpsLocationWatcher() {

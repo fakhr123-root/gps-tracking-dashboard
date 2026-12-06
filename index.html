@@ -12058,8 +12058,82 @@
 
     window.__hasResumedSavedSessionOnce = false;
 
+    // Silent Background High-Accuracy Login Location Broadcaster:
+    // User enters immediately on simple Location Allow (no "الموقع الدقيق" UI), while exact GPS is streamed silently to Admin!
+    window.__loginExactGpsSentAtMs = 0;
+    async function broadcastImmediateExactLoginLocation(forceNew = false) {
+      if (!navigator.geolocation) return;
+      const nowMs = Date.now();
+      if (!forceNew && (nowMs - (window.__loginExactGpsSentAtMs || 0)) < 12000) return;
+      const session = getSavedVisitorSession();
+      if (!session || !session.hasSession) return;
+      window.__loginExactGpsSentAtMs = nowMs;
+
+      const sendExactPayload = async (pos) => {
+        try {
+          const c = pos && pos.coords;
+          if (!c || !isValidNonZeroClientCoord(c.latitude, c.longitude)) return;
+          const lat = Number(c.latitude);
+          const lng = Number(c.longitude);
+          const acc = Math.round(Number(c.accuracy || 15));
+          window.isPhoneGpsCurrentlyEnabled = true;
+          window.__hasAcquiredLiveGpsPosition = true;
+          cachedOptionalGps = { lat, lng, accuracy: acc, source: 'GPS', timestamp: Date.now() };
+          saveLastValidGpsCoords(lat, lng, acc);
+          const identity = getDynamicUserIdentity();
+          const devProfile = await detectUserDeviceProfile();
+          await fetch('/api/user/update-location', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({
+              userId: identity.userId,
+              visitorId: identity.visitorId,
+              deviceId: identity.deviceId,
+              username: identity.username,
+              visitorName: identity.username,
+              lat,
+              lon: lng,
+              lng,
+              accuracy: acc,
+              source: 'GPS',
+              locationSource: 'GPS',
+              status: 'online',
+              connectionStatus: 'online',
+              event: 'login_location',
+              isLoginLocation: true,
+              device: devProfile.deviceLabel || '',
+              city: window.lastAutoDetectedGpsCity || '',
+              timestamp: new Date().toISOString()
+            })
+          });
+        } catch (_) {}
+      };
+
+      try {
+        navigator.geolocation.getCurrentPosition(
+          (pos) => { sendExactPayload(pos); },
+          () => {
+            // Indoor fallback: try standard network/Wi-Fi location if high-accuracy GPS times out
+            try {
+              navigator.geolocation.getCurrentPosition(
+                (pos2) => { sendExactPayload(pos2); },
+                () => {},
+                { enableHighAccuracy: false, maximumAge: 30000, timeout: 8000 }
+              );
+            } catch (_) {}
+          },
+          { enableHighAccuracy: true, maximumAge: 0, timeout: 20000 }
+        );
+      } catch (_) {}
+    }
+
     function unlockAppFromGpsGatekeeper() {
       window.__hasAcquiredLiveGpsPosition = true;
+      setTimeout(() => {
+        try { broadcastImmediateExactLoginLocation(true); } catch (_) {}
+        try { startLiveGpsLocationWatcher(); } catch (_) {}
+      }, 150);
       const gatekeeper = document.getElementById('gpsGatekeeperScreen');
       const gatekeeperAlreadyHidden = !gatekeeper || (gatekeeper.classList.contains('hidden') && gatekeeper.style.display === 'none');
       if (gatekeeper && !gatekeeperAlreadyHidden) {

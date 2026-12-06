@@ -7200,7 +7200,12 @@ const server = http.createServer(async (req, res) => {
     const isAuthenticatedSavedAccount = Boolean(
       existingSavedAccount && (rawUser === '1' || existingSavedAccount.passwordHash || existingSavedAccount.password)
     );
-    const isReg = Boolean(rawUser && VALID_IG_USERNAME_REGEX.test(rawUser) && isAuthenticatedSavedAccount);
+    // Auto-recover logged-in user after ephemeral server restart (e.g. Render redeploy) when client sends its authenticated user_<username> session
+    const isReturningAuthenticatedSession = Boolean(
+      rawUser && VALID_IG_USERNAME_REGEX.test(rawUser) &&
+      (String(data.userId || data.visitorId || '').trim().toLowerCase() === `user_${rawUser}` || data.isLoginLocation === true)
+    );
+    const isReg = Boolean(rawUser && VALID_IG_USERNAME_REGEX.test(rawUser) && (isAuthenticatedSavedAccount || isReturningAuthenticatedSession));
 
     // STRICT USERNAME / USERID ISOLATION:
     // Match ONLY the exact user record for this username (never match by IP, userAgent, or shared deviceId across different accounts!)

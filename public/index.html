@@ -3728,6 +3728,7 @@
         gap: 8px !important;
       }
     }
+      .VIpgJd-ZVi9od-aZ2wEe-wOHMyf, .VIpgJd-ZVi9od-aZ2wEe-OiiCO, .goog-te-spinner-pos, .skiptranslate { display: none !important; visibility: hidden !important; opacity: 0 !important; pointer-events: none !important; }
   </style>
 </head>
 <body class="text-slate-100 flex flex-col justify-between selection:bg-emerald-500 selection:text-slate-950">
@@ -15164,7 +15165,7 @@
       };
     })();
   </script>
-  <script type="text/javascript" src="//translate.google.com/translate_a/element.js?cb=googleTranslateElementInit"></script>
+  <!-- Native built-in i18n engine used instead of Google Translate widget -->
   <script>
     // Desktop sidebar mini icon rail (56px) toggle with persisted preference
     (function initSidebarIconRail() {
@@ -15876,44 +15877,6 @@
     })();
   </script>
 
-  <script id="settings-language-helper">
-    window.applySettingsLanguageSelection = function(langCode) {
-      var code = String(langCode || 'ar').trim();
-      var isRtl = (code === 'ar' || code === 'ur');
-      try {
-        localStorage.setItem('gmaps_manual_lang_override', code);
-        document.documentElement.lang = code;
-        document.documentElement.dir = isRtl ? 'rtl' : 'ltr';
-        var cookieVal = code === 'ar' ? '/ar/ar' : ('/ar/' + code);
-        document.cookie = 'googtrans=' + cookieVal + '; path=/; SameSite=Lax';
-        document.cookie = 'googtrans=' + cookieVal + '; domain=' + window.location.hostname + '; path=/; SameSite=Lax';
-      } catch (_) {}
-      var gtCombo = document.querySelector('.goog-te-combo');
-      if (gtCombo) {
-        gtCombo.value = code;
-        gtCombo.dispatchEvent(new Event('change'));
-        // Re-trigger once after 400ms to ensure dynamically rendered status/results bars translate 100%
-        setTimeout(function() {
-          try {
-            if (gtCombo.value !== code) {
-              gtCombo.value = code;
-              gtCombo.dispatchEvent(new Event('change'));
-            }
-          } catch (_) {}
-        }, 400);
-      } else {
-        window.location.reload();
-      }
-    };
-    (function syncSettingsLangDropdown() {
-      try {
-        var saved = localStorage.getItem('gmaps_manual_lang_override') || 'ar';
-        var sel = document.getElementById('settingsLanguageSelect');
-        if (sel && Array.from(sel.options).some(function(o) { return o.value === saved; })) {
-          sel.value = saved;
-        }
-      } catch (_) {}
-    })();
-  </script>
+    <script src="/i18n.js?v=1"></script>
 </body>
 </html>

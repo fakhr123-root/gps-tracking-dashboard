@@ -3085,101 +3085,175 @@
   </style>
 
   <style id="georadar-laptop-mobile-ui">
-    /* ==================== LAPTOP-GRADE MOBILE UI REDESIGN (<= 899px) ==================== */
+    /* ==================== LAPTOP-GRADE COMPACT MOBILE UI (<= 899px) ==================== */
     @media (max-width: 899px) {
       .app-main-content {
-        padding: calc(env(safe-area-inset-top, 0px) + 10px) 10px calc(env(safe-area-inset-bottom, 0px) + 18px) 10px !important;
-        gap: 10px !important;
+        padding: calc(env(safe-area-inset-top, 0px) + 8px) 8px calc(env(safe-area-inset-bottom, 0px) + 16px) 8px !important;
+        gap: 8px !important;
         width: 100% !important;
         max-width: 100vw !important;
+        box-sizing: border-box !important;
         overflow-x: clip !important;
       }
 
-      /* 1. Sleek Laptop-Matched Frosted-Glass Top Header */
+      /* 1. Sleek Compact Laptop-Matched Frosted-Glass Top Header (Zero Wrapping/Crowding) */
       #appTopHeader {
-        background: rgba(11, 21, 37, 0.78) !important;
+        background: rgba(11, 21, 37, 0.80) !important;
         backdrop-filter: blur(12px) saturate(130%) !important;
         -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
         border: 1px solid rgba(16, 185, 129, 0.22) !important;
-        border-radius: 14px !important;
-        padding: 8px 10px !important;
-        gap: 8px !important;
+        border-radius: 13px !important;
+        padding: 6px 8px !important;
+        gap: 6px !important;
         display: flex !important;
         flex-wrap: wrap !important;
         align-items: center !important;
         justify-content: space-between !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
         box-shadow: 0 8px 22px rgba(2, 6, 23, 0.48), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       }
       #appTopHeader > div:first-child {
         order: 1 !important;
         display: flex !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         width: auto !important;
+        flex-shrink: 0 !important;
       }
       #appTopHeader > div:last-child {
         order: 2 !important;
         display: flex !important;
         align-items: center !important;
-        gap: 6px !important;
+        gap: 4px !important;
         width: auto !important;
         flex-wrap: nowrap !important;
         background: transparent !important;
         border: none !important;
         padding: 0 !important;
+        min-width: 0 !important;
       }
+      /* Keep Locations & Phones counters on ONE clean horizontal line */
+      #appTopHeader > div:last-child > div:first-child {
+        display: inline-flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 5px !important;
+        padding: 2px 7px !important;
+        min-height: 28px !important;
+        border-radius: 9px !important;
+        font-size: 10px !important;
+        white-space: nowrap !important;
+        background: rgba(8, 16, 30, 0.78) !important;
+        border: 1px solid rgba(148, 163, 184, 0.18) !important;
+      }
+      #appTopHeader > div:last-child > div:first-child > div {
+        display: inline-flex !important;
+        flex-wrap: nowrap !important;
+        align-items: center !important;
+        gap: 3px !important;
+        white-space: nowrap !important;
+      }
+      #appTopHeader > div:last-child > div:first-child svg {
+        width: 11px !important;
+        height: 11px !important;
+        flex-shrink: 0 !important;
+      }
+      #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] {
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+        padding: 0 !important;
+        border-radius: 8px !important;
+      }
+      #appTopHeader > div:last-child > button[onclick*="optionalRefreshPage"] svg {
+        width: 13px !important;
+        height: 13px !important;
+      }
+      #appTopHeader .user-avatar-trigger {
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+      }
+      #topHeaderBackBtn {
+        min-height: 28px !important;
+        padding: 2px 7px !important;
+        font-size: 10.5px !important;
+        border-radius: 8px !important;
+        gap: 3px !important;
+      }
+      #topHeaderBackBtn svg {
+        width: 12px !important;
+        height: 12px !important;
+      }
+      #mobileSidebarToggleBtn {
+        display: inline-flex !important;
+        align-items: center !important;
+        justify-content: center !important;
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+        padding: 0 !important;
+        border-radius: 8px !important;
+        font-size: 12px !important;
+        line-height: 1 !important;
+      }
+      #mobileSidebarToggleBtn i,
+      #mobileSidebarToggleBtn svg {
+        margin: 0 !important;
+        display: block !important;
+        line-height: 1 !important;
+      }
+
+      /* 3-Tab Segmented Switcher (Search / Results / Map) */
       #appTopHeader > nav.top-section-tabs {
         order: 3 !important;
         width: 100% !important;
         display: grid !important;
         grid-template-columns: repeat(3, minmax(0, 1fr)) !important;
-        gap: 4px !important;
-        padding: 3px !important;
-        border-radius: 12px !important;
+        gap: 3px !important;
+        padding: 2.5px !important;
+        border-radius: 10px !important;
         background: rgba(8, 16, 30, 0.78) !important;
         border: 1px solid rgba(148, 163, 184, 0.18) !important;
       }
       #appTopHeader .top-section-tab-btn {
-        min-height: 36px !important;
-        padding: 5px 8px !important;
-        font-size: 12.5px !important;
+        min-height: 31px !important;
+        padding: 3px 6px !important;
+        font-size: 11px !important;
         font-weight: 800 !important;
-        border-radius: 9px !important;
+        border-radius: 8px !important;
         justify-content: center !important;
-        gap: 5px !important;
+        gap: 4px !important;
+        white-space: nowrap !important;
       }
-      #topHeaderBackBtn {
-        min-height: 34px !important;
-        padding: 4px 10px !important;
-        font-size: 12px !important;
-        border-radius: 10px !important;
-      }
-      #mobileSidebarToggleBtn {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
-        border-radius: 10px !important;
-      }
-      #appTopHeader .user-avatar-trigger {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
+      #appTopHeader .top-section-tab-btn svg {
+        width: 13px !important;
+        height: 13px !important;
       }
 
-      /* 2. Laptop-Style Search Hero (Transparent Container Over Wallpaper + Full Capsule + Centered Pills) */
+      /* 2. Laptop-Style Compact Search Hero (100% Inside Viewport — Zero Clipping!) */
       #view-search > .studio-card {
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
-        padding: 6px 2px !important;
-        gap: 10px !important;
+        padding: 4px 0 !important;
+        gap: 8px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
+      }
+      #view-search > .studio-card h2 {
+        font-size: 12px !important;
       }
       #searchForm {
         display: flex !important;
         flex-direction: column !important;
-        gap: 10px !important;
+        gap: 8px !important;
+        width: 100% !important;
+        box-sizing: border-box !important;
       }
       .capsule-search-bar {
         background: rgba(11, 21, 37, 0.84) !important;
@@ -3187,52 +3261,88 @@
         -webkit-backdrop-filter: blur(12px) saturate(130%) !important;
         border: 1.5px solid rgba(16, 185, 129, 0.30) !important;
         border-radius: 9999px !important;
-        padding: 5px 10px 5px 5px !important;
-        min-height: 48px !important;
-        gap: 6px !important;
-        box-shadow: 0 10px 26px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
+        padding: 3px 6px !important;
+        min-height: 40px !important;
+        gap: 4px !important;
+        width: 100% !important;
+        max-width: 100% !important;
+        box-sizing: border-box !important;
+        overflow: hidden !important;
+        box-shadow: 0 8px 22px rgba(2, 6, 23, 0.55), inset 0 1px 0 rgba(255, 255, 255, 0.06) !important;
       }
-      /* Keep the signature glowing emerald circular search button visible just like laptop! */
-      #searchBtn {
-        display: inline-flex !important;
-        width: 38px !important;
-        height: 38px !important;
-        min-width: 38px !important;
-        min-height: 38px !important;
+      .capsule-search-bar > svg {
+        width: 14px !important;
+        height: 14px !important;
+        flex-shrink: 0 !important;
       }
       #queryInput {
-        font-size: 13.5px !important;
-        padding: 6px 4px !important;
+        flex: 1 1 0% !important;
         min-width: 0 !important;
+        width: 100% !important;
+        font-size: 11px !important;
+        padding: 4px 2px !important;
+        line-height: 1.35 !important;
+      }
+      #queryInput::placeholder {
+        font-size: 10.5px !important;
       }
       .capsule-city-pill {
-        min-height: 34px !important;
-        padding: 4px 10px !important;
-        font-size: 12px !important;
+        min-height: 28px !important;
+        padding: 2px 7px !important;
+        font-size: 10.5px !important;
         border-radius: 9999px !important;
+        gap: 3px !important;
+        flex-shrink: 0 !important;
+      }
+      .capsule-city-pill svg {
+        width: 12px !important;
+        height: 12px !important;
       }
       .capsule-voice-btn {
-        width: 34px !important;
-        height: 34px !important;
-        min-width: 34px !important;
-        min-height: 34px !important;
+        width: 28px !important;
+        height: 28px !important;
+        min-width: 28px !important;
+        min-height: 28px !important;
+        flex-shrink: 0 !important;
       }
-      /* Centered Primary Emerald Action Button (Identical Silhouette to Laptop) */
-      #btnPrimaryQuickSearch {
-        width: auto !important;
-        min-width: 195px !important;
-        max-width: 260px !important;
-        margin: 2px auto !important;
-        height: 42px !important;
-        min-height: 42px !important;
-        padding: 0 24px !important;
-        border-radius: 9999px !important;
-        font-size: 13.5px !important;
-        font-weight: 800 !important;
-        box-shadow: 0 8px 22px rgba(16, 185, 129, 0.32) !important;
+      .capsule-voice-btn svg {
+        width: 13px !important;
+        height: 13px !important;
+      }
+      /* Compact glowing emerald circular search button — fits 100% inside capsule */
+      #searchBtn {
+        display: inline-flex !important;
+        width: 30px !important;
+        height: 30px !important;
+        min-width: 30px !important;
+        min-height: 30px !important;
+        flex-shrink: 0 !important;
+      }
+      #searchBtn svg {
+        width: 14px !important;
+        height: 14px !important;
       }
 
-      /* Wrapped Centered Category Pills (Identical to Laptop Multi-Row Pill Cloud!) */
+      /* Centered Primary Emerald Action Button */
+      #btnPrimaryQuickSearch {
+        width: auto !important;
+        min-width: 155px !important;
+        max-width: 220px !important;
+        margin: 1px auto !important;
+        height: 35px !important;
+        min-height: 35px !important;
+        padding: 0 18px !important;
+        border-radius: 9999px !important;
+        font-size: 11.5px !important;
+        font-weight: 800 !important;
+        box-shadow: 0 6px 18px rgba(16, 185, 129, 0.30) !important;
+      }
+      #btnPrimaryQuickSearch svg {
+        width: 14px !important;
+        height: 14px !important;
+      }
+
+      /* Compact Wrapped Centered Category & Filter Pills (Full Words, Zero Crowding) */
       .capsule-pill-row,
       #searchForm > div:nth-child(2) > div {
         display: flex !important;
@@ -3240,14 +3350,15 @@
         justify-content: center !important;
         align-items: center !important;
         overflow-x: visible !important;
-        gap: 6px !important;
-        padding: 2px 0 !important;
+        gap: 5px !important;
+        padding: 1px 0 !important;
       }
       .capsule-pill-chip {
-        min-height: 32px !important;
-        padding: 4px 12px !important;
-        font-size: 12px !important;
+        min-height: 26px !important;
+        padding: 2.5px 9px !important;
+        font-size: 10.5px !important;
         font-weight: 700 !important;
+        line-height: 1.25 !important;
         border-radius: 9999px !important;
         background: rgba(11, 21, 37, 0.80) !important;
         backdrop-filter: blur(8px) !important;
@@ -3261,7 +3372,7 @@
         border-color: #34d399 !important;
       }
 
-      /* Always Show Secondary Filters & Action Buttons Directly (No Extra Toggle Drawer, Just Like Laptop!) */
+      /* Always Show Secondary Filters & Action Buttons Directly (Compact & Full Words) */
       #btnToggleMobileSearchSecondary {
         display: none !important;
       }
@@ -3270,11 +3381,11 @@
         display: flex !important;
         flex-direction: column !important;
         align-items: center !important;
-        gap: 8px !important;
+        gap: 6px !important;
         background: transparent !important;
         border: none !important;
         box-shadow: none !important;
-        padding: 2px 0 !important;
+        padding: 1px 0 !important;
       }
       #mobileSearchSecondaryControls > div:last-child {
         display: flex !important;
@@ -3282,28 +3393,43 @@
         flex-wrap: wrap !important;
         justify-content: center !important;
         align-items: center !important;
-        gap: 7px !important;
+        gap: 6px !important;
         width: 100% !important;
       }
       #mobileSearchSecondaryControls > div:last-child > button {
         width: auto !important;
-        min-height: 36px !important;
-        padding: 6px 14px !important;
+        min-height: 31px !important;
+        padding: 4px 11px !important;
         border-radius: 9999px !important;
-        font-size: 12px !important;
+        font-size: 10.5px !important;
         font-weight: 700 !important;
         justify-content: center !important;
+        gap: 4px !important;
+      }
+      #mobileSearchSecondaryControls > div:last-child > button svg {
+        width: 13px !important;
+        height: 13px !important;
       }
 
-      /* 3. Laptop-Style Results Toolbar & Cards on Mobile */
+      /* 3. Compact Laptop-Style Results Toolbar & Cards on Mobile */
       .results-toolbar-card {
-        background: rgba(11, 21, 37, 0.72) !important;
+        background: rgba(11, 21, 37, 0.76) !important;
         backdrop-filter: blur(10px) !important;
         -webkit-backdrop-filter: blur(10px) !important;
         border: 1px solid rgba(16, 185, 129, 0.20) !important;
-        border-radius: 14px !important;
-        padding: 8px 10px !important;
-        gap: 8px !important;
+        border-radius: 12px !important;
+        padding: 6px 8px !important;
+        gap: 6px !important;
+      }
+      .results-toolbar-card button,
+      .results-toolbar-card .results-seg-btn {
+        font-size: 10.5px !important;
+        min-height: 32px !important;
+        padding: 4px 8px !important;
+      }
+      #inResultsSearchInput,
+      #sortSelect {
+        font-size: 11px !important;
       }
       #inResultsSearchBarCard {
         background: transparent !important;
@@ -3313,21 +3439,28 @@
       #bentoCardsWrapper:not(.hidden) {
         display: grid !important;
         grid-template-columns: minmax(0, 1fr) !important;
-        gap: 10px !important;
+        gap: 8px !important;
       }
       #bentoCardsWrapper .studio-card {
-        background: rgba(12, 23, 40, 0.82) !important;
+        background: rgba(12, 23, 40, 0.84) !important;
         backdrop-filter: blur(10px) saturate(125%) !important;
         -webkit-backdrop-filter: blur(10px) saturate(125%) !important;
         border: 1px solid rgba(16, 185, 129, 0.22) !important;
-        border-radius: 14px !important;
-        padding: 12px !important;
+        border-radius: 13px !important;
+        padding: 10px !important;
+      }
+      #bentoCardsWrapper .studio-card h3 {
+        font-size: 12px !important;
+      }
+      #bentoCardsWrapper .studio-card button,
+      #bentoCardsWrapper .studio-card a {
+        font-size: 10.5px !important;
       }
     }
     @media (min-width: 520px) and (max-width: 899px) {
       #bentoCardsWrapper:not(.hidden) {
         grid-template-columns: repeat(2, minmax(0, 1fr)) !important;
-        gap: 10px !important;
+        gap: 8px !important;
       }
     }
   </style>

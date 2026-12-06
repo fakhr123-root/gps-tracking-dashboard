@@ -12440,21 +12440,20 @@
       const btnTxt = document.getElementById('btnGpsRequiredRetryText');
 
       if (btn) btn.disabled = false;
-      if (btnTxt) btnTxt.innerText = 'تفعيل الموقع';
+      if (btnTxt) btnTxt.innerText = 'السماح بالموقع والدخول';
 
       const isDeniedOrError = mode === 'denied' || errorCode === 1 || mode === 'unavailable' || errorCode === 2 || errorCode === 3;
 
       if (isDeniedOrError) {
         if (descEl) {
-          descEl.innerText = GPS_GATEKEEPER_DENIED_TEXT;
+          descEl.innerText = 'يرجى السماح بصلاحية الموقع من إعدادات المتصفح أو الجهاز ثم الضغط على الزر أدناه.';
         }
         if (guideEl) {
-          guideEl.innerText = GPS_GATEKEEPER_DENIED_TEXT;
-          guideEl.classList.remove('hidden');
+          guideEl.classList.add('hidden');
         }
         if (msgEl) {
           msgEl.className = 'py-2 px-3 rounded-xl bg-red-500/15 border border-red-400/50 text-red-300 text-xs font-extrabold text-center';
-          msgEl.innerText = '🔴 تم حظر الوصول للتطبيق حتى يتم تفعيل صلاحية الموقع (GPS) وإعادة تحميل الصفحة';
+          msgEl.innerText = '🔴 يرجى تفعيل الموقع (السماح أثناء زيارة الموقع) ثم الضغط على الزر أدناه للدخول';
         }
       } else if (mode === 'verifying') {
         if (descEl) {

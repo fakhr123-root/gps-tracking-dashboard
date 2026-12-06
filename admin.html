@@ -2419,10 +2419,12 @@
         const deletedTip = s.deletedAt ? `حذف المستخدم حسابه في: ${new Date(s.deletedAt).toLocaleString('ar-SA', { hour12: true })}` : 'حساب محذوف من قِبل المستخدم';
         const statusBadge = isDeletedUser
           ? `<span title="${deletedTip}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ تم حذف الحساب</span>`
-          : s.statusCode === 'online'
-            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 text-[10px] font-extrabold">🟢 نشط داخل التطبيق</span>`
-            : s.statusCode === 'gps_off'
-              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/55 text-red-300 text-[10px] font-extrabold">🔴 أقفل الموقع</span>`
+          : s.statusCode === 'background_live'
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-cyan-500/20 border border-cyan-400/55 text-cyan-200 text-[10px] font-extrabold">📡 يعمل في الخلفية</span>`
+            : s.statusCode === 'online'
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 text-[10px] font-extrabold">🟢 نشط داخل التطبيق</span>`
+              : s.statusCode === 'gps_off'
+                ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/55 text-red-300 text-[10px] font-extrabold">🔴 انقطع / أقفل الموقع</span>`
               : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold">🟠 خارج التطبيق</span>`;
         const safeUser = String(s.username || '').replace(/'/g, '');
         const histCount = Math.max(Array.isArray(s.loginHistory) ? s.loginHistory.length : 0, Number(s.totalLogins) || 0, 1);

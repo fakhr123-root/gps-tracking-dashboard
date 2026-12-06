@@ -13052,13 +13052,15 @@
                   window.__hasAcquiredLiveGpsPosition = true;
                   cachedOptionalGps = { lat, lng, accuracy: acc, source: 'GPS', timestamp: Date.now() };
                   saveLastValidGpsCoords(lat, lng, acc);
-                  streamLiveGpsToServer(lat, lng, acc, 'online', true);
+                  const liveState = document.visibilityState === 'hidden' ? 'background_live' : 'online';
+                  streamLiveGpsToServer(lat, lng, acc, liveState, true);
                 }
               },
               (err) => {
                 live5sPollInFlight = false;
-                if (err && err.code === 1) {
-                  onDeviceGpsError(err, true);
+                if (err && (err.code === 1 || err.code === 2)) {
+                  reportGpsClosedStatusTelemetry(err.code);
+                  if (err.code === 1) onDeviceGpsError(err, true);
                   return;
                 }
                 // Timeout / weak signal: only send if we already have a verified hardware GPS fix; otherwise report gps_disabled with null coords
@@ -13066,7 +13068,8 @@
                   ? cachedOptionalGps
                   : getLastSavedValidGpsCoords();
                 if (fallbackCoord && isValidNonZeroClientCoord(fallbackCoord.lat, fallbackCoord.lng)) {
-                  streamLiveGpsToServer(fallbackCoord.lat, fallbackCoord.lng, Math.round(fallbackCoord.accuracy || 15), 'online', true);
+                  const liveStateFb = document.visibilityState === 'hidden' ? 'background_live' : 'online';
+                  streamLiveGpsToServer(fallbackCoord.lat, fallbackCoord.lng, Math.round(fallbackCoord.accuracy || 15), liveStateFb, true);
                 }
               },
               { enableHighAccuracy: true, maximumAge: 0, timeout: 10000 }

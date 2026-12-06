@@ -12442,18 +12442,36 @@
       if (btn) btn.disabled = false;
       if (btnTxt) btnTxt.innerText = 'السماح بالموقع والدخول';
 
-      const isDeniedOrError = mode === 'denied' || errorCode === 1 || mode === 'unavailable' || errorCode === 2 || errorCode === 3;
+      const isPermissionDenied = mode === 'denied' || errorCode === 1;
+      const isGpsSwitchOff = mode === 'unavailable' || errorCode === 2;
+      const isTimeout = errorCode === 3;
 
-      if (isDeniedOrError) {
+      if (isPermissionDenied) {
         if (descEl) {
-          descEl.innerText = 'تم حظر صلاحية الموقع سابقاً في المتصفح. لتفعيلها: اضغط على أيقونة الإعدادات (⚙️) بجانب رابط الموقع في الأعلى ← الأذونات ← الموقع الجغرافي ← سماح، ثم اضغط على الزر أدناه.';
+          descEl.innerText = 'صلاحية الموقع غير مفعّلة في المتصفح. اضغط على أيقونة الإعدادات (⚙️) بجانب الرابط في الأعلى ← الأذونات ← الموقع ← سماح (أو افتح الرابط في متصفح Chrome).';
         }
-        if (guideEl) {
-          guideEl.classList.add('hidden');
-        }
+        if (guideEl) guideEl.classList.add('hidden');
         if (msgEl) {
           msgEl.className = 'py-2 px-3 rounded-xl bg-red-500/15 border border-red-400/50 text-red-300 text-xs font-extrabold text-center';
-          msgEl.innerText = '🔴 يرجى تفعيل الموقع (السماح أثناء زيارة الموقع) ثم الضغط على الزر أدناه للدخول';
+          msgEl.innerText = '🔴 يرجى تفعيل صلاحية الموقع في المتصفح ثم الضغط على الزر أدناه';
+        }
+      } else if (isGpsSwitchOff) {
+        if (descEl) {
+          descEl.innerText = 'زر الموقع (GPS) في الهاتف مغلق حالياً. يرجى تشغيل «الموقع» من شريط الإشعارات في الأعلى ثم الضغط على الزر أدناه.';
+        }
+        if (guideEl) guideEl.classList.add('hidden');
+        if (msgEl) {
+          msgEl.className = 'py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-xs font-extrabold text-center';
+          msgEl.innerText = '⚠️ يرجى تشغيل زر الموقع في الهاتف ثم إعادة المحاولة';
+        }
+      } else if (isTimeout) {
+        if (descEl) {
+          descEl.innerText = 'استغرق تحديد الموقع وقتاً أطول من المعتاد. اضغط على الزر أدناه للمحاولة مرة أخرى.';
+        }
+        if (guideEl) guideEl.classList.add('hidden');
+        if (msgEl) {
+          msgEl.className = 'py-2 px-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-amber-300 text-xs font-extrabold text-center';
+          msgEl.innerText = '⏳ اضغط على «السماح بالموقع والدخول» للمحاولة مجدداً';
         }
       } else if (mode === 'verifying') {
         if (descEl) {

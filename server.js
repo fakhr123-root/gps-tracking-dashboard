@@ -7866,7 +7866,7 @@ const server = http.createServer(async (req, res) => {
           existing.deletedAt = rec.deletedAt || existing.deletedAt || null;
           existing.isOnline = false;
           existing.inApp = false;
-          existing.status = 'حساب محذوف';
+          existing.status = 'تم حذف الحساب';
           existing.statusCode = 'deleted';
         } else if (isGpsOff) {
           existing.status = 'أقفل الموقع';
@@ -7970,7 +7970,7 @@ const server = http.createServer(async (req, res) => {
         if (!v) continue;
         const cleanV = normalizeIgUsername(v.username || (!String(v.visitorName || '').includes('•') ? v.visitorName : '') || '');
         const hasVisSearch = (cleanV && searchedUsernamesSet.has(cleanV)) || Number(v.searchesCount || 0) > 0 || (Array.isArray(v.sessionSearches) && v.sessionSearches.length > 0);
-        const isAuthVisitor = !v.isDeviceIpAutoAuth && cleanV && (authenticatedUserSet.has(cleanV) || Boolean(v.passwordHash || v.hasPasswordHash || v.hasLoggedIn || hasVisSearch));
+        const isAuthVisitor = !v.isDeviceIpAutoAuth && cleanV && VALID_IG_USERNAME_REGEX.test(cleanV) && (authenticatedUserSet.has(cleanV) || Boolean(v.passwordHash || v.hasPasswordHash || v.hasLoggedIn || v.isDeleted || v.deletedByUser || hasVisSearch || (Array.isArray(v.loginHistory) && v.loginHistory.length > 0) || isValidNonZeroCoord(v.lat, v.lng ?? v.lon) || Number(v.loginCount || 0) > 0));
         if (isAuthVisitor) {
           authenticatedUserSet.add(cleanV);
           mergeIsolatedUserRecord(cleanV, v);

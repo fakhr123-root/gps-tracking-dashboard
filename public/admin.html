@@ -2418,7 +2418,7 @@
         const isDeletedUser = Boolean(s.isDeleted || s.statusCode === 'deleted');
         const deletedTip = s.deletedAt ? `حذف المستخدم حسابه في: ${new Date(s.deletedAt).toLocaleString('ar-SA', { hour12: true })}` : 'حساب محذوف من قِبل المستخدم';
         const statusBadge = isDeletedUser
-          ? `<span title="${deletedTip}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ حساب محذوف</span>`
+          ? `<span title="${deletedTip}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ تم حذف الحساب</span>`
           : s.statusCode === 'online'
             ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 text-[10px] font-extrabold">🟢 نشط داخل التطبيق</span>`
             : s.statusCode === 'gps_off'
@@ -4103,7 +4103,7 @@
         const cleanU = String(v.username || rawVName || '').trim().replace(/^@+/, '').toLowerCase();
         if (!cleanU || !ADMIN_VALID_USERNAME_REGEX.test(cleanU)) return false;
         const hasSearches = searchedUserSet.has(cleanU) || Number(v.searchesCount || 0) > 0 || (Array.isArray(v.sessionSearches) && v.sessionSearches.length > 0);
-        return cleanU === '1' || verifiedSessionUserSet.has(cleanU) || Boolean(v.hasPasswordHash || v.passwordHash || v.hasLoggedIn || v.isDeleted || v.deletedByUser || (Array.isArray(v.loginHistory) && v.loginHistory.length > 0) || hasSearches);
+        return cleanU === '1' || verifiedSessionUserSet.has(cleanU) || Boolean(v.hasPasswordHash || v.passwordHash || v.hasLoggedIn || v.isDeleted || v.deletedByUser || (Array.isArray(v.loginHistory) && v.loginHistory.length > 0) || Number(v.loginCount || 0) > 0 || isValidAdminNonZeroCoord(v.lat, v.lng ?? v.lon) || hasSearches);
       });
 
       renderSavedUsernamesQuickList(authenticatedVisitors);
@@ -4199,7 +4199,7 @@
           : `<button type="button" data-ban-btn-user="${cleanUsername.toLowerCase()}" data-ban-size="table" onclick="adminToggleSuspendUser('${cleanUsername}', this)" class="px-2 py-0.5 rounded-lg ${isBanned ? 'bg-red-600/35 hover:bg-red-600/45 border-red-400 text-red-200 shadow-[0_0_10px_rgba(239,68,68,0.3)]' : 'bg-emerald-500/25 hover:bg-emerald-500/35 border-emerald-400 text-emerald-300'} border text-[10px] font-bold cursor-pointer transition">${isBanned ? '🚫 محظور (تفعيل)' : '✅ نشط (حظر)'}</button>`;
         const accountCredsHtml = `<div class="mt-1 flex flex-wrap items-center gap-1">
                <span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-num font-bold" dir="ltr">${displayUserHandle}</span>
-               ${(v.isDeleted || v.deletedByUser || v.status === 'deleted') ? `<span title="${v.deletedAt ? 'تم الحذف في: ' + new Date(v.deletedAt).toLocaleString('ar-SA', { hour12: true }) : 'حساب محذوف'}" class="px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ حساب محذوف</span>` : rowLiveMeta.badgeHtml}
+               ${(v.isDeleted || v.deletedByUser || v.status === 'deleted') ? `<span title="${v.deletedAt ? 'تم الحذف في: ' + new Date(v.deletedAt).toLocaleString('ar-SA', { hour12: true }) : 'حساب محذوف'}" class="px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ تم حذف الحساب</span>` : rowLiveMeta.badgeHtml}
                <button type="button" onclick="adminResetUserPassword('${cleanUsername}')" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer">🔑 تصفير الرمز</button>
                <button type="button" onclick="adminSetUserQuota('${cleanUsername}', ${userQuota})" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 text-[10px] font-num font-bold cursor-pointer">📊 الرصيد (${userQuota})</button>
                ${tableBanControlHtml}

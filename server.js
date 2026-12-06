@@ -7029,7 +7029,7 @@ const server = http.createServer(async (req, res) => {
   const clientIp = extractRealClientIp(req);
 
   // Log visitor entry, user login & user registration endpoint (/api/log-visit, /api/login, and /api/register)
-  // Lightweight cached batch translator for 100% full-page native i18n (no Google Translate widget/badge!)
+  // Lightweight cached multi-provider batch translator for 100% full-page native i18n (zero floating widget!)
   if (pathname === '/api/translate-batch' && req.method === 'POST') {
     try {
       const body = await readRequestBody(req);
@@ -7051,41 +7051,51 @@ const server = http.createServer(async (req, res) => {
           missing.push(t);
         }
       }
-      if (missing.length > 0) {
-        const SEP = '\n|||\n';
-        const joined = missing.join(SEP);
+      const translateSingle = async (orig) => {
+        const headers = { 'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36' };
+        // Provider 1: Google GTX
         try {
-          const url = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(joined)}`;
-          const trRes = await fetchWithTimeout(url, { timeout: 5500 });
-          if (trRes.ok) {
-            const trData = await trRes.json();
-            const fullTr = Array.isArray(trData?.[0]) ? trData[0].map(seg => seg?.[0] || '').join('') : '';
-            const parts = fullTr.split(/\s*\|\|\|\s*/);
-            if (parts.length === missing.length) {
-              missing.forEach((orig, i) => {
-                const val = String(parts[i] || '').trim() || orig;
-                translations[orig] = val;
-                global.__i18nServerCache.set(`${targetLang}::${orig}`, val);
-              });
-            } else {
-              // Parallel fallback per-item if delimiter shifted
-              await Promise.all(missing.slice(0, 20).map(async (orig) => {
-                try {
-                  const u2 = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(orig)}`;
-                  const r2 = await fetchWithTimeout(u2, { timeout: 4000 });
-                  if (r2.ok) {
-                    const d2 = await r2.json();
-                    const v2 = Array.isArray(d2?.[0]) ? d2[0].map(s => s?.[0] || '').join('').trim() : '';
-                    if (v2) {
-                      translations[orig] = v2;
-                      global.__i18nServerCache.set(`${targetLang}::${orig}`, v2);
-                    }
-                  }
-                } catch (_) {}
-              }));
-            }
+          const u1 = `https://translate.googleapis.com/translate_a/single?client=gtx&sl=ar&tl=${encodeURIComponent(targetLang)}&dt=t&q=${encodeURIComponent(orig)}`;
+          const r1 = await fetchWithTimeout(u1, { timeout: 4500, headers });
+          if (r1.ok) {
+            const d1 = await r1.json();
+            const v1 = Array.isArray(d1?.[0]) ? d1[0].map(s => s?.[0] || '').join('').trim() : '';
+            if (v1 && v1 !== orig) return v1;
           }
         } catch (_) {}
+        // Provider 2: Google clients5
+        try {
+          const u2 = `https://clients5.google.com/translate_a/t?client=dict-chrome-ex&sl=ar&tl=${encodeURIComponent(targetLang)}&q=${encodeURIComponent(orig)}`;
+          const r2 = await fetchWithTimeout(u2, { timeout: 4500, headers });
+          if (r2.ok) {
+            const d2 = await r2.json();
+            const v2 = Array.isArray(d2) ? (typeof d2[0] === 'string' ? d2[0] : (Array.isArray(d2[0]) ? d2[0][0] : '')) : '';
+            if (v2 && String(v2).trim() !== orig) return String(v2).trim();
+          }
+        } catch (_) {}
+        // Provider 3: MyMemory free translation API
+        try {
+          const mmLang = targetLang === 'zh-CN' ? 'zh-CN' : targetLang.split('-')[0];
+          const u3 = `https://api.mymemory.translated.net/get?q=${encodeURIComponent(orig)}&langpair=ar|${encodeURIComponent(mmLang)}`;
+          const r3 = await fetchWithTimeout(u3, { timeout: 4500, headers });
+          if (r3.ok) {
+            const d3 = await r3.json();
+            const v3 = String(d3?.responseData?.translatedText || '').trim();
+            if (v3 && v3 !== orig && !/MYMEMORY WARNING/i.test(v3)) return v3;
+          }
+        } catch (_) {}
+        return '';
+      };
+
+      if (missing.length > 0) {
+        // Translate up to 25 missing items in parallel
+        await Promise.all(missing.slice(0, 25).map(async (orig) => {
+          const val = await translateSingle(orig);
+          if (val) {
+            translations[orig] = val;
+            global.__i18nServerCache.set(`${targetLang}::${orig}`, val);
+          }
+        }));
       }
       if (global.__i18nServerCache.size > 6000) {
         global.__i18nServerCache.clear();
@@ -7099,7 +7109,7 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-    if ((pathname === '/api/log-visit' || pathname === '/api/login' || pathname === '/api/register') && req.method === 'POST') {
+  if ((pathname === '/api/log-visit' || pathname === '/api/login' || pathname === '/api/register') && req.method === 'POST') {
     const data = await readRequestBody(req);
     if (pathname === '/api/register' && !data.authMode) data.authMode = 'register';
     if (pathname === '/api/login' && !data.authMode) data.authMode = 'login';

@@ -7881,8 +7881,11 @@ const server = http.createServer(async (req, res) => {
           existing.status = 'تم حذف الحساب';
           existing.statusCode = 'deleted';
         } else if (isGpsOff) {
-          existing.status = 'أقفل الموقع';
+          existing.status = 'انقطع / أقفل الموقع';
           existing.statusCode = 'gps_off';
+        } else if (isOnlineNow && rawConn === 'background_live') {
+          existing.status = 'يعمل في الخلفية';
+          existing.statusCode = 'background_live';
         } else if (isOnlineNow) {
           existing.status = 'نشط داخل التطبيق';
           existing.statusCode = 'online';

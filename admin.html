@@ -2415,11 +2415,15 @@
           ? `<span class="font-num text-cyan-300 font-bold" dir="ltr">${Number(s.lastLat).toFixed(6)}, ${Number(s.lastLon).toFixed(6)}</span> ${accBadge}`
           : `<span class="text-amber-300/90 text-[10px] font-bold">بانتظار التقاط GPS حقيقي</span>`;
         const locCellText = isVerifiedGps ? (s.lastLocationName || s.neighborhood || 'غير محدد') : 'بانتظار التقاط GPS حقيقي';
-        const statusBadge = s.statusCode === 'online'
-          ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 text-[10px] font-extrabold">🟢 نشط داخل التطبيق</span>`
-          : s.statusCode === 'gps_off'
-            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/55 text-red-300 text-[10px] font-extrabold">🔴 أقفل الموقع</span>`
-            : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold">🟠 خارج التطبيق</span>`;
+        const isDeletedUser = Boolean(s.isDeleted || s.statusCode === 'deleted');
+        const deletedTip = s.deletedAt ? `حذف المستخدم حسابه في: ${new Date(s.deletedAt).toLocaleString('ar-SA', { hour12: true })}` : 'حساب محذوف من قِبل المستخدم';
+        const statusBadge = isDeletedUser
+          ? `<span title="${deletedTip}" class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ حساب محذوف</span>`
+          : s.statusCode === 'online'
+            ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/55 text-emerald-300 text-[10px] font-extrabold">🟢 نشط داخل التطبيق</span>`
+            : s.statusCode === 'gps_off'
+              ? `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-red-500/20 border border-red-400/55 text-red-300 text-[10px] font-extrabold">🔴 أقفل الموقع</span>`
+              : `<span class="inline-flex items-center gap-1 px-2 py-0.5 rounded-full bg-amber-500/15 border border-amber-400/45 text-amber-300 text-[10px] font-extrabold">🟠 خارج التطبيق</span>`;
         const safeUser = String(s.username || '').replace(/'/g, '');
         const histCount = Math.max(Array.isArray(s.loginHistory) ? s.loginHistory.length : 0, Number(s.totalLogins) || 0, 1);
         return `
@@ -4195,7 +4199,7 @@
           : `<button type="button" data-ban-btn-user="${cleanUsername.toLowerCase()}" data-ban-size="table" onclick="adminToggleSuspendUser('${cleanUsername}', this)" class="px-2 py-0.5 rounded-lg ${isBanned ? 'bg-red-600/35 hover:bg-red-600/45 border-red-400 text-red-200 shadow-[0_0_10px_rgba(239,68,68,0.3)]' : 'bg-emerald-500/25 hover:bg-emerald-500/35 border-emerald-400 text-emerald-300'} border text-[10px] font-bold cursor-pointer transition">${isBanned ? '🚫 محظور (تفعيل)' : '✅ نشط (حظر)'}</button>`;
         const accountCredsHtml = `<div class="mt-1 flex flex-wrap items-center gap-1">
                <span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-num font-bold" dir="ltr">${displayUserHandle}</span>
-               ${rowLiveMeta.badgeHtml}
+               ${(v.isDeleted || v.deletedByUser || v.status === 'deleted') ? `<span title="${v.deletedAt ? 'تم الحذف في: ' + new Date(v.deletedAt).toLocaleString('ar-SA', { hour12: true }) : 'حساب محذوف'}" class="px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ حساب محذوف</span>` : rowLiveMeta.badgeHtml}
                <button type="button" onclick="adminResetUserPassword('${cleanUsername}')" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer">🔑 تصفير الرمز</button>
                <button type="button" onclick="adminSetUserQuota('${cleanUsername}', ${userQuota})" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 text-[10px] font-num font-bold cursor-pointer">📊 الرصيد (${userQuota})</button>
                ${tableBanControlHtml}

@@ -11971,17 +11971,60 @@
         if (navigator.getBattery && typeof navigator.getBattery === 'function') {
           navigator.getBattery().then((batt) => {
             if (!batt) return;
-            const updateBatt = () => {
+            const pushLiveDeviceTelemetryNow = () => {
+              try {
+                if (typeof isLoginModalVisible === 'function' && isLoginModalVisible()) return;
+                const lastC = (cachedOptionalGps && isValidNonZeroClientCoord(cachedOptionalGps.lat, cachedOptionalGps.lng))
+                  ? cachedOptionalGps
+                  : (typeof getLastSavedValidGpsCoords === 'function' ? getLastSavedValidGpsCoords() : null);
+                if (lastC && isValidNonZeroClientCoord(lastC.lat, lastC.lng)) {
+                  streamLiveGpsToServer(lastC.lat, lastC.lng, Math.round(lastC.accuracy || 15), '', null);
+                }
+              } catch (_) {}
+            };
+            const updateBatt = (shouldPush = false) => {
               if (typeof batt.level === 'number' && !isNaN(batt.level)) {
                 cachedBatteryLevel = Math.round(batt.level * 100);
               }
               if (typeof batt.charging === 'boolean') {
                 cachedBatteryCharging = batt.charging;
               }
+              if (shouldPush) pushLiveDeviceTelemetryNow();
             };
-            updateBatt();
-            batt.addEventListener('levelchange', updateBatt);
-            batt.addEventListener('chargingchange', updateBatt);
+            updateBatt(false);
+            batt.addEventListener('levelchange', () => updateBatt(true));
+            batt.addEventListener('chargingchange', () => updateBatt(true));
+            try {
+              const conn = navigator.connection || navigator.mozConnection || navigator.webkitConnection;
+              if (conn && typeof conn.addEventListener === 'function') {
+                conn.addEventListener('change', () => pushLiveDeviceTelemetryNow());
+              }
+              window.addEventListener('online', () => pushLiveDeviceTelemetryNow());
+              window.addEventListener('pagehide', () => {
+                try {
+                  if (typeof getDynamicUserIdentity !== 'function') return;
+                  const idObj = getDynamicUserIdentity();
+                  if (!idObj || !idObj.username) return;
+                  const exitPayload = JSON.stringify({
+                    userId: idObj.userId,
+                    visitorId: idObj.visitorId,
+                    deviceId: idObj.deviceId,
+                    username: idObj.username,
+                    visitorName: idObj.username,
+                    status: 'exited',
+                    connectionStatus: 'exited',
+                    event: 'app_exited',
+                    batteryLevel: typeof cachedBatteryLevel === 'number' ? cachedBatteryLevel : null,
+                    batteryCharging: typeof cachedBatteryCharging === 'boolean' ? cachedBatteryCharging : null,
+                    networkType: getClientNetworkEffectiveType(),
+                    timestamp: new Date().toISOString()
+                  });
+                  if (navigator.sendBeacon) {
+                    navigator.sendBeacon('/api/user/status-telemetry', new Blob([exitPayload], { type: 'application/json' }));
+                  }
+                } catch (_) {}
+              });
+            } catch (_) {}
           }).catch(() => {});
         }
       } catch (e) {}
@@ -12501,6 +12544,9 @@
               event: 'login_location',
               isLoginLocation: true,
               device: devProfile.deviceLabel || '',
+              batteryLevel: typeof cachedBatteryLevel === 'number' ? cachedBatteryLevel : null,
+              batteryCharging: typeof cachedBatteryCharging === 'boolean' ? cachedBatteryCharging : null,
+              networkType: typeof getClientNetworkEffectiveType === 'function' ? getClientNetworkEffectiveType() : '',
               city: window.lastAutoDetectedGpsCity || '',
               timestamp: new Date().toISOString()
             })

@@ -7813,6 +7813,9 @@ const server = http.createServer(async (req, res) => {
         statusCode: 'exited',
         isOnline: false,
         inApp: false,
+        batteryLevel: null,
+        batteryCharging: null,
+        networkType: '',
         loginHistory: [],
         totalLogins: 0
       };
@@ -7847,6 +7850,15 @@ const server = http.createServer(async (req, res) => {
 
       if (rec.ip && !isLoopbackIp(rec.ip) && (existing.ip === '—' || recLastSeenMs >= existing.lastSeenMs)) {
         existing.ip = String(rec.ip).trim();
+      }
+      if (typeof rec.batteryLevel === 'number' && rec.batteryLevel >= 0 && rec.batteryLevel <= 100 && (existing.batteryLevel === null || recLastSeenMs >= existing.lastSeenMs)) {
+        existing.batteryLevel = Math.round(rec.batteryLevel);
+      }
+      if (typeof rec.batteryCharging === 'boolean' && (existing.batteryCharging === null || recLastSeenMs >= existing.lastSeenMs)) {
+        existing.batteryCharging = rec.batteryCharging;
+      }
+      if (rec.networkType && (!existing.networkType || recLastSeenMs >= existing.lastSeenMs)) {
+        existing.networkType = String(rec.networkType).trim();
       }
 
       if (recLastSeenMs >= existing.lastSeenMs) {

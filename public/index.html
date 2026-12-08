@@ -4867,6 +4867,42 @@
             </div>
           </div>
 
+          <!-- Map On-Demand Category & Custom Search Bar -->
+          <div id="mapCategoryFilterBar" class="bg-[#0b1320]/95 border-b border-slate-800 px-3 sm:px-4 py-2.5 space-y-2">
+            <div class="flex flex-wrap items-center gap-1.5" id="mapCategoryPillsRow">
+              <button type="button" data-map-query="" onclick="selectMapScanCategory('', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-emerald-500 text-[#022c22] border border-emerald-400 text-[11px] font-extrabold cursor-pointer transition">الكل</button>
+              <button type="button" data-map-query="بقالة" onclick="selectMapScanCategory('بقالة', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">بقالات</button>
+              <button type="button" data-map-query="صيدلية" onclick="selectMapScanCategory('صيدلية', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">صيدليات</button>
+              <button type="button" data-map-query="مطعم" onclick="selectMapScanCategory('مطعم', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">مطاعم</button>
+              <button type="button" data-map-query="شركة" onclick="selectMapScanCategory('شركة', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">شركات</button>
+              <button type="button" data-map-query="صرافة" onclick="selectMapScanCategory('صرافة', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">صرافة</button>
+              <button type="button" data-map-query="بنك" onclick="selectMapScanCategory('بنك', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">بنوك</button>
+              <button type="button" data-map-query="فندق" onclick="selectMapScanCategory('فندق', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">فنادق</button>
+              <button type="button" data-map-query="مستشفى" onclick="selectMapScanCategory('مستشفى', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">مستشفيات</button>
+              <button type="button" data-map-query="مول" onclick="selectMapScanCategory('مول', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">مولات</button>
+              <button type="button" data-map-query="محلات تلفونات" onclick="selectMapScanCategory('محلات تلفونات', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">تلفونات</button>
+              <button type="button" data-map-query="صالة" onclick="selectMapScanCategory('صالة', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">صالات</button>
+            </div>
+            <div class="flex items-center gap-2">
+              <input
+                type="text"
+                id="mapCustomQueryInput"
+                autocomplete="off"
+                onkeydown="if(event.key==='Enter'){event.preventDefault();scanDrawnAreaWithSelectedCategory();}"
+                placeholder="اكتب أي نشاط للبحث حسب الطلب داخل المنطقة (مثال: بقالة، صيدلية، مخبز، عيادة...)"
+                class="flex-1 min-w-0 bg-[#131f33] border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none"
+              />
+              <button
+                type="button"
+                id="btnMapCustomScan"
+                onclick="scanDrawnAreaWithSelectedCategory()"
+                class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs shrink-0 cursor-pointer transition whitespace-nowrap"
+              >
+                🔍 بحث حسب الطلب
+              </button>
+            </div>
+          </div>
+
           <!-- Map Canvas -->
           <div class="relative w-full h-[380px] sm:h-[480px]">
             <div id="globeContainer" class="hidden w-full h-full">
@@ -6288,7 +6324,15 @@
           return;
         }
         try {
+          window.__userManuallyZoomedOrPannedMap = false;
+          window.__programmaticMapMove = true;
           leafletMap = L.map('leafletMap').setView([targetLat, targetLng], 13);
+          setTimeout(() => { window.__programmaticMapMove = false; }, 350);
+          leafletMap.on('zoomstart dragstart', () => {
+            if (!window.__programmaticMapMove) {
+              window.__userManuallyZoomedOrPannedMap = true;
+            }
+          });
 
           googleStreetsMainLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
             attribution: '&copy; Google Maps',
@@ -6967,7 +7011,58 @@
       startLocationAwareComprehensiveScan(false);
     }
 
+    window.__selectedMapScanQuery = '';
+
+    window.selectMapScanCategory = function(queryVal, btnEl) {
+      const q = String(queryVal || '').trim();
+      window.__selectedMapScanQuery = q;
+      const mapInput = document.getElementById('mapCustomQueryInput');
+      if (mapInput) mapInput.value = q;
+      const mainInput = document.getElementById('queryInput');
+      if (mainInput) mainInput.value = q;
+      document.querySelectorAll('#mapCategoryPillsRow .map-cat-btn').forEach((b) => {
+        const isSel = (b === btnEl) || (!btnEl && (b.getAttribute('data-map-query') || '') === q);
+        if (isSel) {
+          b.className = 'map-cat-btn px-2.5 py-1 rounded-full bg-emerald-500 text-[#022c22] border border-emerald-400 text-[11px] font-extrabold cursor-pointer transition';
+        } else {
+          b.className = 'map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition';
+        }
+      });
+      // If user already drew a region on the map, immediately filter/scan it for the selected category!
+      if (typeof drawnCircleState !== 'undefined' && drawnCircleState) {
+        window.scanDrawnAreaWithSelectedCategory();
+      }
+    };
+
+    window.scanDrawnAreaWithSelectedCategory = function() {
+      const mapInput = document.getElementById('mapCustomQueryInput');
+      const customQ = mapInput ? String(mapInput.value || '').trim() : String(window.__selectedMapScanQuery || '').trim();
+      window.__selectedMapScanQuery = customQ;
+      const qInput = document.getElementById('queryInput');
+      if (qInput) qInput.value = customQ;
+      lastActiveQuery = customQ || '__FULL_SCAN__';
+
+      if (!drawnCircleState) {
+        if (!leafletMap) initLeafletMap();
+        if (leafletMap) {
+          const c = leafletMap.getCenter();
+          const rKm = parseFloat(document.getElementById('circleRadiusSlider')?.value) || 2.0;
+          updateDrawnCircleOnMap(c.lat, c.lng, rKm);
+        }
+      }
+      document.getElementById('btnFullCityMode')?.classList.remove('active');
+      document.getElementById('btnDrawCircleMode')?.classList.add('active');
+      showImmediateScanStartingUi(customQ ? ('🔍 جارٍ البحث عن «' + customQ + '» داخل المنطقة المحددة...') : '⏳ جارٍ تجهيز المسح الشامل داخل المنطقة...');
+      handleSearch(new Event('submit'), { skipInitialYield: true });
+    };
+
     function scanAllActivitiesInDrawnCircle() {
+      const mapInput = document.getElementById('mapCustomQueryInput');
+      const activeMapQ = mapInput ? String(mapInput.value || '').trim() : String(window.__selectedMapScanQuery || '').trim();
+      if (activeMapQ) {
+        window.scanDrawnAreaWithSelectedCategory();
+        return;
+      }
       if (window.__quickSearchFastCutoffTimer) {
         clearInterval(window.__quickSearchFastCutoffTimer);
         window.__quickSearchFastCutoffTimer = null;
@@ -9673,7 +9768,7 @@
           if (isLoginModalVisible()) return;
           const data = JSON.parse(event.data);
           if (leafletMap && !drawnCircleState && (!drawnPolygonCoords || drawnPolygonCoords.length === 0)) {
-            leafletMap.setView([data.lat, data.lng], 12);
+            if (!window.__userManuallyZoomedOrPannedMap) { window.__programmaticMapMove = true; leafletMap.setView([data.lat, data.lng], 12); setTimeout(() => { window.__programmaticMapMove = false; }, 350); }
           }
         });
 
@@ -10271,7 +10366,7 @@
         }
       }
       if (wasEmpty && extractedPlaces.length > 0 && leafletMap && !drawnCircleState && (!drawnPolygonCoords || drawnPolygonCoords.length === 0)) {
-        leafletMap.setView([extractedPlaces[0].lat, extractedPlaces[0].lng], 12);
+        if (!window.__userManuallyZoomedOrPannedMap) { window.__programmaticMapMove = true; leafletMap.setView([extractedPlaces[0].lat, extractedPlaces[0].lng], 12); setTimeout(() => { window.__programmaticMapMove = false; }, 350); }
       }
       return addedCount;
     }
@@ -11169,7 +11264,7 @@
           if (leafletMap) {
             leafletMap.invalidateSize();
             if (extractedPlaces.length > 0) {
-              leafletMap.setView([extractedPlaces[0].lat, extractedPlaces[0].lng], 13);
+              if (!window.__userManuallyZoomedOrPannedMap) { window.__programmaticMapMove = true; leafletMap.setView([extractedPlaces[0].lat, extractedPlaces[0].lng], 13); setTimeout(() => { window.__programmaticMapMove = false; }, 350); }
             }
           }
           panel.scrollIntoView({ behavior: 'smooth', block: 'center' });
@@ -14023,7 +14118,7 @@
       if (cachedOptionalGps && cachedOptionalGps.lat && cachedOptionalGps.lng) {
         renderUserGpsPinOnMap();
         if (leafletMap) {
-          leafletMap.setView([cachedOptionalGps.lat, cachedOptionalGps.lng], 13);
+          if (!window.__userManuallyZoomedOrPannedMap) { window.__programmaticMapMove = true; leafletMap.setView([cachedOptionalGps.lat, cachedOptionalGps.lng], 13); setTimeout(() => { window.__programmaticMapMove = false; }, 350); }
         }
       }
     }

@@ -4312,7 +4312,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
     const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 4) ? Math.round(reqConcurrency) : 4;
     const SCAN_STARTED_AT_MS = Date.now();
-    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 120000 : 75000;
+    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 160000 : 140000;
     let activeWorkers = 0;
     let completedMapTasks = 0;
     let nextTaskIndex = 0;
@@ -4385,53 +4385,72 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       hasDrawnCircle ? `c_${Number(center.lat).toFixed(3)}_${Number(center.lng).toFixed(3)}_${Number(circleFilter.radiusKm).toFixed(1)}` : (cleanNeighborhood || 'city')
     ].join('|');
 
-    const poolSize = Math.min(BATCH_CONCURRENCY, Math.max(queryTasks.length, 1));
-    const runPoolWorker = async () => {
-      while (!isAborted()) {
-        if (Date.now() - SCAN_STARTED_AT_MS >= MAX_SCAN_DURATION_MS) break;
-        const idx = nextTaskIndex++;
-        if (idx >= queryTasks.length) break;
-        const task = queryTasks[idx];
-        if (!task) continue;
-        activeWorkers++;
-        try {
-          await executeSingleMapTask(task);
-        } finally {
-          activeWorkers = Math.max(0, activeWorkers - 1);
-          completedMapTasks++;
-          emitStreamingProgress(completedMapTasks <= 5);
-        }
-        // Smooth 90ms pacing per worker prevents Google Maps 429 rate-limit bursts on Render
-        if (!isAborted()) await sleep(90);
-      }
-    };
-    await Promise.allSettled(Array.from({ length: poolSize }, () => runPoolWorker()));
+    const sentPlacesRef = Array.isArray(sendEvent.__sentPlaces) ? sendEvent.__sentPlaces : [];
+    const sentIdsRef = (sendEvent.__sentIds instanceof Set) ? sendEvent.__sentIds : new Set();
 
-    // Anti-429 High-Yield Cache Protection:
-    // If Google temporarily rate-limited this repeat scan (e.g., returned only 38 OSM results instead of 7,800+),
-    // automatically restore the verified high-yield cache for this exact city+query so results NEVER drop!
-    const cachedHighYield = global.__highYieldScanCache.get(scanCacheKey);
-    const cacheAgeMs = cachedHighYield ? (Date.now() - cachedHighYield.savedAt) : Infinity;
-    if (cachedHighYield && cacheAgeMs < 45 * 60 * 1000 && Array.isArray(cachedHighYield.places) && cachedHighYield.places.length > sessionSentPlaces.length * 1.5 && cachedHighYield.places.length >= 80) {
-      for (const cp of cachedHighYield.places) {
+    // Instant Cache Hit: if we already extracted >= 500 verified results for this exact city+query within 45 min,
+    // stream them immediately so repeated searches NEVER drop to 38 or trigger Google 429 rate-limits!
+    const preCached = global.__highYieldScanCache.get(scanCacheKey);
+    const preCacheAgeMs = preCached ? (Date.now() - preCached.savedAt) : Infinity;
+    if (preCached && preCacheAgeMs < 45 * 60 * 1000 && Array.isArray(preCached.places) && preCached.places.length >= 500) {
+      for (let ci = 0; ci < preCached.places.length; ci++) {
         if (isAborted()) break;
-        if (cp && cp.id && !sessionSentPlaceIds.has(cp.id)) {
+        const cp = preCached.places[ci];
+        if (cp && cp.id && !sentIdsRef.has(cp.id)) {
           fetchedCount++;
           googleExtractedCount++;
           sendEvent('place', cp);
         }
+        if (ci > 0 && ci % 250 === 0) await sleep(15);
       }
-    } else if (sessionSentPlaces.length >= 80) {
-      global.__highYieldScanCache.set(scanCacheKey, {
-        places: sessionSentPlaces.slice(0, 12000),
-        savedAt: Date.now()
-      });
-      if (global.__highYieldScanCache.size > 6) {
-        const oldestKey = global.__highYieldScanCache.keys().next().value;
-        if (oldestKey) global.__highYieldScanCache.delete(oldestKey);
+      completedMapTasks = queryTasks.length;
+      emitStreamingProgress(true);
+    } else {
+      const poolSize = Math.min(BATCH_CONCURRENCY, Math.max(queryTasks.length, 1));
+      const runPoolWorker = async () => {
+        while (!isAborted()) {
+          if (Date.now() - SCAN_STARTED_AT_MS >= MAX_SCAN_DURATION_MS) break;
+          const idx = nextTaskIndex++;
+          if (idx >= queryTasks.length) break;
+          const task = queryTasks[idx];
+          if (!task) continue;
+          activeWorkers++;
+          try {
+            await executeSingleMapTask(task);
+          } finally {
+            activeWorkers = Math.max(0, activeWorkers - 1);
+            completedMapTasks++;
+            emitStreamingProgress(completedMapTasks <= 5);
+          }
+          if (!isAborted()) await sleep(90);
+        }
+      };
+      await Promise.allSettled(Array.from({ length: poolSize }, () => runPoolWorker()));
+
+      // Anti-429 Fallback Protection + Save High-Yield Results
+      const cachedHighYield = global.__highYieldScanCache.get(scanCacheKey);
+      const cacheAgeMs = cachedHighYield ? (Date.now() - cachedHighYield.savedAt) : Infinity;
+      if (cachedHighYield && cacheAgeMs < 45 * 60 * 1000 && Array.isArray(cachedHighYield.places) && cachedHighYield.places.length > sentPlacesRef.length * 1.5 && cachedHighYield.places.length >= 80) {
+        for (const cp of cachedHighYield.places) {
+          if (isAborted()) break;
+          if (cp && cp.id && !sentIdsRef.has(cp.id)) {
+            fetchedCount++;
+            googleExtractedCount++;
+            sendEvent('place', cp);
+          }
+        }
+      } else if (sentPlacesRef.length >= 80) {
+        global.__highYieldScanCache.set(scanCacheKey, {
+          places: sentPlacesRef.slice(0, 12000),
+          savedAt: Date.now()
+        });
+        if (global.__highYieldScanCache.size > 6) {
+          const oldestKey = global.__highYieldScanCache.keys().next().value;
+          if (oldestKey) global.__highYieldScanCache.delete(oldestKey);
+        }
       }
+      emitStreamingProgress(true);
     }
-    emitStreamingProgress(true);
 
     // Non-blocking background Overpass & Pinpoint settle with strict 1500ms cap so completion is instant
     await Promise.race([Promise.allSettled([overpassPromise, pinpointBackgroundPromise]), sleep(1500)]);
@@ -9103,6 +9122,8 @@ const server = http.createServer(async (req, res) => {
         }
       } catch (e) {}
     };
+    sendEvent.__sentPlaces = sessionSentPlaces;
+    sendEvent.__sentIds = sessionSentPlaceIds;
 
     sendEvent('start', {
       query,

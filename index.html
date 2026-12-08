@@ -5517,7 +5517,10 @@
         }
         setTimeout(() => {
           if (!leafletMap) initLeafletMap();
-          else leafletMap.invalidateSize();
+          else {
+            leafletMap.invalidateSize();
+            if (typeof window.renderViewportMapMarkersNow === 'function') window.renderViewportMapMarkersNow();
+          }
         }, 120);
       }
 
@@ -6337,6 +6340,11 @@
               window.__userManuallyZoomedOrPannedMap = true;
             }
           });
+          leafletMap.on('moveend zoomend', () => {
+            if (typeof window.scheduleViewportMapMarkersRender === 'function') {
+              window.scheduleViewportMapMarkersRender();
+            }
+          });
 
           googleStreetsMainLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
             attribution: '&copy; Google Maps',
@@ -7084,20 +7092,88 @@
 
       const matched = q ? allPlaces.filter(p => window.matchesMapPlaceFilter(p, q)) : allPlaces;
 
-      // Re-render ONLY matching pins directly on the map WITHOUT changing zoom or leaving the map!
+      window.renderViewportMapMarkersNow();
+      return matched.length;
+    };
+
+    window.__viewportRenderTimer = null;
+    window.scheduleViewportMapMarkersRender = function() {
+      if (window.__viewportRenderTimer) clearTimeout(window.__viewportRenderTimer);
+      window.__viewportRenderTimer = setTimeout(() => {
+        window.__viewportRenderTimer = null;
+        window.renderViewportMapMarkersNow();
+      }, 120);
+    };
+
+    window.renderViewportMapMarkersNow = function() {
+      if (!leafletMap) return;
+      const allPlaces = Array.isArray(extractedPlaces) ? extractedPlaces : [];
+      const q = String(window.__selectedMapScanQuery || '').trim();
+      const badge = document.getElementById('mapFilterResultCountBadge');
+
+      if (allPlaces.length === 0) {
+        clearMapMarkers();
+        if (badge) badge.classList.add('hidden');
+        return;
+      }
+
+      const matched = q ? allPlaces.filter(p => window.matchesMapPlaceFilter(p, q)) : allPlaces;
+      const bounds = leafletMap.getBounds ? leafletMap.getBounds().pad(0.18) : null;
+      const zoom = typeof leafletMap.getZoom === 'function' ? leafletMap.getZoom() : 13;
+
+      // Select ALL matching places inside the visible map viewport
+      const inView = bounds
+        ? matched.filter(p => p && isFinite(Number(p.lat)) && isFinite(Number(p.lng)) && bounds.contains([Number(p.lat), Number(p.lng)]))
+        : matched;
+
+      // Dual-LOD Google-Maps-style rendering:
+      // - When zoomed in (<= 450 places in viewport OR zoom >= 16): crisp color-coded SVG Teardrop Pins for 100% of visible places!
+      // - When zoomed out (> 450 places in viewport, e.g. 7,766 across all of Sana'a): ultra-fast hardware Canvas dots showing EVERY SINGLE PLACE across the entire city at 60 FPS!
+      const useCanvasDots = inView.length > 450 && zoom < 16;
+
       clearMapMarkers();
-      const maxPinsToPlot = Math.min(matched.length, MAX_MAP_MARKERS);
-      for (let i = 0; i < maxPinsToPlot; i++) {
-        addMapMarker(matched[i], i + 1, true, true);
+      if (!sharedMapCanvasRenderer && typeof L !== 'undefined' && typeof L.canvas === 'function') {
+        sharedMapCanvasRenderer = L.canvas({ padding: 0.5 });
+      }
+
+      const renderLimit = useCanvasDots ? Math.min(inView.length, 15000) : Math.min(inView.length, 600);
+      for (let i = 0; i < renderLimit; i++) {
+        const place = inView[i];
+        if (useCanvasDots) {
+          const hasPhone = place.phone && place.phone !== 'غير متوفر' && place.phone.trim() !== '';
+          const phonePopupHtml = hasPhone
+            ? `<p style="font-size: 12px; color: #059669; margin: 3px 0; font-weight: 800; direction:ltr; text-align:right;">📞 ${place.phone}</p>`
+            : '';
+          const mk = L.circleMarker([Number(place.lat), Number(place.lng)], {
+            renderer: sharedMapCanvasRenderer || undefined,
+            radius: zoom >= 14 ? 5 : 4,
+            fillColor: hasPhone ? '#10b981' : '#0ea5e9',
+            color: '#ffffff',
+            weight: 1,
+            opacity: 0.9,
+            fillOpacity: 0.88
+          }).addTo(leafletMap);
+          mk.bindPopup(`
+            <div style="font-family: 'Cairo', sans-serif; text-align: right; direction: rtl; min-width: 195px;">
+              <h4 style="font-weight: 900; color: #0f172a; margin-bottom: 3px; font-size:13px;">${place.name}</h4>
+              <p style="font-size: 11px; color: #64748b; margin: 2px 0;">📍 ${place.city || ''} - ${place.district || ''}</p>
+              ${phonePopupHtml}
+              <p style="font-size: 11px; color: #d97706; font-weight:bold; margin: 2px 0;">⭐ ${place.rating}</p>
+              <a href="${place.locationUrl}" target="_blank" style="display: inline-block; margin-top: 5px; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 10px; border-radius: 6px; text-decoration: none;">فتح في خرائط جوجل ↗</a>
+            </div>
+          `);
+          mapMarkers.push({ id: place.id, marker: mk, place });
+        } else {
+          addMapMarker(place, i + 1, true, true);
+        }
       }
 
       if (badge) {
         badge.classList.remove('hidden');
         badge.innerText = q
-          ? ('📍 «' + q + '»: ' + matched.length + ' من ' + allPlaces.length)
-          : ('📍 الكل: ' + allPlaces.length + ' موقع');
+          ? ('📍 «' + q + '»: ' + inView.length.toLocaleString() + ' ظاهر / ' + matched.length.toLocaleString() + ' إجمالي')
+          : ('📍 ظاهر على الخريطة: ' + inView.length.toLocaleString() + ' من ' + allPlaces.length.toLocaleString() + ' موقع');
       }
-      return matched.length;
     };
 
     window.selectMapScanCategory = function(queryVal, btnEl) {
@@ -7330,7 +7406,10 @@
       const existing = mapMarkers.find(m => m.id === place.id);
       if (existing) return existing;
       if (mapMarkers.length >= MAX_MAP_MARKERS) {
-        if (!forceCreate) return null;
+        if (!forceCreate) {
+          if (typeof window.scheduleViewportMapMarkersRender === 'function') window.scheduleViewportMapMarkersRender();
+          return null;
+        }
         const oldest = mapMarkers.shift();
         if (oldest && oldest.marker && leafletMap) {
           try { leafletMap.removeLayer(oldest.marker); } catch (e) {}

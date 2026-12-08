@@ -4412,14 +4412,18 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // automatically restore the verified high-yield cache for this exact city+query so results NEVER drop!
     const cachedHighYield = global.__highYieldScanCache.get(scanCacheKey);
     const cacheAgeMs = cachedHighYield ? (Date.now() - cachedHighYield.savedAt) : Infinity;
-    if (cachedHighYield && cacheAgeMs < 45 * 60 * 1000 && Array.isArray(cachedHighYield.places) && cachedHighYield.places.length > fetchedCount * 1.5 && cachedHighYield.places.length >= 80) {
+    if (cachedHighYield && cacheAgeMs < 45 * 60 * 1000 && Array.isArray(cachedHighYield.places) && cachedHighYield.places.length > sessionSentPlaces.length * 1.5 && cachedHighYield.places.length >= 80) {
       for (const cp of cachedHighYield.places) {
         if (isAborted()) break;
-        emitPlace(cp);
+        if (cp && cp.id && !sessionSentPlaceIds.has(cp.id)) {
+          fetchedCount++;
+          googleExtractedCount++;
+          sendEvent('place', cp);
+        }
       }
-    } else if (Array.isArray(allResults) && allResults.length >= 80) {
+    } else if (sessionSentPlaces.length >= 80) {
       global.__highYieldScanCache.set(scanCacheKey, {
-        places: allResults.slice(0, 12000),
+        places: sessionSentPlaces.slice(0, 12000),
         savedAt: Date.now()
       });
       if (global.__highYieldScanCache.size > 6) {
@@ -9072,6 +9076,8 @@ const server = http.createServer(async (req, res) => {
       };
     }
 
+    const sessionSentPlaces = [];
+    const sessionSentPlaceIds = new Set();
     const sendEvent = (event, data) => {
       if (isClientAborted) return;
       let payload = data;
@@ -9079,6 +9085,10 @@ const server = http.createServer(async (req, res) => {
         payload = normalizeExtractedPlaceFields(data);
         resultCount++;
         if (searchSampleCache.length < 300) searchSampleCache.push(payload);
+        if (payload && payload.id && !sessionSentPlaceIds.has(payload.id)) {
+          sessionSentPlaceIds.add(payload.id);
+          if (sessionSentPlaces.length < 12000) sessionSentPlaces.push(payload);
+        }
       } else if (event === 'places_batch' && Array.isArray(data)) {
         payload = data.map(normalizeExtractedPlaceFields);
         resultCount += payload.length;

@@ -4109,15 +4109,16 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
           });
         }
       } else {
+        // Neighborhood-by-neighborhood ("حارة حارة") high-accuracy city coverage (0.78 km spacing, up to 95 cells)
         for (const sec of rawCitySectors) {
-          if (mediumCityCells.length >= 60) break;
-          const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < 1.05);
+          if (mediumCityCells.length >= 95) break;
+          const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < 0.78);
           if (!tooClose) {
             mediumCityCells.push({
               name: sec.name,
               lat: sec.lat,
               lng: sec.lng,
-              span: 1200
+              span: 880
             });
           }
         }
@@ -4164,7 +4165,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         let gText = '';
         let reqSucceeded = false;
 
-        for (let attempt = 1; attempt <= 2; attempt++) {
+        for (let attempt = 1; attempt <= 3; attempt++) {
           if (isAborted()) return;
           const reqIdx = uaCounter++;
           const gDomain = MAP_DOMAINS[reqIdx % MAP_DOMAINS.length];
@@ -4173,7 +4174,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
 
           try {
             const gRes = await fetchWithTimeout(gUrl, {
-              timeout: 4500,
+              timeout: 6500,
               headers: {
                 'User-Agent': ua,
                 'Accept-Language': 'ar,en;q=0.9',
@@ -4182,7 +4183,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             });
 
             if (gRes.status === 429 || gRes.status === 503 || gRes.status === 504) {
-              await sleep(100);
+              await sleep(attempt * 550);
               continue;
             }
             if (!gRes.ok) {
@@ -4192,7 +4193,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             reqSucceeded = true;
             break;
           } catch (err) {
-            await sleep(100);
+            await sleep(attempt * 450);
           }
         }
 
@@ -4211,7 +4212,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
 
         // Dynamic QuadTree Subdivision: split dense cells with strict cap so scans finish in 30–90s (never 30+ min!)
         const qtDepth = task.qtDepth || 0;
-        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 180 : 120;
+        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 240 : 260;
         if (entries.length >= 60 && (task.span || 1200) >= 600 && qtDepth < 2 && queryTasks.length + 4 <= MAX_SUBDIVIDED_TASKS) {
           const childSpan = Math.max(Math.round((task.span || 1200) / 2), 300);
           const dDeg = Math.max((childSpan / 111000) * 0.75, 0.002);

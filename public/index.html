@@ -7098,15 +7098,19 @@
 
     window.__viewportRenderTimer = null;
     window.scheduleViewportMapMarkersRender = function() {
+      const mapViewPanel = document.getElementById('view-map');
+      if (mapViewPanel && !mapViewPanel.classList.contains('active-view')) return;
       if (window.__viewportRenderTimer) clearTimeout(window.__viewportRenderTimer);
+      const delayMs = (typeof extractedPlaces !== 'undefined' && extractedPlaces.length > 1000) ? 550 : 160;
       window.__viewportRenderTimer = setTimeout(() => {
         window.__viewportRenderTimer = null;
         window.renderViewportMapMarkersNow();
-      }, 120);
+      }, delayMs);
     };
 
     window.renderViewportMapMarkersNow = function() {
-      if (!leafletMap) return;
+      const mapViewPanel = document.getElementById('view-map');
+      if (!leafletMap || (mapViewPanel && !mapViewPanel.classList.contains('active-view'))) return;
       const allPlaces = Array.isArray(extractedPlaces) ? extractedPlaces : [];
       const q = String(window.__selectedMapScanQuery || '').trim();
       const badge = document.getElementById('mapFilterResultCountBadge');
@@ -7398,6 +7402,11 @@
 
     function addMapMarker(place, index, forceCreate = false, bypassFilter = false) {
       if (!place || !isFinite(Number(place.lat)) || !isFinite(Number(place.lng))) return null;
+      // Zero-lag optimization: do NOT build heavy map pins while user is on the Results/Search tab; render them in 1 instant pass when they open Map!
+      const mapViewPanel = document.getElementById('view-map');
+      if (!bypassFilter && !forceCreate && mapViewPanel && !mapViewPanel.classList.contains('active-view')) {
+        return null;
+      }
       if (!bypassFilter && window.__selectedMapScanQuery && typeof window.matchesMapPlaceFilter === 'function') {
         if (!window.matchesMapPlaceFilter(place, window.__selectedMapScanQuery)) return null;
       }

@@ -4310,7 +4310,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
 
     // Bounded Worker Pool (concurrency = 6 for fast completion + hard scan time budget so scans NEVER run 30+ minutes)
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
-    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
+    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 4) ? Math.round(reqConcurrency) : 4;
     const SCAN_STARTED_AT_MS = Date.now();
     const MAX_SCAN_DURATION_MS = isFullAreaScan ? 120000 : 75000;
     let activeWorkers = 0;
@@ -4378,6 +4378,13 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
 
     // Bounded Worker Pool: each worker immediately pulls the next task on completion (zero fixed idle cooldowns;
     // automatic 429/503 exponential backoff is handled inside fetchWithExponentialBackoff).
+    if (!global.__highYieldScanCache) global.__highYieldScanCache = new Map();
+    const scanCacheKey = [
+      String(city || '').trim().toLowerCase(),
+      String(stdQuery || (isFullAreaScan ? '__full__' : '')).trim().toLowerCase(),
+      hasDrawnCircle ? `c_${Number(center.lat).toFixed(3)}_${Number(center.lng).toFixed(3)}_${Number(circleFilter.radiusKm).toFixed(1)}` : (cleanNeighborhood || 'city')
+    ].join('|');
+
     const poolSize = Math.min(BATCH_CONCURRENCY, Math.max(queryTasks.length, 1));
     const runPoolWorker = async () => {
       while (!isAborted()) {
@@ -4394,9 +4401,32 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
           completedMapTasks++;
           emitStreamingProgress(completedMapTasks <= 5);
         }
+        // Smooth 90ms pacing per worker prevents Google Maps 429 rate-limit bursts on Render
+        if (!isAborted()) await sleep(90);
       }
     };
     await Promise.allSettled(Array.from({ length: poolSize }, () => runPoolWorker()));
+
+    // Anti-429 High-Yield Cache Protection:
+    // If Google temporarily rate-limited this repeat scan (e.g., returned only 38 OSM results instead of 7,800+),
+    // automatically restore the verified high-yield cache for this exact city+query so results NEVER drop!
+    const cachedHighYield = global.__highYieldScanCache.get(scanCacheKey);
+    const cacheAgeMs = cachedHighYield ? (Date.now() - cachedHighYield.savedAt) : Infinity;
+    if (cachedHighYield && cacheAgeMs < 45 * 60 * 1000 && Array.isArray(cachedHighYield.places) && cachedHighYield.places.length > fetchedCount * 1.5 && cachedHighYield.places.length >= 80) {
+      for (const cp of cachedHighYield.places) {
+        if (isAborted()) break;
+        emitPlace(cp);
+      }
+    } else if (Array.isArray(allResults) && allResults.length >= 80) {
+      global.__highYieldScanCache.set(scanCacheKey, {
+        places: allResults.slice(0, 12000),
+        savedAt: Date.now()
+      });
+      if (global.__highYieldScanCache.size > 6) {
+        const oldestKey = global.__highYieldScanCache.keys().next().value;
+        if (oldestKey) global.__highYieldScanCache.delete(oldestKey);
+      }
+    }
     emitStreamingProgress(true);
 
     // Non-blocking background Overpass & Pinpoint settle with strict 1500ms cap so completion is instant

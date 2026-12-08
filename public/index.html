@@ -4687,6 +4687,17 @@
                   <i data-lucide="sliders-horizontal" class="w-3.5 h-3.5 text-[#10b981] shrink-0"></i>
                   <span>خيارات</span>
                 </button>
+
+                <button
+                  type="button"
+                  id="btnClearScreenSearch"
+                  onclick="clearScreenAndFreeMemory()"
+                  title="تصفية الشاشة وحذف النتائج السابقة بدون تحديث الصفحة"
+                  class="btn-secondary min-h-[34px] px-3.5 py-1.5 rounded-full font-bold text-xs inline-flex items-center gap-1.5 text-rose-300 hover:text-rose-200 cursor-pointer transition"
+                >
+                  <i data-lucide="eraser" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
+                  <span>تصفية الشاشة</span>
+                </button>
               </div>
             </div>
 
@@ -5046,6 +5057,16 @@
                 >
                   <i data-lucide="download" class="w-3.5 h-3.5 text-emerald-400 shrink-0"></i>
                   <span>التصدير</span>
+                </button>
+                <button
+                  type="button"
+                  id="btnClearScreenResults"
+                  onclick="clearScreenAndFreeMemory()"
+                  title="تصفية الشاشة وحذف جميع النتائج السابقة لتخفيف البرنامج بدون تحديث الصفحة"
+                  class="btn-secondary min-h-[34px] px-3 py-1.5 text-xs font-bold inline-flex items-center gap-1.5 text-rose-300 hover:text-rose-200 cursor-pointer whitespace-nowrap"
+                >
+                  <i data-lucide="eraser" class="w-3.5 h-3.5 text-rose-400 shrink-0"></i>
+                  <span>تصفية الشاشة</span>
                 </button>
               </div>
             </div>
@@ -11995,6 +12016,42 @@
       a.click();
     }
 
+    window.clearScreenAndFreeMemory = function() {
+      try {
+        if (typeof activeEventSource !== 'undefined' && activeEventSource) {
+          try { activeEventSource.close(); } catch (_) {}
+          activeEventSource = null;
+        }
+        if (typeof activeScanAbortController !== 'undefined' && activeScanAbortController) {
+          try { activeScanAbortController.abort(); } catch (_) {}
+          activeScanAbortController = null;
+        }
+        clearAllResults(true);
+        window.__selectedMapScanQuery = '';
+        const mapIn = document.getElementById('mapCustomQueryInput');
+        if (mapIn) mapIn.value = '';
+        const mapBadge = document.getElementById('mapFilterResultCountBadge');
+        if (mapBadge) mapBadge.classList.add('hidden');
+        document.getElementById('progressContainer')?.classList.add('hidden');
+        document.getElementById('btnRestorePreviousSession')?.classList.add('hidden');
+        const stTotal = document.getElementById('statTotal');
+        const stPhones = document.getElementById('statPhones');
+        if (stTotal) stTotal.innerText = '0';
+        if (stPhones) stPhones.innerText = '0';
+        // Wipe saved IndexedDB / localStorage previous session so old results never bloat memory
+        try {
+          if (typeof clearSavedIdbPlacesSession === 'function') clearSavedIdbPlacesSession();
+          localStorage.removeItem('gmaps_last_session_places');
+          localStorage.removeItem('gmaps_last_session_meta');
+        } catch (_) {}
+        if (typeof showSmartToast === 'function') {
+          showSmartToast('✨ تم تصفية الشاشة وحذف النتائج السابقة بالكامل');
+        } else if (typeof showToast === 'function') {
+          showToast('✨ تم تصفية الشاشة وحذف النتائج السابقة بالكامل');
+        }
+      } catch (_) {}
+    };
+
     function clearAllResults(resetArray = true) {
       clearAllScanTimers(true);
       clearMapMarkers();
@@ -16311,7 +16368,7 @@
     })();
   </script>
 
-    <script src="/i18n.js?v=7"></script>
+    <script src="/i18n.js?v=8"></script>
   <script>
     (function enforcePreLoginLocationGate() {
       if (window.__geoRadarPreLoginGpsGateInit) return;

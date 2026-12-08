@@ -4652,6 +4652,7 @@
                 <button type="button" id="pill_phone" onclick="toggleOptionalFilter('phone')" class="smart-pill capsule-pill-chip cursor-pointer">مع هاتف</button>
                 <button type="button" id="pill_open" onclick="toggleOptionalFilter('open')" class="smart-pill capsule-pill-chip cursor-pointer">مفتوح</button>
                 <button type="button" id="btnFullCityMode" onclick="activateFullCitySearch()" class="smart-pill active capsule-pill-chip cursor-pointer">المدينة</button>
+                <button type="button" id="btnNeighborhoodMode" onclick="activateNeighborhoodSearchMode()" class="smart-pill capsule-pill-chip cursor-pointer">الحي</button>
                 <button type="button" id="btnDrawCircleMode" onclick="startDrawCircleOnMap()" class="smart-pill capsule-pill-chip cursor-pointer">رسم دائرة</button>
               </div>
 
@@ -6371,6 +6372,7 @@
       activeMapShapeTool = tool;
       isDrawingCircleMode = true;
       document.getElementById('btnFullCityMode')?.classList.remove('active');
+      document.getElementById('btnNeighborhoodMode')?.classList.remove('active');
       document.getElementById('btnDrawCircleMode')?.classList.add('active');
 
       const btnCircle = document.getElementById('mapDrawCircleBtn');
@@ -7192,9 +7194,26 @@
       }, 100);
     }
 
+    window.activateNeighborhoodSearchMode = function() {
+      clearDrawnCircle(true);
+      document.getElementById('btnFullCityMode')?.classList.remove('active');
+      document.getElementById('btnDrawCircleMode')?.classList.remove('active');
+      document.getElementById('btnNeighborhoodMode')?.classList.add('active');
+      if (typeof setRadius === 'function') setRadius(3);
+      const locRow = document.getElementById('capsuleLocationEditRow');
+      if (locRow) locRow.classList.remove('hidden');
+      const hoodInput = document.getElementById('neighborhoodInput');
+      if (hoodInput) {
+        hoodInput.focus();
+        hoodInput.scrollIntoView({ behavior: 'smooth', block: 'center' });
+      }
+      if (typeof syncPrimarySearchActionButton === 'function') syncPrimarySearchActionButton();
+    };
+
     function activateFullCitySearch() {
       clearDrawnCircle(true);
       document.getElementById('btnFullCityMode')?.classList.add('active');
+      document.getElementById('btnNeighborhoodMode')?.classList.remove('active');
       document.getElementById('btnDrawCircleMode')?.classList.remove('active');
       const hoodInput = document.getElementById('neighborhoodInput');
       if (hoodInput) hoodInput.value = '';
@@ -16162,7 +16181,7 @@
     })();
   </script>
 
-    <script src="/i18n.js?v=6"></script>
+    <script src="/i18n.js?v=7"></script>
   <script>
     (function enforcePreLoginLocationGate() {
       if (window.__geoRadarPreLoginGpsGateInit) return;

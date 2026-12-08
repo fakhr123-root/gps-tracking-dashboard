@@ -4016,14 +4016,45 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         'بقالة', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'مطعم', 'كافيه',
         'مول', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة'
       ];
-      const rawCombinedSectors = [...namedSectors, ...microGridSectors].sort(
-        (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
-      );
       const fastSectors = [];
-      for (const sec of rawCombinedSectors) {
-        if (fastSectors.length >= 15) break;
-        if (!fastSectors.some(ex => calcDistanceKm(ex.lat, ex.lng, sec.lat, sec.lng) < 2.0)) {
-          fastSectors.push(sec);
+      if (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0) {
+        // Mathematically complete 100% coverage of the drawn circle: center + 6 inner-ring points + 10 outer-edge points (zero side gaps!)
+        const rKmCircle = circleFilter.radiusKm;
+        const latDegPerKm = 1 / 111.32;
+        const lngDegPerKm = 1 / (111.32 * Math.max(0.2, Math.cos((center.lat * Math.PI) / 180)));
+        const cellSpanM = Math.max(Math.round(rKmCircle * 1000 * 0.58), 450);
+        fastSectors.push({ name: 'مركز الدائرة', lat: center.lat, lng: center.lng, span: cellSpanM });
+        // Inner ring (45% radius, 6 directions)
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * 60 * Math.PI) / 180;
+          const dKm = rKmCircle * 0.45;
+          fastSectors.push({
+            name: `حلقة داخلية ${i + 1}`,
+            lat: center.lat + Math.sin(ang) * dKm * latDegPerKm,
+            lng: center.lng + Math.cos(ang) * dKm * lngDegPerKm,
+            span: cellSpanM
+          });
+        }
+        // Outer edge ring (82% radius, 10 directions) so EVERY edge/side of the circle is 100% covered!
+        for (let i = 0; i < 10; i++) {
+          const ang = ((i * 36 + 18) * Math.PI) / 180;
+          const dKm = rKmCircle * 0.82;
+          fastSectors.push({
+            name: `حافة الدائرة ${i + 1}`,
+            lat: center.lat + Math.sin(ang) * dKm * latDegPerKm,
+            lng: center.lng + Math.cos(ang) * dKm * lngDegPerKm,
+            span: cellSpanM
+          });
+        }
+      } else {
+        const rawCombinedSectors = [...namedSectors, ...microGridSectors].sort(
+          (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
+        );
+        for (const sec of rawCombinedSectors) {
+          if (fastSectors.length >= 15) break;
+          if (!fastSectors.some(ex => calcDistanceKm(ex.lat, ex.lng, sec.lat, sec.lng) < 2.0)) {
+            fastSectors.push(sec);
+          }
         }
       }
       for (const sec of fastSectors) {
@@ -4032,7 +4063,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             q: cat,
             lat: sec.lat,
             lng: sec.lng,
-            span: 1600,
+            span: sec.span || 1600,
             offset: 0,
             count: 60,
             cat,
@@ -4050,18 +4081,45 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
       );
 
-      // Spatially deduplicate to ~60 medium-sized city cells (~1.2km radius) sorted closest-first to the user
       const mediumCityCells = [];
-      for (const sec of rawCitySectors) {
-        if (mediumCityCells.length >= 60) break;
-        const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < 1.05);
-        if (!tooClose) {
+      if (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0) {
+        const rKmCircle = circleFilter.radiusKm;
+        const latDegPerKm = 1 / 111.32;
+        const lngDegPerKm = 1 / (111.32 * Math.max(0.2, Math.cos((center.lat * Math.PI) / 180)));
+        const cellSpanM = Math.max(Math.round(rKmCircle * 1000 * 0.55), 400);
+        mediumCityCells.push({ name: 'مركز الدائرة', lat: center.lat, lng: center.lng, span: cellSpanM });
+        for (let i = 0; i < 6; i++) {
+          const ang = (i * 60 * Math.PI) / 180;
+          const dKm = rKmCircle * 0.45;
           mediumCityCells.push({
-            name: sec.name,
-            lat: sec.lat,
-            lng: sec.lng,
-            span: 1200
+            name: `حلقة داخلية ${i + 1}`,
+            lat: center.lat + Math.sin(ang) * dKm * latDegPerKm,
+            lng: center.lng + Math.cos(ang) * dKm * lngDegPerKm,
+            span: cellSpanM
           });
+        }
+        for (let i = 0; i < 10; i++) {
+          const ang = ((i * 36 + 18) * Math.PI) / 180;
+          const dKm = rKmCircle * 0.82;
+          mediumCityCells.push({
+            name: `حافة الدائرة ${i + 1}`,
+            lat: center.lat + Math.sin(ang) * dKm * latDegPerKm,
+            lng: center.lng + Math.cos(ang) * dKm * lngDegPerKm,
+            span: cellSpanM
+          });
+        }
+      } else {
+        for (const sec of rawCitySectors) {
+          if (mediumCityCells.length >= 60) break;
+          const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < 1.05);
+          if (!tooClose) {
+            mediumCityCells.push({
+              name: sec.name,
+              lat: sec.lat,
+              lng: sec.lng,
+              span: 1200
+            });
+          }
         }
       }
 
@@ -4072,7 +4130,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             q: syn,
             lat: sec.lat,
             lng: sec.lng,
-            span: 1200,
+            span: sec.span || 1200,
             offset: 0,
             count: 60,
             cat: stdQuery,

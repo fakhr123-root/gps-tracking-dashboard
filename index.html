@@ -4883,13 +4883,15 @@
               <button type="button" data-map-query="محلات تلفونات" onclick="selectMapScanCategory('محلات تلفونات', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">تلفونات</button>
               <button type="button" data-map-query="صالة" onclick="selectMapScanCategory('صالة', this)" class="map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition">صالات</button>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap sm:flex-nowrap items-center gap-2">
               <input
                 type="text"
                 id="mapCustomQueryInput"
                 autocomplete="off"
+                oninput="filterMapMarkersNow(this.value)"
                 onkeydown="if(event.key==='Enter'){event.preventDefault();scanDrawnAreaWithSelectedCategory();}"
-                placeholder="اكتب أي نشاط للبحث حسب الطلب داخل المنطقة (مثال: بقالة، صيدلية، مخبز، عيادة...)"
+                placeholder="ابحث أو فلتر داخل نتائج الخريطة (مثال: بقالة، صيدلية، مخبز، مغسلة...)"
+                style="background:#131f33;border:1px solid rgba(148,163,184,0.3);border-radius:12px;padding:7px 12px;color:#f1f5f9;font-size:12px;outline:none;flex:1 1 180px;min-width:0;"
                 class="flex-1 min-w-0 bg-[#131f33] border border-slate-700 focus:border-emerald-500 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400 focus:outline-none"
               />
               <button
@@ -4898,8 +4900,9 @@
                 onclick="scanDrawnAreaWithSelectedCategory()"
                 class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-extrabold text-xs shrink-0 cursor-pointer transition whitespace-nowrap"
               >
-                🔍 بحث حسب الطلب
+                🔍 بحث في الخريطة
               </button>
+              <span id="mapFilterResultCountBadge" class="hidden px-2.5 py-1 rounded-full bg-emerald-500/15 border border-emerald-400/40 text-emerald-300 text-[11px] font-bold font-num whitespace-nowrap shrink-0"></span>
             </div>
           </div>
 
@@ -7013,31 +7016,119 @@
 
     window.__selectedMapScanQuery = '';
 
-    window.selectMapScanCategory = function(queryVal, btnEl) {
+    function normalizeMapFilterAr(str) {
+      return String(str || '')
+        .toLowerCase()
+        .replace(/[أإآ]/g, 'ا')
+        .replace(/ة/g, 'ه')
+        .replace(/ى/g, 'ي')
+        .replace(/[\u064B-\u065F]/g, '')
+        .trim();
+    }
+
+    const MAP_CATEGORY_SYNONYMS = {
+      'بقالة': ['بقاله', 'بقالات', 'سوبر', 'ماركت', 'تموينات', 'ميني', 'مواد غذائيه', 'grocery', 'supermarket', 'market', 'convenience'],
+      'صيدلية': ['صيدلي', 'صيدليه', 'صيدليات', 'دواء', 'ادويه', 'طبي', 'pharmacy', 'drug', 'chemist'],
+      'مطعم': ['مطعم', 'مطاعم', 'بروست', 'فلافل', 'شاورما', 'بيتزا', 'ماكولات', 'كافيه', 'مقهي', 'كوفي', 'بوفيه', 'restaurant', 'cafe', 'food', 'bakery', 'burger'],
+      'شركة': ['شركه', 'شركات', 'مؤسسه', 'مكتب', 'تجاره', 'مقاولات', 'للتجاره', 'company', 'corp', 'office', 'trading', 'group', 'ltd'],
+      'صرافة': ['صراف', 'صرافه', 'حوالات', 'تحويل', 'exchange', 'money', 'remittance'],
+      'بنك': ['بنك', 'مصرف', 'bank', 'atm'],
+      'فندق': ['فندق', 'فنادق', 'اجنحه', 'شقق مفروشه', 'شاليه', 'hotel', 'resort', 'inn', 'suites'],
+      'مستشفى': ['مستشفي', 'مستشفيات', 'مستوصف', 'عياده', 'عيادات', 'مركز طبي', 'مختبر', 'hospital', 'clinic', 'medical', 'dental', 'health'],
+      'مول': ['مول', 'مولات', 'سوق', 'مركز تجاري', 'بلازا', 'mall', 'plaza', 'shopping'],
+      'محلات تلفونات': ['تلفون', 'تلفونات', 'جوال', 'جوالات', 'موبايل', 'هاتف', 'هواتف', 'اتصالات', 'اكسسوارات', 'mobile', 'phone', 'telecom', 'gsm'],
+      'صالة': ['صاله', 'صالات', 'قاعه', 'قاعات', 'افراح', 'مناسبات', 'نادي', 'رياضي', 'hall', 'gym', 'wedding', 'fitness']
+    };
+
+    window.matchesMapPlaceFilter = function(place, queryVal) {
+      const q = normalizeMapFilterAr(queryVal);
+      if (!q) return true;
+      const hay = normalizeMapFilterAr([
+        place?.name, place?.category, place?.type, place?.subCategory,
+        place?.address, place?.district, place?.city
+      ].filter(Boolean).join(' '));
+      if (!hay) return false;
+      const synList = MAP_CATEGORY_SYNONYMS[String(queryVal || '').trim()];
+      if (synList) {
+        return synList.some(k => hay.includes(k));
+      }
+      // Custom user search: match all words or direct substring
+      if (hay.includes(q)) return true;
+      const words = q.split(/\s+/).filter(w => w.length >= 2);
+      return words.length > 0 && words.every(w => hay.includes(w));
+    };
+
+    window.filterMapMarkersNow = function(queryVal) {
       const q = String(queryVal || '').trim();
       window.__selectedMapScanQuery = q;
-      const mapInput = document.getElementById('mapCustomQueryInput');
-      if (mapInput) mapInput.value = q;
-      const mainInput = document.getElementById('queryInput');
-      if (mainInput) mainInput.value = q;
+
+      // Sync active button styling
       document.querySelectorAll('#mapCategoryPillsRow .map-cat-btn').forEach((b) => {
-        const isSel = (b === btnEl) || (!btnEl && (b.getAttribute('data-map-query') || '') === q);
+        const bq = b.getAttribute('data-map-query') || '';
+        const isSel = bq === q;
         if (isSel) {
           b.className = 'map-cat-btn px-2.5 py-1 rounded-full bg-emerald-500 text-[#022c22] border border-emerald-400 text-[11px] font-extrabold cursor-pointer transition';
         } else {
           b.className = 'map-cat-btn px-2.5 py-1 rounded-full bg-slate-900 hover:bg-slate-800 text-slate-200 border border-slate-700 text-[11px] font-bold cursor-pointer transition';
         }
       });
-      // If user already drew a region on the map, immediately filter/scan it for the selected category!
-      if (typeof drawnCircleState !== 'undefined' && drawnCircleState) {
-        window.scanDrawnAreaWithSelectedCategory();
+
+      const allPlaces = Array.isArray(extractedPlaces) ? extractedPlaces : [];
+      const badge = document.getElementById('mapFilterResultCountBadge');
+      if (allPlaces.length === 0) {
+        if (badge) badge.classList.add('hidden');
+        return 0;
       }
+
+      const matched = q ? allPlaces.filter(p => window.matchesMapPlaceFilter(p, q)) : allPlaces;
+
+      // Re-render ONLY matching pins directly on the map WITHOUT changing zoom or leaving the map!
+      clearMapMarkers();
+      const maxPinsToPlot = Math.min(matched.length, q ? 180 : Math.max(MAX_MAP_MARKERS, 100));
+      for (let i = 0; i < maxPinsToPlot; i++) {
+        addMapMarker(matched[i], i + 1, true, true);
+      }
+
+      if (badge) {
+        badge.classList.remove('hidden');
+        badge.innerText = q
+          ? ('📍 «' + q + '»: ' + matched.length + ' من ' + allPlaces.length)
+          : ('📍 الكل: ' + allPlaces.length + ' موقع');
+      }
+      return matched.length;
+    };
+
+    window.selectMapScanCategory = function(queryVal, btnEl) {
+      const q = String(queryVal || '').trim();
+      window.__selectedMapScanQuery = q;
+      const mapInput = document.getElementById('mapCustomQueryInput');
+      if (mapInput) mapInput.value = q;
+
+      // If results are already extracted on the map -> INSTANTLY filter pins right on the map!
+      if (Array.isArray(extractedPlaces) && extractedPlaces.length > 0) {
+        window.filterMapMarkersNow(q);
+        return;
+      }
+      // If no results yet, just highlight the chosen pill (and sync queryInput for when they click مسح المنطقة)
+      const mainInput = document.getElementById('queryInput');
+      if (mainInput) mainInput.value = q;
+      window.filterMapMarkersNow(q);
     };
 
     window.scanDrawnAreaWithSelectedCategory = function() {
       const mapInput = document.getElementById('mapCustomQueryInput');
       const customQ = mapInput ? String(mapInput.value || '').trim() : String(window.__selectedMapScanQuery || '').trim();
       window.__selectedMapScanQuery = customQ;
+
+      // 1. If results already exist, filter them on the map first!
+      if (Array.isArray(extractedPlaces) && extractedPlaces.length > 0) {
+        const matchCount = window.filterMapMarkersNow(customQ);
+        if (matchCount > 0 || !customQ) {
+          return; // Filtered right on the map — stay on map!
+        }
+        // If 0 matches found in existing results for a custom keyword, run a targeted scan for it inside the drawn area!
+      }
+
       const qInput = document.getElementById('queryInput');
       if (qInput) qInput.value = customQ;
       lastActiveQuery = customQ || '__FULL_SCAN__';
@@ -7208,13 +7299,16 @@
       mapMarkers = [];
     }
 
-    function addMapMarker(place, index, forceCreate = false) {
+    function addMapMarker(place, index, forceCreate = false, bypassFilter = false) {
       if (!place || !isFinite(Number(place.lat)) || !isFinite(Number(place.lng))) return null;
+      if (!bypassFilter && window.__selectedMapScanQuery && typeof window.matchesMapPlaceFilter === 'function') {
+        if (!window.matchesMapPlaceFilter(place, window.__selectedMapScanQuery)) return null;
+      }
       if (!leafletMap) initLeafletMap(place.lat, place.lng);
       const existing = mapMarkers.find(m => m.id === place.id);
       if (existing) return existing;
-      // Strict cap on live map markers (max 50, matching visible DOM items) to prevent GPU/DOM freeze
-      if (mapMarkers.length >= MAX_MAP_MARKERS) {
+      const effectiveMaxPins = bypassFilter ? 200 : MAX_MAP_MARKERS;
+      if (mapMarkers.length >= effectiveMaxPins) {
         if (!forceCreate) return null;
         const oldest = mapMarkers.shift();
         if (oldest && oldest.marker && leafletMap) {

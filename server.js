@@ -7869,6 +7869,68 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // 1b. Self-Service Company Workspace Activation for Any Registered User (NOT sales_rep)
+  // Allows any company manager who installs/opens the app to activate their own isolated company workspace & create reps
+  if (pathname === '/api/company/activate-workspace' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!logs.savedAccounts || typeof logs.savedAccounts !== 'object') logs.savedAccounts = {};
+    const u = normalizeIgUsername(data.username || '');
+    const companyName = String(data.companyName || '').trim().slice(0, 80);
+    const managerDisplayName = String(data.displayName || '').trim().slice(0, 60);
+
+    if (!u) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'يرجى تسجيل الدخول أولاً لتفعيل لوحة الشركة.' }));
+      return;
+    }
+    if (!companyName || companyName.length < 2) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'يرجى كتابة اسم الشركة أو المؤسسة.' }));
+      return;
+    }
+
+    const existing = logs.savedAccounts[u];
+    if (existing && existing.role === 'sales_rep') {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'حساب المندوب الميداني له صلاحيات محدودة ولا يمكنه إنشاء شركة أو مندوبين.' }));
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const companyId = (existing && existing.companyId) ? existing.companyId : `comp_${u}_${Date.now().toString(36)}`;
+    if (!logs.savedAccounts[u]) {
+      logs.savedAccounts[u] = {
+        username: `@${u}`,
+        hasLoggedIn: true,
+        searchQuota: 5000,
+        isBanned: false,
+        suspended: false,
+        createdAt: now,
+        updatedAt: now
+      };
+    }
+
+    if (u !== '1') {
+      logs.savedAccounts[u].role = 'company_manager';
+    }
+    logs.savedAccounts[u].companyId = companyId;
+    logs.savedAccounts[u].companyName = companyName;
+    if (managerDisplayName) logs.savedAccounts[u].displayName = managerDisplayName;
+    logs.savedAccounts[u].updatedAt = now;
+    saveAdminLogs(logs);
+
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      success: true,
+      role: u === '1' ? 'super_admin' : 'company_manager',
+      companyId,
+      companyName,
+      message: `تم تفعيل لوحة شركة «${companyName}» بنجاح! يمكنك الآن إنشاء حسابات لمندوبيك.`
+    }));
+    return;
+  }
+
   // 2. Super Admin: Promote or Create a Company Manager (POST /api/admin/set-company-manager)
   if (pathname === '/api/admin/set-company-manager' && req.method === 'POST') {
     const data = await readRequestBody(req);

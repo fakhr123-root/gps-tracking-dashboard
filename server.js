@@ -7329,8 +7329,25 @@ const server = http.createServer(async (req, res) => {
         }));
         return;
       }
+      const freshLogsForRole = loadAdminLogs();
+      const normUForRole = normalizeIgUsername(recorded?.username || recorded?.visitorName || data.username || data.visitorName || '');
+      const accMeta = (normUForRole && freshLogsForRole.savedAccounts && freshLogsForRole.savedAccounts[normUForRole]) ? freshLogsForRole.savedAccounts[normUForRole] : null;
+      const resolvedRole = normUForRole === '1' ? 'super_admin' : (accMeta?.role || 'user');
+      if (recorded && typeof recorded === 'object') {
+        recorded.role = resolvedRole;
+        recorded.companyId = accMeta?.companyId || (normUForRole === '1' ? 'company_main' : '');
+        recorded.companyName = accMeta?.companyName || (normUForRole === '1' ? 'الإدارة الرئيسية' : '');
+        recorded.displayName = accMeta?.displayName || recorded.username || '';
+      }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
-      res.end(JSON.stringify({ status: 'ok', visitor: recorded || null }));
+      res.end(JSON.stringify({
+        status: 'ok',
+        visitor: recorded || null,
+        role: resolvedRole,
+        companyId: accMeta?.companyId || (normUForRole === '1' ? 'company_main' : ''),
+        companyName: accMeta?.companyName || (normUForRole === '1' ? 'الإدارة الرئيسية' : ''),
+        displayName: accMeta?.displayName || ''
+      }));
     } catch (visitErr) {
       // Safe fallback for legacy accounts temporarily lacking valid GPS coordinates
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
@@ -7822,7 +7839,448 @@ const server = http.createServer(async (req, res) => {
   }
 
   // User Account Management Endpoint (Change Password / Delete Account)
-  if (pathname === '/api/user/account' && req.method === 'POST') {
+  // ==================== FIELD SALES & COMPANY MANAGER SYSTEM ====================
+  // 1. Get current user's role & company profile (GET /api/user/role-profile?username=...)
+  if (pathname === '/api/user/role-profile' && req.method === 'GET') {
+    const logs = loadAdminLogs();
+    const u = normalizeIgUsername(parsedUrl.query.username || '');
+    const acc = (u && logs.savedAccounts) ? logs.savedAccounts[u] : null;
+    const role = u === '1' ? 'super_admin' : (acc?.role || 'user');
+    const companyId = acc?.companyId || (u === '1' ? 'company_main' : '');
+    const companyName = acc?.companyName || (u === '1' ? 'الإدارة الرئيسية' : '');
+    const activeShift = Array.isArray(logs.fieldShifts)
+      ? logs.fieldShifts.find(s => s && s.username === `@${u}` && s.active)
+      : null;
+    const todayStr = new Date().toISOString().slice(0, 10);
+    const todayVisitsCount = Array.isArray(logs.fieldSalesVisits)
+      ? logs.fieldSalesVisits.filter(v => v && v.repUsername === `@${u}` && String(v.visitedAt || '').startsWith(todayStr)).length
+      : 0;
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      username: u ? `@${u}` : '',
+      role,
+      companyId,
+      companyName,
+      displayName: acc?.displayName || (u ? `@${u}` : ''),
+      activeShift: activeShift || null,
+      todayVisitsCount
+    }));
+    return;
+  }
+
+  // 2. Super Admin: Promote or Create a Company Manager (POST /api/admin/set-company-manager)
+  if (pathname === '/api/admin/set-company-manager' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!logs.savedAccounts || typeof logs.savedAccounts !== 'object') logs.savedAccounts = {};
+    const u = normalizeIgUsername(data.username || '');
+    const companyName = String(data.companyName || '').trim() || 'شركة مبيعات';
+    const displayName = String(data.displayName || '').trim() || `مدير ${companyName}`;
+    const password = String(data.password || '').trim();
+    const makeManager = data.isManager !== false;
+
+    if (!u || !VALID_IG_USERNAME_REGEX.test(u)) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'اسم المستخدم يجب أن يكون بحروف إنجليزية صغيرة أو أرقام فقط.' }));
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const companyId = (logs.savedAccounts[u]?.companyId) || `comp_${u}_${Date.now().toString(36)}`;
+    if (!logs.savedAccounts[u]) {
+      if (!password) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, message: 'يرجى إدخال كلمة مرور لحساب المدير الجديد.' }));
+        return;
+      }
+      logs.savedAccounts[u] = {
+        username: `@${u}`,
+        passwordHash: bcrypt.hashSync(password, 10),
+        hasLoggedIn: true,
+        searchQuota: 5000,
+        isBanned: false,
+        suspended: false,
+        createdAt: now,
+        updatedAt: now
+      };
+    } else if (password) {
+      logs.savedAccounts[u].passwordHash = bcrypt.hashSync(password, 10);
+      delete logs.savedAccounts[u].password;
+    }
+
+    if (makeManager) {
+      logs.savedAccounts[u].role = 'company_manager';
+      logs.savedAccounts[u].companyId = companyId;
+      logs.savedAccounts[u].companyName = companyName;
+      logs.savedAccounts[u].displayName = displayName;
+    } else {
+      logs.savedAccounts[u].role = 'user';
+    }
+    logs.savedAccounts[u].updatedAt = now;
+
+    if (Array.isArray(logs.visitors)) {
+      logs.visitors.forEach(v => {
+        if (v && normalizeIgUsername(v.username || v.visitorName || '') === u) {
+          v.role = logs.savedAccounts[u].role;
+          v.companyId = logs.savedAccounts[u].companyId;
+          v.companyName = logs.savedAccounts[u].companyName;
+          v.displayName = logs.savedAccounts[u].displayName;
+        }
+      });
+    }
+
+    saveAdminLogs(logs);
+    broadcastAdminRadarUpdate({ type: 'company_manager_updated', username: `@${u}` });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      success: true,
+      username: `@${u}`,
+      role: logs.savedAccounts[u].role,
+      companyId: logs.savedAccounts[u].companyId,
+      companyName: logs.savedAccounts[u].companyName,
+      message: makeManager ? `تم تعيين @${u} كمدير شركة (${companyName}) بنجاح!` : `تم إلغاء صلاحية مدير الشركة عن @${u}.`
+    }));
+    return;
+  }
+
+  // 3. Company Manager: Create / Suspend / Delete Employee (Sales Rep) accounts under their company (POST /api/company/employees)
+  if (pathname === '/api/company/employees' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!logs.savedAccounts || typeof logs.savedAccounts !== 'object') logs.savedAccounts = {};
+
+    const mgrU = normalizeIgUsername(data.managerUsername || '');
+    const mgrAcc = mgrU ? logs.savedAccounts[mgrU] : null;
+    const isSuper = mgrU === '1';
+    const isMgr = isSuper || (mgrAcc && mgrAcc.role === 'company_manager' && !mgrAcc.isBanned && !mgrAcc.suspended);
+    if (!isMgr) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'غير مصرح — هذه الصلاحية لمدير الشركة فقط.' }));
+      return;
+    }
+
+    const companyId = isSuper ? (data.companyId || 'company_main') : (mgrAcc.companyId || `comp_${mgrU}`);
+    const companyName = isSuper ? (data.companyName || 'الإدارة الرئيسية') : (mgrAcc.companyName || 'شركة مبيعات');
+    const action = String(data.action || 'create').trim();
+    const empU = normalizeIgUsername(data.employeeUsername || data.username || '');
+    const now = new Date().toISOString();
+
+    if (!empU || !VALID_IG_USERNAME_REGEX.test(empU) || empU === '1') {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'اسم مستخدم الموظف يجب أن يكون بحروف إنجليزية صغيرة أو أرقام فقط.' }));
+      return;
+    }
+
+    if (action === 'create') {
+      const empPass = String(data.password || '').trim();
+      const empName = String(data.displayName || '').trim() || `مندوب @${empU}`;
+      if (!empPass || empPass.length < 1) {
+        res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, message: 'يرجى إدخال كلمة مرور للموظف.' }));
+        return;
+      }
+      const existing = logs.savedAccounts[empU];
+      if (existing && !existing.isDeleted) {
+        res.writeHead(409, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ success: false, message: `اسم المستخدم (@${empU}) مستخدم مسبقاً! اختر اسماً آخر.` }));
+        return;
+      }
+      logs.savedAccounts[empU] = {
+        username: `@${empU}`,
+        displayName: empName,
+        passwordHash: bcrypt.hashSync(empPass, 10),
+        role: 'sales_rep',
+        companyId,
+        companyName,
+        managerUsername: `@${mgrU}`,
+        hasLoggedIn: true,
+        searchQuota: 500,
+        isBanned: false,
+        suspended: false,
+        isDeleted: false,
+        createdAt: now,
+        updatedAt: now
+      };
+      saveAdminLogs(logs);
+      broadcastAdminRadarUpdate({ type: 'company_employee_created', username: `@${empU}`, companyId });
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        success: true,
+        employee: { username: `@${empU}`, displayName: empName, role: 'sales_rep', companyId, companyName },
+        message: `تم إنشاء حساب المندوب @${empU} بنجاح بصلاحيات محدودة!`
+      }));
+      return;
+    }
+
+    // Verify employee belongs to this manager's company before modifying
+    const targetEmp = logs.savedAccounts[empU];
+    if (!targetEmp || (!isSuper && targetEmp.companyId !== companyId)) {
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'لم يتم العثور على هذا الموظف ضمن شركتك.' }));
+      return;
+    }
+
+    if (action === 'toggle_suspend') {
+      const nextBan = !(targetEmp.isBanned || targetEmp.suspended);
+      targetEmp.isBanned = nextBan;
+      targetEmp.suspended = nextBan;
+      targetEmp.updatedAt = now;
+      if (Array.isArray(logs.visitors)) {
+        logs.visitors.forEach(v => {
+          if (v && normalizeIgUsername(v.username || v.visitorName || '') === empU) {
+            v.isBanned = nextBan;
+            v.suspended = nextBan;
+          }
+        });
+      }
+      saveAdminLogs(logs);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, suspended: nextBan, message: nextBan ? `تم إيقاف حساب المندوب @${empU}` : `تم تفعيل حساب المندوب @${empU}` }));
+      return;
+    }
+
+    if (action === 'delete') {
+      targetEmp.isDeleted = true;
+      targetEmp.deletedByUser = true;
+      targetEmp.deletedAt = now;
+      targetEmp.isBanned = true;
+      targetEmp.suspended = true;
+      delete targetEmp.passwordHash;
+      saveAdminLogs(logs);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, message: `تم حذف حساب المندوب @${empU} مع الاحتفاظ بأرشيف زياراته.` }));
+      return;
+    }
+
+    res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ success: false, message: 'إجراء غير معروف' }));
+    return;
+  }
+
+  // 4. Sales Rep Shift Start / End (POST /api/sales/shift)
+  if (pathname === '/api/sales/shift' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!Array.isArray(logs.fieldShifts)) logs.fieldShifts = [];
+    const u = normalizeIgUsername(data.username || '');
+    if (!u) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'اسم المستخدم مطلوب.' }));
+      return;
+    }
+    const acc = logs.savedAccounts?.[u] || null;
+    const companyId = acc?.companyId || (u === '1' ? 'company_main' : 'default');
+    const action = String(data.action || 'start').trim();
+    const now = new Date().toISOString();
+    const lat = Number(data.lat);
+    const lng = Number(data.lng ?? data.lon);
+    const hasCoord = isValidNonZeroCoord(lat, lng);
+
+    if (action === 'start') {
+      // Close any previous open shift for this user
+      logs.fieldShifts.forEach(s => {
+        if (s && s.username === `@${u}` && s.active) {
+          s.active = false;
+          s.endedAt = now;
+        }
+      });
+      const shift = {
+        id: `sh_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+        username: `@${u}`,
+        displayName: acc?.displayName || `@${u}`,
+        companyId,
+        startedAt: now,
+        endedAt: null,
+        active: true,
+        startLat: hasCoord ? Number(lat.toFixed(6)) : null,
+        startLng: hasCoord ? Number(lng.toFixed(6)) : null
+      };
+      logs.fieldShifts.unshift(shift);
+      if (logs.fieldShifts.length > 500) logs.fieldShifts = logs.fieldShifts.slice(0, 500);
+      saveAdminLogs(logs);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, shift, message: '🟢 تم بدء الدوام الميداني بنجاح!' }));
+      return;
+    } else {
+      let closed = null;
+      logs.fieldShifts.forEach(s => {
+        if (s && s.username === `@${u}` && s.active) {
+          s.active = false;
+          s.endedAt = now;
+          s.endLat = hasCoord ? Number(lat.toFixed(6)) : null;
+          s.endLng = hasCoord ? Number(lng.toFixed(6)) : null;
+          closed = s;
+        }
+      });
+      saveAdminLogs(logs);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: true, shift: closed, message: '🔴 تم إنهاء الدوام الميداني.' }));
+      return;
+    }
+  }
+
+  // 5. Sales Rep Field Check-In at a Shop/Place (POST /api/sales/checkin)
+  if (pathname === '/api/sales/checkin' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!Array.isArray(logs.fieldSalesVisits)) logs.fieldSalesVisits = [];
+    const u = normalizeIgUsername(data.username || '');
+    if (!u) {
+      res.writeHead(400, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'يرجى تسجيل الدخول أولاً.' }));
+      return;
+    }
+    const acc = logs.savedAccounts?.[u] || null;
+    const companyId = acc?.companyId || (u === '1' ? 'company_main' : 'default');
+    const companyName = acc?.companyName || (u === '1' ? 'الإدارة الرئيسية' : '');
+
+    const placeLat = Number(data.placeLat);
+    const placeLng = Number(data.placeLng);
+    const repLat = Number(data.repLat);
+    const repLng = Number(data.repLng);
+    const hasPlaceCoord = isValidNonZeroCoord(placeLat, placeLng);
+    const hasRepCoord = isValidNonZeroCoord(repLat, repLng);
+    const distanceMeters = (hasPlaceCoord && hasRepCoord)
+      ? Math.round(haversineMetersBetween(repLat, repLng, placeLat, placeLng))
+      : null;
+    const gpsVerified = distanceMeters !== null && distanceMeters <= 200;
+
+    const now = new Date().toISOString();
+    const visit = {
+      id: `vis_sale_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      companyId,
+      companyName,
+      repUsername: `@${u}`,
+      repDisplayName: acc?.displayName || `@${u}`,
+      placeId: String(data.placeId || '').trim(),
+      placeName: String(data.placeName || 'محل غير مسمى').trim().slice(0, 140),
+      placeArea: String(data.placeArea || '').trim().slice(0, 120),
+      placePhone: String(data.placePhone || '').trim().slice(0, 40),
+      placeLat: hasPlaceCoord ? Number(placeLat.toFixed(6)) : null,
+      placeLng: hasPlaceCoord ? Number(placeLng.toFixed(6)) : null,
+      repLat: hasRepCoord ? Number(repLat.toFixed(6)) : null,
+      repLng: hasRepCoord ? Number(repLng.toFixed(6)) : null,
+      distanceMeters,
+      gpsVerified,
+      outcome: String(data.outcome || 'visited').trim(), // 'sold' | 'interested' | 'closed' | 'followup'
+      invoiceAmount: Number(data.invoiceAmount) > 0 ? Number(data.invoiceAmount) : 0,
+      note: String(data.note || '').trim().slice(0, 400),
+      visitedAt: now,
+      visitedAtDisplay: new Date().toLocaleString('ar-SA', { hour12: true })
+    };
+
+    logs.fieldSalesVisits.unshift(visit);
+    if (logs.fieldSalesVisits.length > 3000) {
+      logs.fieldSalesVisits = logs.fieldSalesVisits.slice(0, 3000);
+    }
+    saveAdminLogs(logs);
+    broadcastAdminRadarUpdate({ type: 'field_sales_checkin', visit });
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ success: true, visit, message: '✅ تم تسجيل الزيارة الميدانية وتوثيق الموقع بنجاح!' }));
+    return;
+  }
+
+  // 6. Get Visited Place IDs for User's Company (GET /api/sales/visited-places?username=...)
+  if (pathname === '/api/sales/visited-places' && req.method === 'GET') {
+    const logs = loadAdminLogs();
+    const u = normalizeIgUsername(parsedUrl.query.username || '');
+    const acc = (u && logs.savedAccounts) ? logs.savedAccounts[u] : null;
+    const isSuper = u === '1';
+    const companyId = acc?.companyId || (isSuper ? 'company_main' : 'default');
+    const visits = Array.isArray(logs.fieldSalesVisits)
+      ? logs.fieldSalesVisits.filter(v => v && (isSuper || v.companyId === companyId || v.repUsername === `@${u}`))
+      : [];
+    const byPlaceId = {};
+    for (const v of visits) {
+      if (v.placeId && !byPlaceId[v.placeId]) {
+        byPlaceId[v.placeId] = {
+          outcome: v.outcome,
+          repUsername: v.repUsername,
+          visitedAtDisplay: v.visitedAtDisplay,
+          gpsVerified: v.gpsVerified
+        };
+      }
+    }
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, visitedMap: byPlaceId, totalVisits: visits.length }));
+    return;
+  }
+
+  // 7. Company Manager Dashboard Data (GET /api/company/dashboard?managerUsername=...)
+  if (pathname === '/api/company/dashboard' && req.method === 'GET') {
+    const logs = loadAdminLogs();
+    const mgrU = normalizeIgUsername(parsedUrl.query.managerUsername || '');
+    const mgrAcc = mgrU ? logs.savedAccounts?.[mgrU] : null;
+    const isSuper = mgrU === '1';
+    const isMgr = isSuper || (mgrAcc && mgrAcc.role === 'company_manager');
+    if (!isMgr) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, message: 'غير مصرح — هذه اللوحة لمدير الشركة فقط.' }));
+      return;
+    }
+    const companyId = isSuper ? 'ALL' : (mgrAcc.companyId || `comp_${mgrU}`);
+    const companyName = isSuper ? 'جميع الشركات (المشرف العام)' : (mgrAcc.companyName || 'شركتي');
+    const nowMs = Date.now();
+    const todayStr = new Date().toISOString().slice(0, 10);
+
+    const employees = [];
+    for (const [k, acc] of Object.entries(logs.savedAccounts || {})) {
+      if (!acc || acc.role !== 'sales_rep') continue;
+      if (!isSuper && acc.companyId !== companyId) continue;
+      const lastSeenMs = Math.max(Number(acc.lastSeenMs) || 0, Number(acc.lastSeen) || 0, acc.lastHeartbeatAt ? new Date(acc.lastHeartbeatAt).getTime() : 0);
+      const isOnline = !acc.isDeleted && lastSeenMs > 0 && (nowMs - lastSeenMs) < 55000 && acc.gpsEnabled !== false;
+      const activeShift = (logs.fieldShifts || []).find(s => s && s.username === `@${k}` && s.active);
+      const repVisits = (logs.fieldSalesVisits || []).filter(v => v && v.repUsername === `@${k}`);
+      const todayRepVisits = repVisits.filter(v => String(v.visitedAt || '').startsWith(todayStr));
+      employees.push({
+        username: `@${k}`,
+        displayName: acc.displayName || `@${k}`,
+        companyName: acc.companyName || companyName,
+        isOnline,
+        inShift: Boolean(activeShift),
+        shiftStartedAt: activeShift?.startedAt || null,
+        isBanned: Boolean(acc.isBanned || acc.suspended),
+        isDeleted: Boolean(acc.isDeleted),
+        lat: isValidNonZeroCoord(acc.lat, acc.lng) ? Number(acc.lat) : null,
+        lng: isValidNonZeroCoord(acc.lat, acc.lng) ? Number(acc.lng) : null,
+        lastLocationName: acc.lastLocationName || acc.city || 'بانتظار GPS',
+        lastSeen: lastSeenMs > 0 ? new Date(lastSeenMs).toLocaleString('ar-SA', { hour12: true }) : 'لم يدخل بعد',
+        batteryLevel: typeof acc.batteryLevel === 'number' ? acc.batteryLevel : null,
+        totalVisits: repVisits.length,
+        todayVisits: todayRepVisits.length,
+        soldCount: repVisits.filter(v => v.outcome === 'sold').length
+      });
+    }
+
+    const visits = (logs.fieldSalesVisits || [])
+      .filter(v => v && (isSuper || v.companyId === companyId))
+      .slice(0, 500);
+
+    const todayVisits = visits.filter(v => String(v.visitedAt || '').startsWith(todayStr));
+    const totalSalesAmount = visits.reduce((acc, v) => acc + (Number(v.invoiceAmount) || 0), 0);
+
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({
+      ok: true,
+      companyId,
+      companyName,
+      stats: {
+        totalEmployees: employees.filter(e => !e.isDeleted).length,
+        onlineNow: employees.filter(e => e.isOnline).length,
+        inShiftNow: employees.filter(e => e.inShift).length,
+        totalVisits: visits.length,
+        todayVisits: todayVisits.length,
+        soldCount: visits.filter(v => v.outcome === 'sold').length,
+        totalSalesAmount
+      },
+      employees,
+      visits
+    }));
+    return;
+  }
+
+    if (pathname === '/api/user/account' && req.method === 'POST') {
     const data = await readRequestBody(req);
     const logs = loadAdminLogs();
     if (!logs.savedAccounts || typeof logs.savedAccounts !== 'object') {
@@ -8040,7 +8498,10 @@ const server = http.createServer(async (req, res) => {
         existing.os = parsedDev.os;
       }
 
-      if (rec.ip && !isLoopbackIp(rec.ip) && (existing.ip === '—' || recLastSeenMs >= existing.lastSeenMs)) {
+      if (rec.role) existing.role = rec.role;
+      if (rec.companyName) existing.companyName = rec.companyName;
+      if (rec.displayName) existing.displayName = rec.displayName;
+            if (rec.ip && !isLoopbackIp(rec.ip) && (existing.ip === '—' || recLastSeenMs >= existing.lastSeenMs)) {
         existing.ip = String(rec.ip).trim();
       }
       if (typeof rec.batteryLevel === 'number' && rec.batteryLevel >= 0 && rec.batteryLevel <= 100 && (existing.batteryLevel === null || recLastSeenMs >= existing.lastSeenMs)) {

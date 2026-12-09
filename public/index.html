@@ -7184,7 +7184,7 @@
               <p style="font-size: 11px; color: #64748b; margin: 2px 0;">📍 ${place.city || ''} - ${place.district || ''}</p>
               ${phonePopupHtml}
               <p style="font-size: 11px; color: #d97706; font-weight:bold; margin: 2px 0;">⭐ ${place.rating}</p>
-              <a href="${place.locationUrl}" target="_blank" style="display: inline-block; margin-top: 5px; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 10px; border-radius: 6px; text-decoration: none;">فتح في خرائط جوجل ↗</a>
+              <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"><a href="${place.locationUrl}" target="_blank" style="display: inline-block; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 9px; border-radius: 6px; text-decoration: none;">خرائط جوجل ↗</a><button type="button" onclick="window.openFieldCheckInModal('${place.id}')" style="font-size:11px;font-weight:800;color:#022c22;background:#34d399;border:none;padding:4px 9px;border-radius:6px;cursor:pointer;">✅ تسجيل زيارة</button></div>
             </div>
           `);
           mapMarkers.push({ id: place.id, marker: mk, place });
@@ -7509,7 +7509,7 @@
           <p style="font-size: 11px; color: #64748b; margin: 2px 0;">📍 ${place.city || ''} - ${place.district || ''}</p>
           ${phonePopupHtml}
           <p style="font-size: 11px; color: #d97706; font-weight:bold; margin: 2px 0;">⭐ ${place.rating}</p>
-          <a href="${place.locationUrl}" target="_blank" style="display: inline-block; margin-top: 5px; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 10px; border-radius: 6px; text-decoration: none;">فتح في خرائط جوجل ↗</a>
+          <div style="display:flex;gap:5px;flex-wrap:wrap;margin-top:6px;"><a href="${place.locationUrl}" target="_blank" style="display: inline-block; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 9px; border-radius: 6px; text-decoration: none;">خرائط جوجل ↗</a><button type="button" onclick="window.openFieldCheckInModal('${place.id}')" style="font-size:11px;font-weight:800;color:#022c22;background:#34d399;border:none;padding:4px 9px;border-radius:6px;cursor:pointer;">✅ تسجيل زيارة</button></div>
         </div>
       `);
       const entry = { id: place.id, marker, place };
@@ -16387,5 +16387,6 @@
       }
     })();
   </script>
+  <script src="/field-sales.js?v=1"></script>
 </body>
 </html>

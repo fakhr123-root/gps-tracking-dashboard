@@ -815,6 +815,7 @@
                 <button onclick="exportVisitorsExcel()" class="admin-pill-btn admin-pill-primary">
                   <span>📊 Excel اليوزرات</span>
                 </button>
+          <button type="button" onclick="adminCreateCompanyManagerPrompt()" class="px-3 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer transition whitespace-nowrap">🏢 إنشاء حساب مدير شركة</button>
                 <button onclick="exportMovementTrailsExcel()" class="admin-pill-btn border-[#10b981]/40 text-emerald-300">
                   <span>🧭 تصدير سجل التحركات (Excel)</span>
                 </button>
@@ -4225,6 +4226,8 @@
                <span class="px-2 py-0.5 rounded-lg bg-cyan-500/15 border border-cyan-500/40 text-cyan-300 text-[11px] font-num font-bold" dir="ltr">${displayUserHandle}</span>
                ${(v.isDeleted || v.deletedByUser || v.status === 'deleted') ? `<span title="${v.deletedAt ? 'تم الحذف في: ' + new Date(v.deletedAt).toLocaleString('ar-SA', { hour12: true }) : 'حساب محذوف'}" class="px-2 py-0.5 rounded-lg bg-rose-600/25 border border-rose-400/60 text-rose-200 text-[10px] font-extrabold">🗑️ تم حذف الحساب</span>` : rowLiveMeta.badgeHtml}
                <button type="button" onclick="adminResetUserPassword('${cleanUsername}')" class="px-2 py-0.5 rounded-lg bg-amber-500/20 hover:bg-amber-500/35 border border-amber-500/40 text-amber-300 text-[10px] font-bold cursor-pointer">🔑 تصفير الرمز</button>
+               ${v.role === 'company_manager' ? `<span class="px-2 py-0.5 rounded-lg bg-emerald-500/25 border border-emerald-400/55 text-emerald-200 text-[10px] font-extrabold">🏢 مدير شركة (${v.companyName || ''})</span>` : (v.role === 'sales_rep' ? `<span class="px-2 py-0.5 rounded-lg bg-cyan-500/20 border border-cyan-400/45 text-cyan-200 text-[10px] font-extrabold">🛵 مندوب (${v.companyName || ''})</span>` : '')}
+               ${!isProtectedAdmin ? `<button type="button" onclick="adminToggleCompanyManager('${cleanUsername}', ${v.role === 'company_manager'})" class="px-2 py-0.5 rounded-lg bg-indigo-500/20 hover:bg-indigo-500/35 border border-indigo-400/45 text-indigo-200 text-[10px] font-bold cursor-pointer">${v.role === 'company_manager' ? '🏢 إلغاء المدير' : '🏢 تعيين مدير شركة'}</button>` : ''}
                <button type="button" onclick="adminSetUserQuota('${cleanUsername}', ${userQuota})" class="px-2 py-0.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-500/40 text-emerald-300 text-[10px] font-num font-bold cursor-pointer">📊 الرصيد (${userQuota})</button>
                ${tableBanControlHtml}
              </div>`;
@@ -5298,6 +5301,58 @@
         } catch (_) {}
       }, 220);
     }
+  </script>
+
+  <script id="admin-company-manager-controls">
+    window.adminCreateCompanyManagerPrompt = async function() {
+      const u = prompt('أدخل اسم المستخدم لمدير الشركة (حروف إنجليزية صغيرة أو أرقام فقط، مثال: mgr_sanaa):');
+      if (!u || !u.trim()) return;
+      const pass = prompt('أدخل كلمة المرور لحساب مدير الشركة @' + u.trim() + ':');
+      if (!pass || !pass.trim()) return;
+      const companyName = prompt('أدخل اسم الشركة (مثال: شركة النخبة للتوزيع):', 'شركة المبيعات');
+      if (!companyName || !companyName.trim()) return;
+      try {
+        const res = await fetch('/api/admin/set-company-manager', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: u.trim(), password: pass.trim(), companyName: companyName.trim(), isManager: true })
+        });
+        const data = await res.json();
+        alert(data.message || (res.ok ? 'تم إنشاء حساب مدير الشركة بنجاح!' : 'تعذر إنشاء الحساب'));
+        if (res.ok) {
+          if (typeof fetchAdminData === 'function') fetchAdminData();
+          if (typeof fetchAndRenderUsersLastSessionsTable === 'function') fetchAndRenderUsersLastSessionsTable();
+        }
+      } catch (e) {
+        alert('تعذر الاتصال بالخادم.');
+      }
+    };
+
+    window.adminToggleCompanyManager = async function(cleanUsername, isCurrentlyMgr) {
+      if (!cleanUsername) return;
+      let companyName = '';
+      if (!isCurrentlyMgr) {
+        companyName = prompt('أدخل اسم الشركة التي يديرها الحساب @' + cleanUsername + ':', 'شركة المبيعات');
+        if (!companyName || !companyName.trim()) return;
+      } else {
+        if (!confirm('هل تريد إلغاء صلاحية مدير الشركة عن @' + cleanUsername + '؟')) return;
+      }
+      try {
+        const res = await fetch('/api/admin/set-company-manager', {
+          method: 'POST',
+          headers: { 'Content-Type': 'application/json' },
+          body: JSON.stringify({ username: cleanUsername, companyName: companyName.trim(), isManager: !isCurrentlyMgr })
+        });
+        const data = await res.json();
+        alert(data.message || 'تم التحديث');
+        if (res.ok) {
+          if (typeof fetchAdminData === 'function') fetchAdminData();
+          if (typeof fetchAndRenderUsersLastSessionsTable === 'function') fetchAndRenderUsersLastSessionsTable();
+        }
+      } catch (e) {
+        alert('تعذر الاتصال بالخادم.');
+      }
+    };
   </script>
 </body>
 </html>

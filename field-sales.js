@@ -1,7 +1,7 @@
 /* ============================================================================
- * GeoRadar Field Sales & Company Manager Module
- * - Company Manager Dashboard: Create/Manage Sales Reps, Live GPS, Visits, Excel
- * - Sales Rep Mode: Limited Permissions, Shift Start/End, GPS-Verified Check-In
+ * GeoRadar Field Sales, Dedicated Rep Workspace & Company Manager Module (v2)
+ * - Dedicated Sales Rep UI: Assigned Route, Area Scan, GPS Auto-Arrival Customer Notebook
+ * - Company Manager UI: Create/Manage Reps, Assign Routes/Areas, Live Visits & Excel
  * ============================================================================ */
 (function () {
   'use strict';
@@ -17,6 +17,8 @@
   };
   window.__visitedPlacesMap = {};
   window.__companyDashboardCache = null;
+  window.__activeAssignedRoute = null;
+  window.__autoPromptedStopIds = new Set();
 
   const OUTCOME_META = {
     sold: { label: '✅ تم البيع', color: '#10b981', bg: 'rgba(16,185,129,0.18)', border: 'rgba(16,185,129,0.5)' },
@@ -59,12 +61,18 @@
     return Math.round(R * 2 * Math.atan2(Math.sqrt(a), Math.sqrt(1 - a)));
   }
 
+  function formatDistLabel(m) {
+    if (m === null || !Number.isFinite(m)) return '';
+    return m >= 1000 ? `${(m / 1000).toFixed(1)} كم` : `${m} م`;
+  }
+
   function injectFieldSalesStyles() {
     if (document.getElementById('field-sales-css')) return;
     const style = document.createElement('style');
     style.id = 'field-sales-css';
     style.textContent = `
-      /* Limited Permissions Enforcement for Sales Reps (protects bulk exports & account deletion) */
+      /* Dedicated Sales Rep Interface: hide general extractor bulk search/export clutter & account deletion */
+      body.role-sales-rep #searchForm,
       body.role-sales-rep button[onclick*="exportToExcel"],
       body.role-sales-rep button[onclick*="copyAllPhones"],
       body.role-sales-rep button[onclick*="switchAppView('view-export')"],
@@ -84,6 +92,11 @@
         justify-content: space-between;
         gap: 8px;
         margin-top: 4px;
+      }
+      #salesRepDedicatedWorkspace {
+        max-width: 900px;
+        margin: 10px auto 0 auto;
+        width: 100%;
       }
       .fs-checkin-btn {
         background: rgba(16, 185, 129, 0.16);
@@ -113,27 +126,49 @@
     if (!document.getElementById('fieldCheckInModal')) {
       const m = document.createElement('div');
       m.id = 'fieldCheckInModal';
-      m.className = 'hidden fixed inset-0 z-[100060] bg-black/75 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto';
+      m.className = 'hidden fixed inset-0 z-[100060] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto';
       m.onclick = () => window.closeFieldCheckInModal();
       m.innerHTML = `
-        <div class="w-full max-w-[430px] rounded-2xl bg-[#0c1728]/95 border border-emerald-500/35 shadow-2xl p-5 space-y-4 text-right my-auto" onclick="event.stopPropagation()">
+        <div class="w-full max-w-[460px] rounded-2xl bg-[#0c1728]/95 border border-emerald-500/40 shadow-2xl p-5 space-y-3.5 text-right my-auto" onclick="event.stopPropagation()">
           <div class="flex items-center justify-between pb-2.5 border-b border-slate-700/70">
-            <div class="flex items-center gap-2">
-              <span class="w-8 h-8 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-sm">✅</span>
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-lg">📓</span>
               <div>
-                <h3 class="text-sm font-black text-white">تسجيل زيارة ميدانية</h3>
-                <p id="fciPlaceTitle" class="text-[11px] text-emerald-300 font-bold truncate max-w-[260px]">—</p>
+                <h3 class="text-sm sm:text-base font-black text-white">دفتر ملاحظات العميل</h3>
+                <p id="fciPlaceTitle" class="text-[11px] text-emerald-300 font-bold truncate max-w-[270px]">توثيق بيانات العميل والزيارة الميدانية</p>
               </div>
             </div>
             <button type="button" onclick="closeFieldCheckInModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">✕</button>
           </div>
 
-          <div id="fciGpsProofBox" class="p-3 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-center text-cyan-300">
+          <div id="fciGpsProofBox" class="p-2.5 rounded-xl bg-slate-950/80 border border-slate-700 text-xs font-bold text-center text-cyan-300">
             📡 جاري التحقق من المسافة الفعلية بالـ GPS...
           </div>
 
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم المحل / البقالة</label>
+              <input type="text" id="fciShopNameInput" placeholder="اسم المحل..." class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم العميل / صاحب المحل</label>
+              <input type="text" id="fciOwnerNameInput" placeholder="مثال: محمد صالح" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+            </div>
+          </div>
+
+          <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">رقم هاتف العميل</label>
+              <input type="tel" id="fciCustomerPhoneInput" dir="ltr" placeholder="77xxxxxxx" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">مبلغ البيع / الفاتورة (اختياري)</label>
+              <input type="number" id="fciAmountInput" min="0" placeholder="0" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
+            </div>
+          </div>
+
           <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-300">نتيجة الزيارة</label>
+            <label class="block text-[11px] font-bold text-slate-300">نتيجة الزيارة</label>
             <div class="grid grid-cols-2 gap-2" id="fciOutcomeGrid">
               <button type="button" data-outcome="sold" onclick="selectFieldCheckInOutcome('sold')" class="fci-out-btn py-2 px-2.5 rounded-xl bg-emerald-500/25 border border-emerald-400 text-emerald-200 text-xs font-extrabold cursor-pointer">✅ تم البيع</button>
               <button type="button" data-outcome="interested" onclick="selectFieldCheckInOutcome('interested')" class="fci-out-btn py-2 px-2.5 rounded-xl bg-slate-900 border border-slate-700 text-slate-300 text-xs font-bold cursor-pointer">🟡 مهتم / متابعة</button>
@@ -142,18 +177,13 @@
             </div>
           </div>
 
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-300">مبلغ الفاتورة / البيع (اختياري)</label>
-            <input type="number" id="fciAmountInput" min="0" placeholder="مثال: 25000" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none" />
-          </div>
-
-          <div class="space-y-1.5">
-            <label class="block text-xs font-bold text-slate-300">ملاحظة المندوب (اختياري)</label>
-            <textarea id="fciNoteInput" rows="2" placeholder="اكتب تفاصيل الزيارة أو طلب العميل..." class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></textarea>
+          <div class="space-y-1">
+            <label class="block text-[11px] font-bold text-slate-300">ملاحظات الدفتر (الطلبات، الأصناف، الموعد القادم...)</label>
+            <textarea id="fciNoteInput" rows="2" placeholder="اكتب ملاحظاتك عن العميل..." class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2 text-xs text-white focus:outline-none"></textarea>
           </div>
 
           <button type="button" id="fciSubmitBtn" onclick="submitFieldCheckIn()" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-sm cursor-pointer transition">
-            ✅ تأكيد وتوثيق الزيارة الآن
+            💾 حفظ في دفتر المبيعات وإرسال للمدير
           </button>
         </div>
       `;
@@ -172,10 +202,10 @@
               <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-lg">🏢</span>
               <div>
                 <h3 id="cmModalTitle" class="text-sm sm:text-base font-black text-white">لوحة مدير الشركة — المبيعات والنزول الميداني</h3>
-                <p id="cmModalSubtitle" class="text-[11px] text-slate-400">إدارة حسابات المندوبين بصلاحيات محدودة ومتابعة زياراتهم الميدانية بالـ GPS</p>
+                <p id="cmModalSubtitle" class="text-[11px] text-slate-400">إدارة حسابات المندوبين، إرسال المسارات والمناطق، ومراقبة دفتر الزيارات بالـ GPS</p>
               </div>
             </div>
-            <div class="flex items-center gap-2">
+            <div class="flex flex-wrap items-center gap-1.5">
               <button type="button" onclick="refreshCompanyManagerDashboard()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">🔄 تحديث</button>
               <button type="button" onclick="plotCompanyVisitsOnMap()" class="px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer">🗺️ عرض الزيارات على الخريطة</button>
               <button type="button" onclick="exportCompanyVisitsExcel()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold cursor-pointer">📥 تصدير Excel</button>
@@ -204,9 +234,10 @@
           </div>
 
           <!-- Tabs -->
-          <div class="flex items-center gap-2 border-b border-slate-800 pb-2">
-            <button type="button" id="cmTabBtnReps" onclick="switchCompanyManagerTab('reps')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#022c22] text-xs font-extrabold cursor-pointer">👥 المندوبون وإنشاء الحسابات</button>
-            <button type="button" id="cmTabBtnVisits" onclick="switchCompanyManagerTab('visits')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer">📋 سجل الزيارات الميدانية</button>
+          <div class="flex flex-wrap items-center gap-2 border-b border-slate-800 pb-2">
+            <button type="button" id="cmTabBtnReps" onclick="switchCompanyManagerTab('reps')" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#022c22] text-xs font-extrabold cursor-pointer">👥 المندوبون والحسابات</button>
+            <button type="button" id="cmTabBtnRoutes" onclick="switchCompanyManagerTab('routes')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer">🗺️ إرسال مسار ومنطقة لمندوب</button>
+            <button type="button" id="cmTabBtnVisits" onclick="switchCompanyManagerTab('visits')" class="px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer">📓 دفتر زيارات المندوبين</button>
           </div>
 
           <!-- Tab 1: Employees -->
@@ -245,14 +276,59 @@
             </div>
           </div>
 
-          <!-- Tab 2: Field Visits -->
+          <!-- Tab 2: Assign Route / Target Area -->
+          <div id="cmTabPanelRoutes" class="hidden space-y-3">
+            <form onsubmit="handleAssignRouteToRep(event)" class="p-4 rounded-xl bg-slate-950/75 border border-emerald-500/30 space-y-3">
+              <div class="text-xs font-extrabold text-emerald-300">🗺️ تحديد وإرسال مسار نزول ميداني للمندوب</div>
+              <div class="grid grid-cols-1 sm:grid-cols-3 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-slate-300 mb-1">اختر المندوب</label>
+                  <select id="cmRouteRepSelect" required class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none"></select>
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-300 mb-1">عنوان المسار</label>
+                  <input type="text" id="cmRouteTitleInput" required placeholder="مثال: مسار بقالات حدة اليوم" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-300 mb-1">النشاط المستهدف</label>
+                  <select id="cmRouteCategorySelect" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none">
+                    <option value="بقالة">بقالات وسوبرماركت</option>
+                    <option value="صيدلية">صيدليات</option>
+                    <option value="مطعم">مطاعم وكافيهات</option>
+                    <option value="شركة">شركات ومؤسسات</option>
+                    <option value="محلات تلفونات">محلات تلفونات</option>
+                    <option value="">الكل (مسح شامل للمنطقة)</option>
+                  </select>
+                </div>
+              </div>
+              <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+                <div>
+                  <label class="block text-[11px] text-slate-300 mb-1">اسم المنطقة / الحي</label>
+                  <input type="text" id="cmRouteAreaInput" placeholder="مثال: صنعاء - شارع حدة" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+                </div>
+                <div>
+                  <label class="block text-[11px] text-slate-300 mb-1">توجيهات للمندوب (اختياري)</label>
+                  <input type="text" id="cmRouteInstructionsInput" placeholder="مثال: التأكد من تسجيل رقم صاحب البقالة وحجم الطلب" class="w-full bg-[#0f1c30] border border-slate-600/70 rounded-xl px-3 py-2 text-xs text-white focus:border-emerald-500 focus:outline-none" />
+                </div>
+              </div>
+              <div id="cmRouteMapAttachmentHint" class="p-2.5 rounded-xl bg-cyan-500/10 border border-cyan-400/35 text-[11px] text-cyan-200 font-bold">
+                💡 نصيحة: إذا رسمت دائرة على الخريطة أو استخرجت نتائج قبل فتح هذه اللوحة، سيتم إرفاق الدائرة والمحلات تلقائياً مع المسار للمندوب!
+              </div>
+              <button type="submit" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-xs sm:text-sm cursor-pointer transition">
+                🚀 إرسال المسار والمنطقة إلى المندوب الآن
+              </button>
+              <div id="cmAssignRouteMsg" class="hidden text-xs font-bold px-3 py-2 rounded-xl"></div>
+            </form>
+          </div>
+
+          <!-- Tab 3: Field Visits Notebook -->
           <div id="cmTabPanelVisits" class="hidden">
             <div class="overflow-x-auto max-h-[52vh] rounded-xl border border-slate-800 bg-slate-950/60">
               <table class="w-full text-right text-xs border-collapse">
                 <thead class="sticky top-0 bg-[#0f1d33] text-slate-300 border-b border-slate-700/80">
                   <tr>
                     <th class="p-2.5">المندوب</th>
-                    <th class="p-2.5">المحل / العميل</th>
+                    <th class="p-2.5">المحل والعميل</th>
                     <th class="p-2.5">الوقت</th>
                     <th class="p-2.5">النتيجة</th>
                     <th class="p-2.5">توثيق GPS</th>
@@ -270,6 +346,203 @@
     }
   }
 
+  // ==================== DEDICATED SALES REP WORKSPACE ====================
+  function renderDedicatedSalesRepWorkspace() {
+    const p = window.__userRoleProfile;
+    const isRep = p.role === 'sales_rep';
+    const searchPanel = document.getElementById('view-search');
+    let ws = document.getElementById('salesRepDedicatedWorkspace');
+
+    if (!isRep) {
+      if (ws) ws.remove();
+      return;
+    }
+    if (!searchPanel) return;
+    if (!ws) {
+      ws = document.createElement('div');
+      ws.id = 'salesRepDedicatedWorkspace';
+      ws.className = 'space-y-3';
+      searchPanel.prepend(ws);
+    }
+
+    const route = window.__activeAssignedRoute;
+    const repCoords = getLiveRepCoords();
+
+    if (!route) {
+      ws.innerHTML = `
+        <div class="p-5 rounded-2xl bg-[#0c1728]/90 backdrop-blur-md border border-emerald-500/30 shadow-xl space-y-4 text-right">
+          <div class="flex flex-wrap items-center justify-between gap-2">
+            <div>
+              <h2 class="text-base font-black text-white">🗺️ واجهة المندوب الميداني</h2>
+              <p class="text-xs text-slate-300 mt-0.5">بانتظار إرسال مسار أو منطقة من مديرك — يمكنك أيضاً فتح الخريطة أو تسجيل أي عميل جديد في الدفتر فوراً.</p>
+            </div>
+            <button type="button" onclick="syncFieldSalesRoleProfile()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">🔄 تحديث المسار</button>
+          </div>
+          <div class="flex flex-wrap items-center gap-2">
+            <button type="button" onclick="openNewCustomerNotebookAtCurrentGps()" class="px-4 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-xs cursor-pointer transition">📓 فتح دفتر الملاحظات (تسجيل عميل بموقعي الآن)</button>
+            <button type="button" onclick="switchAppView('view-map')" class="px-4 py-2.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-slate-600 text-white font-bold text-xs cursor-pointer transition">🗺️ فتح الخريطة</button>
+          </div>
+        </div>
+      `;
+      return;
+    }
+
+    const stops = Array.isArray(route.stops) ? route.stops : [];
+    const completedStops = stops.filter(s => Boolean(window.__visitedPlacesMap[s.id])).length;
+    const pct = stops.length > 0 ? Math.round((completedStops / stops.length) * 100) : 0;
+
+    // Sort stops closest-first to rep's live GPS
+    const sortedStops = [...stops].map(s => ({
+      ...s,
+      distM: (repCoords && s.lat && s.lng) ? haversineMeters(repCoords.lat, repCoords.lng, s.lat, s.lng) : null
+    })).sort((a, b) => (a.distM ?? 999999) - (b.distM ?? 999999));
+
+    ws.innerHTML = `
+      <div class="p-4 sm:p-5 rounded-2xl bg-[#0c1728]/90 backdrop-blur-md border border-emerald-500/35 shadow-xl space-y-4 text-right">
+        <div class="flex flex-wrap items-start justify-between gap-2 pb-3 border-b border-slate-700/70">
+          <div>
+            <div class="inline-flex items-center gap-1.5 px-2.5 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/45 text-emerald-300 text-[10.5px] font-extrabold mb-1">📌 مهمة ومسار مرسل من المدير</div>
+            <h2 class="text-base sm:text-lg font-black text-white">${route.title}</h2>
+            <p class="text-xs text-slate-300 mt-0.5">📍 المنطقة: <strong class="text-emerald-300">${route.areaName}</strong> ${route.targetCategory ? `• 🏷️ النشاط: <strong class="text-cyan-300">${route.targetCategory}</strong>` : ''}</p>
+            ${route.instructions ? `<div class="mt-2 p-2.5 rounded-xl bg-amber-500/10 border border-amber-400/35 text-xs text-amber-200 font-bold">📝 توجيهات المدير: ${route.instructions}</div>` : ''}
+          </div>
+          <button type="button" onclick="syncFieldSalesRoleProfile()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-200 text-xs font-bold cursor-pointer">🔄 تحديث</button>
+        </div>
+
+        ${stops.length > 0 ? `
+          <div class="space-y-1">
+            <div class="flex items-center justify-between text-xs font-bold">
+              <span class="text-slate-300">نسبة إنجاز المسار</span>
+              <span class="text-emerald-300 font-num">${completedStops} / ${stops.length} محل (${pct}%)</span>
+            </div>
+            <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
+              <div style="width:${pct}%;" class="h-full bg-emerald-500 transition-all duration-300"></div>
+            </div>
+          </div>
+        ` : ''}
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="openAssignedRouteOnMap()" class="px-3.5 py-2 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-xs cursor-pointer transition">🗺️ عرض المسار على الخريطة</button>
+          <button type="button" onclick="scanAssignedRouteAreaNow()" class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 font-extrabold text-xs cursor-pointer transition">🔍 مسح المنطقة المحددة</button>
+          <button type="button" onclick="openNewCustomerNotebookAtCurrentGps()" class="px-3.5 py-2 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/50 text-amber-200 font-extrabold text-xs cursor-pointer transition">📓 تسجيل عميل جديد في الدفتر</button>
+        </div>
+
+        ${sortedStops.length > 0 ? `
+          <div class="space-y-2 pt-1">
+            <div class="text-xs font-extrabold text-slate-200">📍 محلات ونقاط المسار (مرتّبة من الأقرب لموقعك — يفتح الدفتر تلقائياً عند الوصول ضمن 60م):</div>
+            <div class="grid grid-cols-1 sm:grid-cols-2 gap-2 max-h-[42vh] overflow-y-auto pr-0.5">
+              ${sortedStops.map((s, idx) => {
+                const vis = window.__visitedPlacesMap[s.id];
+                const meta = vis ? (OUTCOME_META[vis.outcome] || OUTCOME_META.sold) : null;
+                return `
+                  <div class="p-3 rounded-xl ${vis ? 'bg-emerald-950/35 border-emerald-500/45' : 'bg-slate-950/75 border-slate-800'} border flex items-center justify-between gap-2">
+                    <div class="min-w-0">
+                      <div class="text-xs font-extrabold text-white truncate">#${idx + 1} • ${s.name}</div>
+                      <div class="text-[10.5px] text-slate-400 truncate">${s.area || route.areaName}${s.distM !== null ? ` • <span class="text-cyan-300 font-num font-bold">📏 ${formatDistLabel(s.distM)}</span>` : ''}</div>
+                    </div>
+                    <div class="flex items-center gap-1 shrink-0">
+                      <a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" rel="noopener" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-200 text-[10px] font-bold">🧭 توجيه</a>
+                      <button type="button" onclick="openFieldCheckInForStop('${s.id}')" class="px-2.5 py-1 rounded-lg ${vis ? 'bg-emerald-500/30 text-emerald-200 border border-emerald-400/50' : 'bg-emerald-500 hover:bg-emerald-400 text-[#022c22]'} text-[10px] font-black cursor-pointer">
+                        ${vis ? meta.label : '📓 الدفتر'}
+                      </button>
+                    </div>
+                  </div>
+                `;
+              }).join('')}
+            </div>
+          </div>
+        ` : ''}
+      </div>
+    `;
+  }
+
+  window.openAssignedRouteOnMap = function () {
+    const route = window.__activeAssignedRoute;
+    if (!route) return;
+    if (typeof switchAppView === 'function') switchAppView('view-map');
+    setTimeout(() => {
+      try {
+        if (typeof leafletMap === 'undefined' || !leafletMap || typeof L === 'undefined') return;
+        if (route.centerLat && route.centerLng && typeof updateDrawnCircleOnMap === 'function') {
+          updateDrawnCircleOnMap(route.centerLat, route.centerLng, route.radiusKm || 1.5);
+        }
+        (window.__assignedRouteMapLayers || []).forEach(l => { try { leafletMap.removeLayer(l); } catch (_) {} });
+        window.__assignedRouteMapLayers = [];
+        const stops = Array.isArray(route.stops) ? route.stops : [];
+        if (stops.length > 1) {
+          const poly = L.polyline(stops.map(s => [s.lat, s.lng]), { color: '#10b981', weight: 3, dashArray: '6, 6', opacity: 0.85 }).addTo(leafletMap);
+          window.__assignedRouteMapLayers.push(poly);
+        }
+        stops.forEach((s, i) => {
+          const vis = window.__visitedPlacesMap[s.id];
+          const color = vis ? '#10b981' : '#f59e0b';
+          const icon = L.divIcon({
+            className: 'rep-route-stop-pin',
+            html: `<div style="background:${color};color:#022c22;font-weight:900;font-size:11px;width:26px;height:26px;border-radius:9999px;display:flex;align-items:center;justify-content:center;border:2px solid #fff;box-shadow:0 3px 10px rgba(0,0,0,0.55);">${vis ? '✓' : (i + 1)}</div>`,
+            iconSize: [26, 26],
+            iconAnchor: [13, 13]
+          });
+          const mk = L.marker([s.lat, s.lng], { icon }).addTo(leafletMap);
+          mk.bindPopup(`
+            <div style="font-family:Cairo,sans-serif;text-align:right;direction:rtl;min-width:190px;">
+              <div style="font-weight:900;color:#0f172a;">#${i + 1} • ${s.name}</div>
+              <div style="font-size:11px;color:#475569;margin-top:2px;">📍 ${s.area || route.areaName}</div>
+              <div style="display:flex;gap:5px;margin-top:6px;">
+                <button type="button" onclick="window.openFieldCheckInForStop('${s.id}')" style="font-size:11px;font-weight:800;color:#022c22;background:#34d399;border:none;padding:4px 9px;border-radius:6px;cursor:pointer;">📓 فتح دفتر العميل</button>
+                <a href="https://www.google.com/maps/dir/?api=1&destination=${s.lat},${s.lng}" target="_blank" style="font-size:11px;font-weight:700;color:#fff;background:#0284c7;padding:4px 9px;border-radius:6px;text-decoration:none;">🧭 توجيه</a>
+              </div>
+            </div>
+          `);
+          window.__assignedRouteMapLayers.push(mk);
+        });
+        if (route.centerLat && route.centerLng) {
+          window.__programmaticMapMove = true;
+          leafletMap.setView([route.centerLat, route.centerLng], 15);
+          setTimeout(() => { window.__programmaticMapMove = false; }, 400);
+        }
+      } catch (_) {}
+    }, 250);
+  };
+
+  window.scanAssignedRouteAreaNow = function () {
+    const route = window.__activeAssignedRoute;
+    if (!route) return;
+    window.openAssignedRouteOnMap();
+    setTimeout(() => {
+      try {
+        const mapIn = document.getElementById('mapCustomQueryInput');
+        if (mapIn) mapIn.value = route.targetCategory || '';
+        const qIn = document.getElementById('queryInput');
+        if (qIn) qIn.value = route.targetCategory || '';
+        if (typeof window.scanDrawnAreaWithSelectedCategory === 'function') {
+          window.scanDrawnAreaWithSelectedCategory();
+        }
+      } catch (_) {}
+    }, 450);
+  };
+
+  // GPS Auto-Arrival Proximity Check: pops open the Customer Notebook automatically when rep reaches within 60m of an unvisited stop!
+  function checkAutoArrivalCustomerNotebook() {
+    const p = window.__userRoleProfile;
+    const route = window.__activeAssignedRoute;
+    if (!p || p.role !== 'sales_rep' || !route || !Array.isArray(route.stops) || route.stops.length === 0) return;
+    const modal = document.getElementById('fieldCheckInModal');
+    if (modal && !modal.classList.contains('hidden')) return;
+    const repCoords = getLiveRepCoords();
+    if (!repCoords) return;
+
+    for (const stop of route.stops) {
+      if (!stop || !stop.id || window.__visitedPlacesMap[stop.id] || window.__autoPromptedStopIds.has(stop.id)) continue;
+      if (!stop.lat || !stop.lng) continue;
+      const dist = haversineMeters(repCoords.lat, repCoords.lng, stop.lat, stop.lng);
+      if (dist <= 60) {
+        window.__autoPromptedStopIds.add(stop.id);
+        window.openFieldCheckInForStop(stop.id, true, dist);
+        break;
+      }
+    }
+  }
+
   function renderRoleBars() {
     const p = window.__userRoleProfile;
     const isRep = p.role === 'sales_rep';
@@ -277,7 +550,6 @@
 
     document.body.classList.toggle('role-sales-rep', isRep);
 
-    // 1. Company Manager button in top header
     const headerLeft = document.querySelector('#appTopHeader > div:first-child');
     let mgrBtn = document.getElementById('btnOpenCompanyManagerDash');
     if (isManager && headerLeft && !mgrBtn) {
@@ -292,7 +564,6 @@
       mgrBtn.remove();
     }
 
-    // 2. Sales Rep Shift Bar right under #appTopHeader
     const header = document.getElementById('appTopHeader');
     let shiftBar = document.getElementById('fieldSalesShiftBar');
     if (isRep && header) {
@@ -303,7 +574,7 @@
       }
       const active = Boolean(p.activeShift && p.activeShift.active);
       shiftBar.innerHTML = `
-        <div class="flex items-center gap-2 text-xs">
+        <div class="flex flex-wrap items-center gap-2 text-xs">
           <span class="px-2 py-0.5 rounded-full bg-emerald-500/20 border border-emerald-400/40 text-emerald-300 font-extrabold">🏢 ${p.companyName || 'فريق المبيعات'}</span>
           <span class="text-slate-200 font-bold">${p.displayName || p.username}</span>
           <span class="px-2 py-0.5 rounded-full bg-cyan-500/15 border border-cyan-400/40 text-cyan-200 font-num font-bold">✅ زياراتي اليوم: ${p.todayVisitsCount || 0}</span>
@@ -318,6 +589,8 @@
     } else if (shiftBar) {
       shiftBar.remove();
     }
+
+    renderDedicatedSalesRepWorkspace();
   }
 
   window.toggleFieldSalesShift = async function () {
@@ -329,12 +602,7 @@
       const res = await fetch('/api/sales/shift', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({
-          username: u,
-          action: isActive ? 'end' : 'start',
-          lat: coords?.lat || null,
-          lng: coords?.lng || null
-        })
+        body: JSON.stringify({ username: u, action: isActive ? 'end' : 'start', lat: coords?.lat || null, lng: coords?.lng || null })
       });
       const data = await res.json();
       if (res.ok && data.success) {
@@ -345,19 +613,21 @@
     } catch (_) {}
   };
 
-  // ==================== FIELD CHECK-IN FLOW ====================
+  // ==================== CUSTOMER NOTEBOOK CHECK-IN FLOW ====================
   window.__pendingCheckInPlace = null;
   window.__pendingCheckInOutcome = 'sold';
 
-  window.openFieldCheckInModal = function (placeId) {
+  function populateNotebookModal(place, isAutoArrival = false, autoDistM = null) {
     ensureModalsExist();
-    const list = Array.isArray(window.extractedPlaces) ? window.extractedPlaces : (typeof extractedPlaces !== 'undefined' ? extractedPlaces : []);
-    const place = list.find(p => p && String(p.id) === String(placeId));
-    if (!place) return;
     window.__pendingCheckInPlace = place;
     window.__pendingCheckInOutcome = 'sold';
 
-    document.getElementById('fciPlaceTitle').innerText = `${place.name || 'محل'} — ${place.district || place.city || ''}`;
+    document.getElementById('fciPlaceTitle').innerText = isAutoArrival
+      ? `🎉 وصلت إلى الموقع (${autoDistM}م) — سجّل بيانات العميل`
+      : (place.name ? `${place.name} — ${place.district || place.area || place.city || ''}` : 'تسجيل عميل جديد بموقعك الحالي');
+    document.getElementById('fciShopNameInput').value = place.name || '';
+    document.getElementById('fciOwnerNameInput').value = '';
+    document.getElementById('fciCustomerPhoneInput').value = (place.phone && place.phone !== 'غير متوفر') ? place.phone : '';
     document.getElementById('fciAmountInput').value = '';
     document.getElementById('fciNoteInput').value = '';
     window.selectFieldCheckInOutcome('sold');
@@ -367,18 +637,44 @@
     if (repCoords && Number(place.lat) && Number(place.lng)) {
       const dist = haversineMeters(repCoords.lat, repCoords.lng, Number(place.lat), Number(place.lng));
       if (dist <= 200) {
-        proofBox.className = 'p-3 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-xs font-extrabold text-center text-emerald-300';
+        proofBox.className = 'p-2.5 rounded-xl bg-emerald-500/15 border border-emerald-400/50 text-xs font-extrabold text-center text-emerald-300';
         proofBox.innerText = `✅ تواجد ميداني موثّق بالـ GPS — بُعدك عن المحل: ${dist} متر`;
       } else {
-        proofBox.className = 'p-3 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs font-extrabold text-center text-amber-300';
+        proofBox.className = 'p-2.5 rounded-xl bg-amber-500/15 border border-amber-400/50 text-xs font-extrabold text-center text-amber-300';
         proofBox.innerText = `⚠️ تنبيه GPS: بُعدك الحالي عن المحل ${dist.toLocaleString()} متر (سيُرسل التوثيق للمدير)`;
       }
     } else {
-      proofBox.className = 'p-3 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-xs font-bold text-center text-cyan-200';
-      proofBox.innerText = '📡 سيتم إرفاق إحداثيات موقعك الحالية مع توثيق الزيارة';
+      proofBox.className = 'p-2.5 rounded-xl bg-cyan-500/15 border border-cyan-400/40 text-xs font-bold text-center text-cyan-200';
+      proofBox.innerText = '📡 سيتم إرفاق إحداثيات موقعك الحالية مع توثيق الدفتر';
     }
 
     document.getElementById('fieldCheckInModal').classList.remove('hidden');
+  }
+
+  window.openFieldCheckInModal = function (placeId) {
+    const list = Array.isArray(window.extractedPlaces) ? window.extractedPlaces : (typeof extractedPlaces !== 'undefined' ? extractedPlaces : []);
+    const place = list.find(p => p && String(p.id) === String(placeId));
+    if (!place) return;
+    populateNotebookModal(place, false, null);
+  };
+
+  window.openFieldCheckInForStop = function (stopId, isAutoArrival = false, autoDistM = null) {
+    const stops = window.__activeAssignedRoute?.stops || [];
+    const stop = stops.find(s => s && String(s.id) === String(stopId));
+    if (!stop) return;
+    populateNotebookModal(stop, isAutoArrival, autoDistM);
+  };
+
+  window.openNewCustomerNotebookAtCurrentGps = function () {
+    const coords = getLiveRepCoords();
+    populateNotebookModal({
+      id: `custom_${Date.now()}`,
+      name: '',
+      area: window.__activeAssignedRoute?.areaName || window.lastAutoDetectedGpsCity || 'موقعي الحالي',
+      lat: coords?.lat || null,
+      lng: coords?.lng || null,
+      phone: ''
+    }, false, null);
   };
 
   window.closeFieldCheckInModal = function () {
@@ -397,9 +693,13 @@
   };
 
   window.submitFieldCheckIn = async function () {
-    const place = window.__pendingCheckInPlace;
+    const place = window.__pendingCheckInPlace || {};
     const u = getCurrentCleanUsername();
-    if (!place || !u) return;
+    const shopName = String(document.getElementById('fciShopNameInput')?.value || place.name || '').trim();
+    if (!u || !shopName) {
+      alert('يرجى كتابة اسم المحل أو العميل.');
+      return;
+    }
     const btn = document.getElementById('fciSubmitBtn');
     if (btn) btn.disabled = true;
     const repCoords = getLiveRepCoords();
@@ -409,12 +709,14 @@
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({
           username: u,
-          placeId: place.id,
-          placeName: place.name,
-          placeArea: [place.city, place.district].filter(Boolean).join(' - '),
-          placePhone: place.phone || '',
-          placeLat: place.lat,
-          placeLng: place.lng,
+          routeId: window.__activeAssignedRoute?.id || '',
+          placeId: place.id || `custom_${Date.now()}`,
+          placeName: shopName,
+          ownerName: String(document.getElementById('fciOwnerNameInput')?.value || '').trim(),
+          customerPhone: String(document.getElementById('fciCustomerPhoneInput')?.value || '').trim(),
+          placeArea: [place.city, place.district || place.area].filter(Boolean).join(' - '),
+          placeLat: place.lat || repCoords?.lat || null,
+          placeLng: place.lng || repCoords?.lng || null,
           repLat: repCoords?.lat || null,
           repLng: repCoords?.lng || null,
           outcome: window.__pendingCheckInOutcome || 'sold',
@@ -424,27 +726,28 @@
       });
       const data = await res.json();
       if (res.ok && data.success) {
-        window.__visitedPlacesMap[place.id] = {
-          outcome: data.visit.outcome,
-          repUsername: data.visit.repUsername,
-          visitedAtDisplay: data.visit.visitedAtDisplay,
-          gpsVerified: data.visit.gpsVerified
-        };
+        if (place.id) {
+          window.__visitedPlacesMap[place.id] = {
+            outcome: data.visit.outcome,
+            repUsername: data.visit.repUsername,
+            visitedAtDisplay: data.visit.visitedAtDisplay,
+            gpsVerified: data.visit.gpsVerified
+          };
+        }
         window.__userRoleProfile.todayVisitsCount = (window.__userRoleProfile.todayVisitsCount || 0) + 1;
         renderRoleBars();
         injectCheckInButtonsOnCards();
         window.closeFieldCheckInModal();
-        if (typeof showSmartToast === 'function') showSmartToast(data.message);
+        if (typeof showSmartToast === 'function') showSmartToast('✅ تم حفظ بيانات العميل في الدفتر وإرسالها للمدير!');
       }
     } catch (_) {}
     if (btn) btn.disabled = false;
   };
 
-  // Inject "✅ تسجيل زيارة" button onto rendered place cards dynamically
   function injectCheckInButtonsOnCards() {
     const role = window.__userRoleProfile.role;
     if (role !== 'sales_rep' && role !== 'company_manager' && role !== 'super_admin') return;
-    const cards = document.querySelectorAll('#bentoCardsWrapper .studio-card[data-place-id], #bentoCardsWrapper .studio-card');
+    const cards = document.querySelectorAll('#bentoCardsWrapper .studio-card');
     cards.forEach(card => {
       const pid = card.getAttribute('data-place-id') || card.querySelector('[data-place-id]')?.getAttribute('data-place-id');
       if (!pid) return;
@@ -466,7 +769,7 @@
         btn.innerHTML = `${meta.label} (${visited.repUsername})`;
       } else {
         btn.className = 'fs-checkin-btn';
-        btn.innerHTML = '✅ تسجيل زيارة ميدانية';
+        btn.innerHTML = '📓 دفتر الزيارة الميدانية';
       }
     });
   }
@@ -484,15 +787,31 @@
   };
 
   window.switchCompanyManagerTab = function (tab) {
-    const isReps = tab === 'reps';
-    document.getElementById('cmTabPanelReps').classList.toggle('hidden', !isReps);
-    document.getElementById('cmTabPanelVisits').classList.toggle('hidden', isReps);
-    document.getElementById('cmTabBtnReps').className = isReps
-      ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#022c22] text-xs font-extrabold cursor-pointer'
-      : 'px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer';
-    document.getElementById('cmTabBtnVisits').className = !isReps
-      ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#022c22] text-xs font-extrabold cursor-pointer'
-      : 'px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer';
+    ['reps', 'routes', 'visits'].forEach(t => {
+      const panel = document.getElementById('cmTabPanel' + t.charAt(0).toUpperCase() + t.slice(1));
+      const btn = document.getElementById('cmTabBtn' + t.charAt(0).toUpperCase() + t.slice(1));
+      const active = t === tab;
+      if (panel) panel.classList.toggle('hidden', !active);
+      if (btn) {
+        btn.className = active
+          ? 'px-3.5 py-1.5 rounded-xl bg-emerald-500 text-[#022c22] text-xs font-extrabold cursor-pointer'
+          : 'px-3.5 py-1.5 rounded-xl bg-slate-900 text-slate-300 border border-slate-700 text-xs font-bold cursor-pointer';
+      }
+    });
+    if (tab === 'routes') {
+      const hint = document.getElementById('cmRouteMapAttachmentHint');
+      const drawn = typeof drawnCircleState !== 'undefined' ? drawnCircleState : null;
+      const list = Array.isArray(window.extractedPlaces) ? window.extractedPlaces : (typeof extractedPlaces !== 'undefined' ? extractedPlaces : []);
+      if (hint) {
+        if (drawn) {
+          hint.innerText = `✅ سيتم إرفاق الدائرة المرسومة (${drawn.radiusKm || 1.5} كم) + ${Math.min(list.length, 80)} محل مستخرج كنقاط مسار للمندوب!`;
+        } else if (list.length > 0) {
+          hint.innerText = `✅ سيتم إرفاق ${Math.min(list.length, 80)} محل من نتائجك الحالية كنقاط مسار للمندوب!`;
+        } else {
+          hint.innerText = '💡 يمكنك رسم دائرة على الخريطة أو البحث أولاً لإرفاق المحلات تلقائياً، أو إرسال المنطقة مباشرة للمندوب.';
+        }
+      }
+    }
   };
 
   window.refreshCompanyManagerDashboard = async function () {
@@ -509,6 +828,15 @@
       document.getElementById('cmStatActive').innerText = (data.stats?.inShiftNow || data.stats?.onlineNow || 0).toLocaleString();
       document.getElementById('cmStatVisits').innerText = `${data.stats?.todayVisits || 0} / ${data.stats?.totalVisits || 0}`;
       document.getElementById('cmStatSold').innerText = (data.stats?.soldCount || 0).toLocaleString();
+
+      // Populate rep select inside Route Assignment tab
+      const repSel = document.getElementById('cmRouteRepSelect');
+      if (repSel) {
+        const activeEmps = (data.employees || []).filter(e => !e.isDeleted);
+        repSel.innerHTML = activeEmps.length > 0
+          ? activeEmps.map(e => `<option value="${String(e.username || '').replace(/^@+/, '')}">${e.displayName} (${e.username})</option>`).join('')
+          : '<option value="">أنشئ حساب مندوب أولاً من تبويب المندوبون</option>';
+      }
 
       const empBody = document.getElementById('cmEmployeesTableBody');
       if (empBody) {
@@ -536,8 +864,9 @@
                 <td class="p-2.5 font-num font-bold text-amber-300">${e.soldCount}</td>
                 <td class="p-2.5 text-center whitespace-nowrap">
                   <div class="inline-flex items-center gap-1">
+                    ${!e.isDeleted ? `<button type="button" onclick="quickOpenAssignRouteForRep('${cleanEmp}')" class="px-2 py-1 rounded-lg bg-cyan-500/20 text-cyan-200 text-[10px] font-bold cursor-pointer">🗺️ مسار</button>` : ''}
                     ${e.lat && e.lng ? `<button type="button" onclick="focusRepOrVisitOnMap(${e.lat}, ${e.lng}, '${e.displayName}')" class="px-2 py-1 rounded-lg bg-emerald-500/20 text-emerald-200 text-[10px] font-bold cursor-pointer">📍 موقع</button>` : ''}
-                    ${!e.isDeleted ? `<button type="button" onclick="manageCompanyEmployee('${cleanEmp}', 'toggle_suspend')" class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 text-[10px] font-bold cursor-pointer">${e.isBanned ? '✅ تفعيل' : '⏸️ إيقاف'}</button>` : ''}
+                    ${!e.isDeleted ? `<button type="button" onclick="manageCompanyEmployee('${cleanEmp}', 'toggle_suspend')" class="px-2 py-1 rounded-lg bg-amber-500/20 text-amber-200 text-[10px] font-bold cursor-pointer">${e.isBanned ? '✅' : '⏸️'}</button>` : ''}
                     ${!e.isDeleted ? `<button type="button" onclick="manageCompanyEmployee('${cleanEmp}', 'delete')" class="px-2 py-1 rounded-lg bg-rose-500/20 text-rose-200 text-[10px] font-bold cursor-pointer">🗑️</button>` : ''}
                   </div>
                 </td>
@@ -563,7 +892,11 @@
             return `
               <tr class="hover:bg-emerald-500/5">
                 <td class="p-2.5"><div class="font-bold text-white">${v.repDisplayName}</div><div class="text-[10px] text-cyan-300 font-num" dir="ltr">${v.repUsername}</div></td>
-                <td class="p-2.5"><div class="font-bold text-emerald-200">${v.placeName}</div><div class="text-[10px] text-slate-400">${v.placeArea || ''}</div></td>
+                <td class="p-2.5">
+                  <div class="font-bold text-emerald-200">${v.placeName}</div>
+                  ${v.ownerName ? `<div class="text-[10px] text-white">👤 ${v.ownerName}${v.customerPhone ? ` • <span class="font-num text-cyan-300" dir="ltr">${v.customerPhone}</span>` : ''}</div>` : (v.customerPhone ? `<div class="text-[10px] text-cyan-300 font-num" dir="ltr">📞 ${v.customerPhone}</div>` : '')}
+                  <div class="text-[10px] text-slate-400">${v.placeArea || ''}</div>
+                </td>
                 <td class="p-2.5 font-num text-[10px] text-slate-300 whitespace-nowrap">${v.visitedAtDisplay || ''}</td>
                 <td class="p-2.5"><span style="background:${meta.bg};border:1px solid ${meta.border};color:${meta.color};" class="px-2 py-0.5 rounded-full text-[10px] font-extrabold whitespace-nowrap">${meta.label}</span></td>
                 <td class="p-2.5 whitespace-nowrap">${gpsBadge}</td>
@@ -575,6 +908,64 @@
             `;
           }).join('');
         }
+      }
+    } catch (_) {}
+  };
+
+  window.quickOpenAssignRouteForRep = function (cleanEmp) {
+    window.switchCompanyManagerTab('routes');
+    const sel = document.getElementById('cmRouteRepSelect');
+    if (sel) sel.value = cleanEmp;
+  };
+
+  window.handleAssignRouteToRep = async function (ev) {
+    ev.preventDefault();
+    const mgrU = getCurrentCleanUsername();
+    const repUsername = document.getElementById('cmRouteRepSelect')?.value;
+    const title = document.getElementById('cmRouteTitleInput')?.value.trim();
+    const targetCategory = document.getElementById('cmRouteCategorySelect')?.value || '';
+    const areaName = document.getElementById('cmRouteAreaInput')?.value.trim() || window.lastAutoDetectedGpsCity || 'صنعاء';
+    const instructions = document.getElementById('cmRouteInstructionsInput')?.value.trim() || '';
+    const msgEl = document.getElementById('cmAssignRouteMsg');
+
+    const drawn = typeof drawnCircleState !== 'undefined' ? drawnCircleState : null;
+    const list = Array.isArray(window.extractedPlaces) ? window.extractedPlaces : (typeof extractedPlaces !== 'undefined' ? extractedPlaces : []);
+    let stops = list.slice(0, 80).map(p => ({ id: p.id, name: p.name, area: p.district || p.city || areaName, phone: p.phone || '', lat: p.lat, lng: p.lng }));
+    if (drawn && drawn.lat && drawn.lng && drawn.radiusKm) {
+      stops = list
+        .filter(p => p && p.lat && p.lng && haversineMeters(drawn.lat, drawn.lng, p.lat, p.lng) <= drawn.radiusKm * 1050)
+        .slice(0, 80)
+        .map(p => ({ id: p.id, name: p.name, area: p.district || p.city || areaName, phone: p.phone || '', lat: p.lat, lng: p.lng }));
+    }
+
+    try {
+      const res = await fetch('/api/company/assign-route', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          managerUsername: mgrU,
+          repUsername,
+          title,
+          targetCategory,
+          areaName,
+          instructions,
+          centerLat: drawn?.lat || stops[0]?.lat || null,
+          centerLng: drawn?.lng || stops[0]?.lng || null,
+          radiusKm: drawn?.radiusKm || 1.5,
+          stops
+        })
+      });
+      const data = await res.json();
+      if (msgEl) {
+        msgEl.classList.remove('hidden');
+        msgEl.className = res.ok
+          ? 'text-xs font-bold px-3 py-2 rounded-xl bg-emerald-500/20 border border-emerald-400/45 text-emerald-200'
+          : 'text-xs font-bold px-3 py-2 rounded-xl bg-rose-500/20 border border-rose-400/45 text-rose-200';
+        msgEl.innerText = data.message || (res.ok ? 'تم إرسال المسار بنجاح!' : 'تعذر إرسال المسار');
+      }
+      if (res.ok) {
+        document.getElementById('cmRouteTitleInput').value = '';
+        document.getElementById('cmRouteInstructionsInput').value = '';
       }
     } catch (_) {}
   };
@@ -662,6 +1053,7 @@
           mk.bindPopup(`
             <div style="font-family:Cairo,sans-serif;text-align:right;direction:rtl;min-width:190px;">
               <div style="font-weight:900;color:#0f172a;">${v.placeName}</div>
+              ${v.ownerName ? `<div style="font-size:11px;color:#0f172a;font-weight:700;">👤 ${v.ownerName} ${v.customerPhone ? `(${v.customerPhone})` : ''}</div>` : ''}
               <div style="font-size:11px;color:#059669;font-weight:800;margin-top:3px;">${meta.label} — ${v.repDisplayName} (${v.repUsername})</div>
               <div style="font-size:11px;color:#475569;margin-top:2px;">🕒 ${v.visitedAtDisplay}</div>
               ${v.distanceMeters !== null ? `<div style="font-size:11px;color:#0284c7;font-weight:700;">📡 المسافة بالـ GPS: ${v.distanceMeters}م</div>` : ''}
@@ -684,9 +1076,10 @@
       alert('لا توجد زيارات لتصديرها بعد.');
       return;
     }
-    const headers = ['المندوب', 'اليوزر', 'المحل', 'المنطقة', 'الوقت', 'النتيجة', 'توثيق GPS (متر)', 'المبلغ', 'الملاحظة', 'الإحداثيات'];
+    const headers = ['المندوب', 'اليوزر', 'المحل', 'اسم العميل', 'هاتف العميل', 'المنطقة', 'الوقت', 'النتيجة', 'توثيق GPS (متر)', 'المبلغ', 'الملاحظة', 'الإحداثيات'];
     const rows = visits.map(v => [
-      v.repDisplayName, v.repUsername, v.placeName, v.placeArea || '', v.visitedAtDisplay || '',
+      v.repDisplayName, v.repUsername, v.placeName, v.ownerName || '', v.customerPhone || v.placePhone || '',
+      v.placeArea || '', v.visitedAtDisplay || '',
       (OUTCOME_META[v.outcome]?.label || v.outcome), v.distanceMeters !== null ? `${v.distanceMeters}م` : '',
       v.invoiceAmount || 0, v.note || '', (v.placeLat && v.placeLng) ? `${v.placeLat}, ${v.placeLng}` : ''
     ]);
@@ -694,7 +1087,7 @@
     const blob = new Blob([csv], { type: 'text/csv;charset=utf-8;' });
     const a = document.createElement('a');
     a.href = URL.createObjectURL(blob);
-    a.download = `تقرير_المبيعات_الميدانية_${new Date().toISOString().slice(0, 10)}.csv`;
+    a.download = `دفتر_المبيعات_الميدانية_${new Date().toISOString().slice(0, 10)}.csv`;
     a.click();
   };
 
@@ -703,20 +1096,23 @@
     const u = getCurrentCleanUsername();
     if (!u) return;
     try {
-      const [r1, r2] = await Promise.all([
+      const [r1, r2, r3] = await Promise.all([
         fetch(`/api/user/role-profile?username=${encodeURIComponent(u)}`, { cache: 'no-store' }),
-        fetch(`/api/sales/visited-places?username=${encodeURIComponent(u)}`, { cache: 'no-store' })
+        fetch(`/api/sales/visited-places?username=${encodeURIComponent(u)}`, { cache: 'no-store' }),
+        fetch(`/api/sales/my-route?username=${encodeURIComponent(u)}`, { cache: 'no-store' })
       ]);
-      if (r1.ok) {
-        const d1 = await r1.json();
-        window.__userRoleProfile = d1;
-        renderRoleBars();
-      }
+      if (r1.ok) window.__userRoleProfile = await r1.json();
       if (r2.ok) {
         const d2 = await r2.json();
         window.__visitedPlacesMap = d2.visitedMap || {};
-        injectCheckInButtonsOnCards();
       }
+      if (r3.ok) {
+        const d3 = await r3.json();
+        window.__activeAssignedRoute = d3.activeRoute || null;
+      }
+      renderRoleBars();
+      injectCheckInButtonsOnCards();
+      checkAutoArrivalCustomerNotebook();
     } catch (_) {}
   };
 
@@ -728,8 +1124,9 @@
       if (getCurrentCleanUsername()) {
         if (!window.__userRoleProfile.username) window.syncFieldSalesRoleProfile();
         injectCheckInButtonsOnCards();
+        checkAutoArrivalCustomerNotebook();
       }
-    }, 2500);
+    }, 4000);
   }
 
   if (document.readyState === 'loading') {

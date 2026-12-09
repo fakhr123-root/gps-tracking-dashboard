@@ -344,6 +344,51 @@
       `;
       document.body.appendChild(cm);
     }
+
+    // 3. Self-Service Company Manager Activation Modal (for any company manager who opens/downloads the app)
+    if (!document.getElementById('companyActivateModal')) {
+      const am = document.createElement('div');
+      am.id = 'companyActivateModal';
+      am.className = 'hidden fixed inset-0 z-[100065] bg-black/80 backdrop-blur-sm flex items-center justify-center p-4';
+      am.onclick = () => window.closeCompanyActivateModal();
+      am.innerHTML = `
+        <div class="w-full max-w-[440px] rounded-2xl bg-[#0c1728]/95 border border-emerald-500/40 shadow-2xl p-5 space-y-4 text-right" onclick="event.stopPropagation()">
+          <div class="flex items-center justify-between pb-3 border-b border-slate-700/70">
+            <div class="flex items-center gap-2.5">
+              <span class="w-9 h-9 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-lg">🏢</span>
+              <div>
+                <h3 class="text-sm sm:text-base font-black text-white">تفعيل حساب مدير شركة</h3>
+                <p class="text-[11px] text-emerald-300 font-bold">أنشئ حسابات لمندوبيك وأرسل لهم مسارات ميدانية</p>
+              </div>
+            </div>
+            <button type="button" onclick="closeCompanyActivateModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">✕</button>
+          </div>
+          <div class="p-3 rounded-xl bg-emerald-500/10 border border-emerald-400/30 text-xs text-slate-200 leading-relaxed">
+            سيحصل حسابك فوراً على <strong>لوحة إدارة مستقلة وخاصة بشركتك</strong> يمكنك من خلالها:
+            <ul class="mt-1.5 space-y-1 text-[11px] text-emerald-200 font-bold list-disc pr-4">
+              <li>إنشاء حسابات متعددة لمندوبيك بصلاحيات محدودة</li>
+              <li>إرسال مسارات ومناطق مسح ميداني لكل مندوب</li>
+              <li>مراقبة مواقعهم المباشرة وتوثيق الزيارات ودفتر العملاء بالـ GPS</li>
+            </ul>
+          </div>
+          <form onsubmit="handleActivateCompanyWorkspace(event)" class="space-y-3">
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم الشركة أو المؤسسة *</label>
+              <input type="text" id="caCompanyNameInput" required placeholder="مثال: شركة النخبة للتوزيع والتجارة" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none" />
+            </div>
+            <div>
+              <label class="block text-[11px] font-bold text-slate-300 mb-1">اسم المدير (اختياري)</label>
+              <input type="text" id="caManagerNameInput" placeholder="مثال: أ. محمد أحمد" class="w-full bg-[#0f1c30] border border-slate-600/70 focus:border-emerald-500 rounded-xl px-3 py-2.5 text-xs text-white focus:outline-none" />
+            </div>
+            <div id="caErrorBox" class="hidden p-2.5 rounded-xl bg-rose-500/15 border border-rose-400/40 text-rose-200 text-xs font-bold text-center"></div>
+            <button type="submit" id="caSubmitBtn" class="w-full py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-xs sm:text-sm cursor-pointer transition">
+              🚀 تفعيل لوحة الشركة وإنشاء مندوبين الآن
+            </button>
+          </form>
+        </div>
+      `;
+      document.body.appendChild(am);
+    }
   }
 
   // ==================== DEDICATED SALES REP WORKSPACE ====================
@@ -543,25 +588,112 @@
     }
   }
 
+  window.openCompanyManagerEntry = function () {
+    const p = window.__userRoleProfile || {};
+    if (p.role === 'sales_rep') return;
+    if (p.role === 'company_manager' || p.role === 'super_admin') {
+      window.openCompanyManagerModal();
+    } else {
+      window.openCompanyActivateModal();
+    }
+  };
+
+  window.openCompanyActivateModal = function () {
+    ensureModalsExist();
+    const err = document.getElementById('caErrorBox');
+    if (err) err.classList.add('hidden');
+    document.getElementById('companyActivateModal')?.classList.remove('hidden');
+    setTimeout(() => document.getElementById('caCompanyNameInput')?.focus(), 80);
+  };
+
+  window.closeCompanyActivateModal = function () {
+    document.getElementById('companyActivateModal')?.classList.add('hidden');
+  };
+
+  window.handleActivateCompanyWorkspace = async function (e) {
+    if (e) e.preventDefault();
+    const u = getCurrentCleanUsername();
+    const companyName = (document.getElementById('caCompanyNameInput')?.value || '').trim();
+    const displayName = (document.getElementById('caManagerNameInput')?.value || '').trim();
+    const err = document.getElementById('caErrorBox');
+    const btn = document.getElementById('caSubmitBtn');
+    if (!companyName || companyName.length < 2) {
+      if (err) { err.innerText = 'يرجى كتابة اسم الشركة أو المؤسسة.'; err.classList.remove('hidden'); }
+      return;
+    }
+    if (btn) { btn.disabled = true; btn.innerText = '⏳ جاري تفعيل لوحة الشركة...'; }
+    try {
+      const res = await fetch('/api/company/activate-workspace', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ username: u, companyName, displayName })
+      });
+      const data = await res.json();
+      if (!res.ok || !data.success) {
+        if (err) { err.innerText = data.message || 'تعذر تفعيل لوحة الشركة.'; err.classList.remove('hidden'); }
+      } else {
+        window.__userRoleProfile.role = data.role || 'company_manager';
+        window.__userRoleProfile.companyId = data.companyId || '';
+        window.__userRoleProfile.companyName = data.companyName || companyName;
+        window.closeCompanyActivateModal();
+        renderRoleBars();
+        if (typeof showSmartToast === 'function') showSmartToast(data.message);
+        window.openCompanyManagerModal();
+      }
+    } catch (_) {
+      if (err) { err.innerText = 'تعذر الاتصال بالسيرفر، حاول مرة أخرى.'; err.classList.remove('hidden'); }
+    } finally {
+      if (btn) { btn.disabled = false; btn.innerText = '🚀 تفعيل لوحة الشركة وإنشاء مندوبين الآن'; }
+    }
+  };
+
   function renderRoleBars() {
     const p = window.__userRoleProfile;
     const isRep = p.role === 'sales_rep';
     const isManager = p.role === 'company_manager' || p.role === 'super_admin';
+    const hasLoggedInUser = Boolean(getCurrentCleanUsername());
 
     document.body.classList.toggle('role-sales-rep', isRep);
 
     const headerLeft = document.querySelector('#appTopHeader > div:first-child');
     let mgrBtn = document.getElementById('btnOpenCompanyManagerDash');
-    if (isManager && headerLeft && !mgrBtn) {
-      mgrBtn = document.createElement('button');
-      mgrBtn.id = 'btnOpenCompanyManagerDash';
-      mgrBtn.type = 'button';
-      mgrBtn.onclick = () => window.openCompanyManagerModal();
-      mgrBtn.className = 'min-h-[34px] px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/55 text-emerald-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition';
-      mgrBtn.innerHTML = '<span>🏢</span><span>المبيعات والفريق</span>';
-      headerLeft.appendChild(mgrBtn);
-    } else if (!isManager && mgrBtn) {
+    if (hasLoggedInUser && !isRep && headerLeft) {
+      if (!mgrBtn) {
+        mgrBtn = document.createElement('button');
+        mgrBtn.id = 'btnOpenCompanyManagerDash';
+        mgrBtn.type = 'button';
+        mgrBtn.onclick = () => window.openCompanyManagerEntry();
+        mgrBtn.className = 'min-h-[34px] px-3 py-1.5 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/55 text-emerald-200 text-xs font-extrabold inline-flex items-center gap-1.5 cursor-pointer shrink-0 transition';
+        headerLeft.appendChild(mgrBtn);
+      }
+      mgrBtn.innerHTML = isManager
+        ? '<span>🏢</span><span>المبيعات والفريق</span>'
+        : '<span>🏢</span><span>إدارة المندوبين</span>';
+    } else if (mgrBtn) {
       mgrBtn.remove();
+    }
+
+    // Also place a clear entry inside the Profile Avatar popover menu (visible on desktop & mobile)
+    const avatarPop = document.getElementById('userAvatarPopover');
+    let popMgrBtn = document.getElementById('btnPopoverCompanyManager');
+    if (hasLoggedInUser && !isRep && avatarPop) {
+      if (!popMgrBtn) {
+        const listWrap = avatarPop.querySelector('.p-2') || avatarPop;
+        popMgrBtn = document.createElement('button');
+        popMgrBtn.id = 'btnPopoverCompanyManager';
+        popMgrBtn.type = 'button';
+        popMgrBtn.onclick = () => {
+          avatarPop.classList.add('hidden');
+          window.openCompanyManagerEntry();
+        };
+        popMgrBtn.className = 'w-full text-right px-3 py-2 rounded-xl bg-emerald-500/15 hover:bg-emerald-500/25 border border-emerald-400/35 text-emerald-200 text-xs font-extrabold flex items-center gap-2 cursor-pointer transition mb-1';
+        listWrap.prepend(popMgrBtn);
+      }
+      popMgrBtn.innerHTML = isManager
+        ? '<span>🏢</span><span>لوحة المبيعات والمندوبين</span>'
+        : '<span>🏢</span><span>إدارة المندوبين (مدير شركة)</span>';
+    } else if (popMgrBtn) {
+      popMgrBtn.remove();
     }
 
     const header = document.getElementById('appTopHeader');
@@ -1119,14 +1251,23 @@
   function bootFieldSales() {
     injectFieldSalesStyles();
     ensureModalsExist();
-    setTimeout(() => window.syncFieldSalesRoleProfile(), 700);
+    setTimeout(() => {
+      renderRoleBars();
+      window.syncFieldSalesRoleProfile();
+    }, 500);
     setInterval(() => {
-      if (getCurrentCleanUsername()) {
-        if (!window.__userRoleProfile.username) window.syncFieldSalesRoleProfile();
+      const cur = getCurrentCleanUsername();
+      if (cur) {
+        const loaded = String(window.__userRoleProfile.username || '').replace(/^@+/, '').toLowerCase();
+        if (cur !== loaded) {
+          window.syncFieldSalesRoleProfile();
+        } else {
+          renderRoleBars();
+        }
         injectCheckInButtonsOnCards();
         checkAutoArrivalCustomerNotebook();
       }
-    }, 4000);
+    }, 3000);
   }
 
   if (document.readyState === 'loading') {

@@ -8155,8 +8155,11 @@ const server = http.createServer(async (req, res) => {
       repDisplayName: acc?.displayName || `@${u}`,
       placeId: String(data.placeId || '').trim(),
       placeName: String(data.placeName || 'محل غير مسمى').trim().slice(0, 140),
+      ownerName: String(data.ownerName || '').trim().slice(0, 120),
+      customerPhone: String(data.customerPhone || data.placePhone || '').trim().slice(0, 40),
+      routeId: String(data.routeId || '').trim(),
       placeArea: String(data.placeArea || '').trim().slice(0, 120),
-      placePhone: String(data.placePhone || '').trim().slice(0, 40),
+      placePhone: String(data.customerPhone || data.placePhone || '').trim().slice(0, 40),
       placeLat: hasPlaceCoord ? Number(placeLat.toFixed(6)) : null,
       placeLng: hasPlaceCoord ? Number(placeLng.toFixed(6)) : null,
       repLat: hasRepCoord ? Number(repLat.toFixed(6)) : null,
@@ -8207,7 +8210,94 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
-  // 7. Company Manager Dashboard Data (GET /api/company/dashboard?managerUsername=...)
+  // 6b. Company Manager: Assign a Field Route / Target Area to a Sales Rep (POST /api/company/assign-route)
+  if (pathname === '/api/company/assign-route' && req.method === 'POST') {
+    const data = await readRequestBody(req);
+    const logs = loadAdminLogs();
+    if (!Array.isArray(logs.fieldRoutes)) logs.fieldRoutes = [];
+
+    const mgrU = normalizeIgUsername(data.managerUsername || '');
+    const mgrAcc = mgrU ? logs.savedAccounts?.[mgrU] : null;
+    const isSuper = mgrU === '1';
+    const isMgr = isSuper || (mgrAcc && mgrAcc.role === 'company_manager' && !mgrAcc.isBanned && !mgrAcc.suspended);
+    if (!isMgr) {
+      res.writeHead(403, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'غير مصرح — إرسال المسارات لمدير الشركة فقط.' }));
+      return;
+    }
+
+    const repU = normalizeIgUsername(data.repUsername || '');
+    const repAcc = repU ? logs.savedAccounts?.[repU] : null;
+    const companyId = isSuper ? (repAcc?.companyId || 'company_main') : (mgrAcc.companyId || `comp_${mgrU}`);
+    if (!repU || !repAcc || (!isSuper && repAcc.companyId !== companyId)) {
+      res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ success: false, message: 'لم يتم العثور على المندوب المحدد ضمن شركتك.' }));
+      return;
+    }
+
+    const now = new Date().toISOString();
+    const rawStops = Array.isArray(data.stops) ? data.stops.slice(0, 120) : [];
+    const cleanStops = rawStops
+      .filter(s => s && s.name && isValidNonZeroCoord(s.lat, s.lng))
+      .map((s, idx) => ({
+        id: String(s.id || `stop_${Date.now()}_${idx}`),
+        name: String(s.name).trim().slice(0, 120),
+        area: String(s.area || s.district || '').trim().slice(0, 100),
+        phone: String(s.phone || '').trim().slice(0, 40),
+        lat: Number(Number(s.lat).toFixed(6)),
+        lng: Number(Number(s.lng).toFixed(6))
+      }));
+
+    // Deactivate previous active routes for this rep so the newly assigned route is their current mission
+    logs.fieldRoutes.forEach(r => {
+      if (r && r.repUsername === `@${repU}` && r.active) r.active = false;
+    });
+
+    const cLat = Number(data.centerLat);
+    const cLng = Number(data.centerLng);
+    const route = {
+      id: `rt_${Date.now()}_${Math.floor(Math.random() * 10000)}`,
+      companyId,
+      managerUsername: `@${mgrU}`,
+      repUsername: `@${repU}`,
+      repDisplayName: repAcc.displayName || `@${repU}`,
+      title: String(data.title || 'مسار النزول الميداني').trim().slice(0, 120),
+      areaName: String(data.areaName || 'المنطقة المحددة').trim().slice(0, 120),
+      targetCategory: String(data.targetCategory || '').trim().slice(0, 60),
+      instructions: String(data.instructions || '').trim().slice(0, 400),
+      centerLat: isValidNonZeroCoord(cLat, cLng) ? Number(cLat.toFixed(6)) : (cleanStops[0]?.lat || null),
+      centerLng: isValidNonZeroCoord(cLat, cLng) ? Number(cLng.toFixed(6)) : (cleanStops[0]?.lng || null),
+      radiusKm: Number(data.radiusKm) > 0 ? Number(Number(data.radiusKm).toFixed(2)) : 1.5,
+      stops: cleanStops,
+      active: true,
+      createdAt: now,
+      createdAtDisplay: new Date().toLocaleString('ar-SA', { hour12: true })
+    };
+
+    logs.fieldRoutes.unshift(route);
+    if (logs.fieldRoutes.length > 300) logs.fieldRoutes = logs.fieldRoutes.slice(0, 300);
+    saveAdminLogs(logs);
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ success: true, route, message: `🚀 تم إرسال المسار «${route.title}» إلى المندوب @${repU} بنجاح!` }));
+    return;
+  }
+
+  // 6c. Sales Rep: Fetch Active Assigned Route & Stops (GET /api/sales/my-route?username=...)
+  if (pathname === '/api/sales/my-route' && req.method === 'GET') {
+    const logs = loadAdminLogs();
+    const u = normalizeIgUsername(parsedUrl.query.username || '');
+    const activeRoute = Array.isArray(logs.fieldRoutes)
+      ? logs.fieldRoutes.find(r => r && r.repUsername === `@${u}` && r.active)
+      : null;
+    const allRepRoutes = Array.isArray(logs.fieldRoutes)
+      ? logs.fieldRoutes.filter(r => r && r.repUsername === `@${u}`).slice(0, 10)
+      : [];
+    res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+    res.end(JSON.stringify({ ok: true, activeRoute: activeRoute || null, history: allRepRoutes }));
+    return;
+  }
+
+    // 7. Company Manager Dashboard Data (GET /api/company/dashboard?managerUsername=...)
   if (pathname === '/api/company/dashboard' && req.method === 'GET') {
     const logs = loadAdminLogs();
     const mgrU = normalizeIgUsername(parsedUrl.query.managerUsername || '');

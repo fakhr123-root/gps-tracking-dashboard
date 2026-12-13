@@ -1,0 +1,569 @@
+<!DOCTYPE html>
+<html lang="ar" dir="rtl">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>لوحة مدير الشركة — GeoRadar</title>
+  <link rel="icon" type="image/png" href="icons/icon-192.png" />
+  <link href="https://fonts.googleapis.com/css2?family=Cairo:wght@500;600;700;800;900&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="rbac-ui.css" />
+</head>
+<body>
+  <div class="rbac-shell">
+    <!-- Top Header -->
+    <header class="rbac-topbar">
+      <div class="rbac-brand">
+        <div class="rbac-brand-icon">🏢</div>
+        <div>
+          <h1 id="mgrCompanyName">لوحة مدير الشركة</h1>
+          <small id="mgrProfileSubtitle">جاري تحميل الصلاحيات...</small>
+        </div>
+      </div>
+      <div class="rbac-actions">
+        <a id="btnOpenExtractor" href="index.html" class="rbac-btn rbac-btn-cyan rbac-btn-sm">🗺️ مستخرج الخرائط</a>
+        <button id="btnExportVisitsTop" type="button" onclick="exportVisitsReport()" class="rbac-btn rbac-btn-primary rbac-btn-sm">📥 تصدير Excel</button>
+        <button type="button" onclick="refreshAll()" class="rbac-btn rbac-btn-sm">🔄 تحديث</button>
+        <button type="button" onclick="GeoRadarRBAC.logout()" class="rbac-btn rbac-btn-danger rbac-btn-sm">🚪 خروج</button>
+      </div>
+    </header>
+
+    <!-- Permission Summary Banner -->
+    <div id="permBadgesBar" style="display:flex;flex-wrap:wrap;gap:8px;margin-bottom:14px;"></div>
+
+    <!-- KPI Stats -->
+    <section class="rbac-grid-4">
+      <div class="rbac-stat">
+        <div class="label">حسابات المندوبين (الحد المسموح)</div>
+        <div class="value" id="statRepsQuota">0 / 0</div>
+      </div>
+      <div class="rbac-stat">
+        <div class="label">المواقع المسندة للمندوبين</div>
+        <div class="value" id="statAssignedPlaces">0</div>
+      </div>
+      <div class="rbac-stat">
+        <div class="label">سجلات الحضور (GPS)</div>
+        <div class="value" id="statAttendanceCount">0</div>
+      </div>
+      <div class="rbac-stat">
+        <div class="label">تقارير الزيارات الميدانية</div>
+        <div class="value" id="statVisitsCount">0</div>
+      </div>
+    </section>
+
+    <!-- Navigation Tabs -->
+    <nav class="rbac-tabs">
+      <button type="button" class="rbac-tab active" data-tab="reps" onclick="switchMgrTab('reps')">👥 إدارة المندوبين والصلاحيات</button>
+      <button type="button" class="rbac-tab" data-tab="assign" onclick="switchMgrTab('assign')">🗺️ إسناد المواقع والمهام</button>
+      <button type="button" id="tabBtnAttendance" class="rbac-tab" data-tab="attendance" onclick="switchMgrTab('attendance')">📍 متابعة الحضور (GPS)</button>
+      <button type="button" id="tabBtnVisits" class="rbac-tab" data-tab="visits" onclick="switchMgrTab('visits')">📋 تقارير الزيارات الميدانية</button>
+    </nav>
+
+    <!-- TAB 1: Field Representatives Management -->
+    <section id="panel-reps" class="rbac-card">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:14px;">
+        <div>
+          <h2 style="margin:0;font-size:15px;font-weight:900;">👥 مناديب الشركة وصلاحياتهم</h2>
+          <div style="font-size:12px;color:#94a3b8;">كل مندوب يعمل ضمن نطاق شركتك فقط وفق الصلاحيات المحددة أدناه.</div>
+        </div>
+        <button id="btnAddRep" type="button" onclick="openRepModal()" class="rbac-btn rbac-btn-primary">➕ إضافة مندوب جديد</button>
+      </div>
+      <div id="repQuotaNotice" class="rbac-alert rbac-alert-info rbac-hidden"></div>
+      <div class="rbac-table-wrap">
+        <table class="rbac-table">
+          <thead>
+            <tr>
+              <th>المندوب</th>
+              <th>البريد / الحساب</th>
+              <th>الحالة</th>
+              <th>الصلاحيات المفعّلة</th>
+              <th>إجراءات</th>
+            </tr>
+          </thead>
+          <tbody id="repsTableBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 2: Task & Place Assignment -->
+    <section id="panel-assign" class="rbac-card rbac-hidden">
+      <h2 style="margin:0 0 12px 0;font-size:15px;font-weight:900;">🗺️ إسناد موقع أو عميل لمندوب</h2>
+      <form id="assignPlaceForm" class="rbac-subcard" style="margin-bottom:16px;">
+        <div class="rbac-grid-3">
+          <div class="rbac-field">
+            <label for="apRepSelect">اختر المندوب *</label>
+            <select id="apRepSelect" class="rbac-select" required></select>
+          </div>
+          <div class="rbac-field">
+            <label for="apName">اسم المحل / العميل *</label>
+            <input id="apName" type="text" class="rbac-input" placeholder="مثال: صيدلية الشفاء" required />
+          </div>
+          <div class="rbac-field">
+            <label for="apCategory">التصنيف</label>
+            <input id="apCategory" type="text" class="rbac-input" placeholder="بقالة، صيدلية، مطعم..." />
+          </div>
+        </div>
+        <div class="rbac-grid-3">
+          <div class="rbac-field">
+            <label for="apAddress">العنوان / الحي</label>
+            <input id="apAddress" type="text" class="rbac-input" placeholder="صنعاء - شارع حدة" />
+          </div>
+          <div class="rbac-field">
+            <label for="apPhone">رقم الهاتف</label>
+            <input id="apPhone" type="text" class="rbac-input" dir="ltr" placeholder="+96777xxxxxxx" />
+          </div>
+          <div class="rbac-field">
+            <label for="apCoords">الإحداثيات (اختياري: lat, lng)</label>
+            <input id="apCoords" type="text" class="rbac-input" dir="ltr" placeholder="15.3405, 44.1925" />
+          </div>
+        </div>
+        <div class="rbac-field">
+          <label for="apNotes">توجيهات للمندوب</label>
+          <input id="apNotes" type="text" class="rbac-input" placeholder="مثال: عرض الأسعار الجديدة وتحصيل الفاتورة" />
+        </div>
+        <button type="submit" class="rbac-btn rbac-btn-primary">🚀 إسناد الموقع للمندوب</button>
+      </form>
+
+      <div class="rbac-table-wrap">
+        <table class="rbac-table">
+          <thead>
+            <tr>
+              <th>المحل / الموقع</th>
+              <th>المندوب المكلّف</th>
+              <th>العنوان والهاتف</th>
+              <th>الحالة</th>
+              <th>ملاحظات</th>
+            </tr>
+          </thead>
+          <tbody id="assignedPlacesBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 3: Live GPS Attendance -->
+    <section id="panel-attendance" class="rbac-card rbac-hidden">
+      <h2 style="margin:0 0 12px 0;font-size:15px;font-weight:900;">📍 سجل الحضور والانصراف المباشر (GPS)</h2>
+      <div id="trackingDisabledMsg" class="rbac-alert rbac-alert-err rbac-hidden">
+        تم تعطيل ميزة التتبع الميداني والحضور بالـ GPS لهذا الحساب من قِبل المشرف العام.
+      </div>
+      <div id="attendanceTableWrap" class="rbac-table-wrap">
+        <table class="rbac-table">
+          <thead>
+            <tr>
+              <th>المندوب</th>
+              <th>العملية</th>
+              <th>الوقت</th>
+              <th>إحداثيات GPS</th>
+              <th>الدقة</th>
+              <th>الخريطة</th>
+            </tr>
+          </thead>
+          <tbody id="attendanceBody"></tbody>
+        </table>
+      </div>
+    </section>
+
+    <!-- TAB 4: Field Visit Reports -->
+    <section id="panel-visits" class="rbac-card rbac-hidden">
+      <div style="display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:10px;margin-bottom:12px;">
+        <h2 style="margin:0;font-size:15px;font-weight:900;">📋 تقارير الزيارات الميدانية</h2>
+        <button id="btnExportVisitsTab" type="button" onclick="exportVisitsReport()" class="rbac-btn rbac-btn-primary rbac-btn-sm">📥 تصدير التقرير (Excel / CSV)</button>
+      </div>
+      <div class="rbac-table-wrap">
+        <table class="rbac-table">
+          <thead>
+            <tr>
+              <th>المندوب</th>
+              <th>المحل</th>
+              <th>الحالة</th>
+              <th>جهة الاتصال</th>
+              <th>الملاحظات</th>
+              <th>الوقت و GPS</th>
+              <th>صورة</th>
+            </tr>
+          </thead>
+          <tbody id="visitsBody"></tbody>
+        </table>
+      </div>
+    </section>
+  </div>
+
+  <!-- Create / Edit Rep Modal -->
+  <div id="repModalBackdrop" class="rbac-modal-backdrop rbac-hidden" onclick="closeRepModal()">
+    <div class="rbac-modal" onclick="event.stopPropagation()">
+      <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:14px;">
+        <h3 id="repModalTitle" style="margin:0;font-size:16px;font-weight:900;">إضافة مندوب ميداني</h3>
+        <button type="button" class="rbac-btn rbac-btn-sm" onclick="closeRepModal()">✕</button>
+      </div>
+      <form id="repForm">
+        <input type="hidden" id="repEditId" />
+        <div class="rbac-grid-2">
+          <div class="rbac-field">
+            <label for="repFullName">الاسم الكامل *</label>
+            <input id="repFullName" type="text" class="rbac-input" required placeholder="مثال: أحمد صالح" />
+          </div>
+          <div class="rbac-field">
+            <label for="repPhone">رقم الهاتف</label>
+            <input id="repPhone" type="text" class="rbac-input" dir="ltr" placeholder="+96777xxxxxxx" />
+          </div>
+        </div>
+        <div class="rbac-grid-2">
+          <div class="rbac-field">
+            <label for="repEmail">البريد الإلكتروني للدخول *</label>
+            <input id="repEmail" type="email" class="rbac-input" dir="ltr" required placeholder="rep2@company.com" />
+          </div>
+          <div class="rbac-field">
+            <label for="repPassword">كلمة المرور *</label>
+            <input id="repPassword" type="password" class="rbac-input" dir="ltr" placeholder="••••••••" />
+          </div>
+        </div>
+        <div class="rbac-field">
+          <label for="repStatus">حالة الحساب</label>
+          <select id="repStatus" class="rbac-select">
+            <option value="active">✅ نشط</option>
+            <option value="suspended">⛔ موقوف</option>
+          </select>
+        </div>
+
+        <div style="font-size:12px;font-weight:800;color:#6ee7b7;margin:10px 0 8px 0;">صلاحيات المندوب الدقيقة:</div>
+        <div style="display:grid;gap:8px;margin-bottom:14px;">
+          <label class="rbac-switch-row">
+            <span>🗺️ السماح بالبحث عن أماكن جديدة على الخريطة (rep_can_search_map)</span>
+            <input type="checkbox" id="permRepSearchMap" />
+          </label>
+          <label class="rbac-switch-row">
+            <span>📍 إلزام تسجيل الحضور والزيارة بالـ GPS المباشر (rep_require_gps_checkin)</span>
+            <input type="checkbox" id="permRepRequireGps" checked />
+          </label>
+          <label class="rbac-switch-row">
+            <span>➕ السماح بإضافة محلات/عملاء جدد ميدانياً (rep_can_add_places)</span>
+            <input type="checkbox" id="permRepAddPlaces" checked />
+          </label>
+          <label class="rbac-switch-row">
+            <span>📷 السماح بإرفاق صور الزيارة الميدانية (rep_can_upload_photos)</span>
+            <input type="checkbox" id="permRepUploadPhotos" checked />
+          </label>
+          <label class="rbac-switch-row">
+            <span>📥 السماح بتصدير قائمة العملاء (rep_can_export — مغلق افتراضياً)</span>
+            <input type="checkbox" id="permRepExport" />
+          </label>
+        </div>
+
+        <button type="submit" class="rbac-btn rbac-btn-primary" style="width:100%;">💾 حفظ بيانات وصلاحيات المندوب</button>
+      </form>
+    </div>
+  </div>
+
+  <script src="rbac-core.js"></script>
+  <script>
+    (function () {
+      const RBAC = window.GeoRadarRBAC;
+      let session = null;
+      let companyPerms = Object.assign({}, RBAC.DEFAULT_COMPANY_PERMS);
+      let repsCache = [];
+      let placesCache = [];
+      let attendanceCache = [];
+      let visitsCache = [];
+
+      function repNameById(id) {
+        const r = repsCache.find(x => x.id === id);
+        return r ? (r.full_name || r.email) : 'غير محدد';
+      }
+
+      function applyManagerPermissionGates() {
+        const c = session.company || { name: 'شركتي', permissions: RBAC.DEFAULT_COMPANY_PERMS };
+        companyPerms = Object.assign({}, RBAC.DEFAULT_COMPANY_PERMS, c.permissions || {});
+
+        document.getElementById('mgrCompanyName').textContent = c.name || 'لوحة مدير الشركة';
+        document.getElementById('mgrProfileSubtitle').textContent =
+          `${session.profile.full_name || session.profile.email} • باقة: ${c.subscription_plan || 'Business'}`;
+
+        // Enforce can_extract_maps
+        const extBtn = document.getElementById('btnOpenExtractor');
+        if (!companyPerms.can_extract_maps) {
+          extBtn.classList.add('rbac-hidden');
+        } else {
+          extBtn.classList.remove('rbac-hidden');
+          extBtn.textContent = `🗺️ مستخرج الخرائط (حصة: ${companyPerms.extract_quota})`;
+        }
+
+        // Enforce can_export_excel
+        document.getElementById('btnExportVisitsTop').classList.toggle('rbac-hidden', !companyPerms.can_export_excel);
+        document.getElementById('btnExportVisitsTab').classList.toggle('rbac-hidden', !companyPerms.can_export_excel);
+
+        // Enforce can_use_field_tracking
+        const trackOn = Boolean(companyPerms.can_use_field_tracking);
+        document.getElementById('tabBtnAttendance').classList.toggle('rbac-hidden', !trackOn);
+        document.getElementById('trackingDisabledMsg').classList.toggle('rbac-hidden', trackOn);
+        document.getElementById('attendanceTableWrap').classList.toggle('rbac-hidden', !trackOn);
+
+        // Enforce can_create_reps & max_reps
+        const addRepBtn = document.getElementById('btnAddRep');
+        const quotaNotice = document.getElementById('repQuotaNotice');
+        const reached = repsCache.length >= Number(companyPerms.max_reps || 0);
+        if (!companyPerms.can_create_reps) {
+          addRepBtn.classList.add('rbac-hidden');
+          quotaNotice.textContent = '⛔ صلاحية إنشاء أو تعديل حسابات المندوبين معطلة من المشرف العام.';
+          quotaNotice.classList.remove('rbac-hidden');
+        } else if (reached) {
+          addRepBtn.disabled = true;
+          quotaNotice.textContent = `⚠️ وصلت للحد الأقصى المسموح به للمندوبين (${repsCache.length} / ${companyPerms.max_reps}). تواصل مع المشرف العام للترقية.`;
+          quotaNotice.classList.remove('rbac-hidden');
+        } else {
+          addRepBtn.classList.remove('rbac-hidden');
+          addRepBtn.disabled = false;
+          quotaNotice.classList.add('rbac-hidden');
+        }
+
+        // Permission badges bar
+        const badges = [
+          `<span class="rbac-badge rbac-badge-emerald">👥 حد المندوبين: ${repsCache.length}/${companyPerms.max_reps}</span>`,
+          `<span class="rbac-badge ${companyPerms.can_extract_maps ? 'rbac-badge-cyan' : 'rbac-badge-rose'}">🗺️ استخراج الخرائط: ${companyPerms.can_extract_maps ? companyPerms.extract_quota : 'معطل'}</span>`,
+          `<span class="rbac-badge ${companyPerms.can_export_excel ? 'rbac-badge-emerald' : 'rbac-badge-rose'}">📥 تصدير Excel: ${companyPerms.can_export_excel ? 'مفعّل' : 'معطل'}</span>`,
+          `<span class="rbac-badge ${companyPerms.can_use_field_tracking ? 'rbac-badge-emerald' : 'rbac-badge-rose'}">📍 التتبع الميداني GPS: ${companyPerms.can_use_field_tracking ? 'مفعّل' : 'معطل'}</span>`
+        ];
+        document.getElementById('permBadgesBar').innerHTML = badges.join('');
+      }
+
+      function renderReps() {
+        const tbody = document.getElementById('repsTableBody');
+        if (!repsCache.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">لا يوجد مناديب بعد. اضغط «إضافة مندوب جديد» للبدء.</td></tr>';
+        } else {
+          tbody.innerHTML = repsCache.map(r => {
+            const p = Object.assign({}, RBAC.DEFAULT_REP_PERMS, r.permissions || {});
+            const tags = [
+              p.rep_can_search_map ? '<span class="rbac-badge rbac-badge-cyan">بحث خريطة</span>' : '',
+              p.rep_require_gps_checkin ? '<span class="rbac-badge rbac-badge-emerald">إلزام GPS</span>' : '',
+              p.rep_can_add_places ? '<span class="rbac-badge rbac-badge-amber">إضافة محلات</span>' : '',
+              p.rep_can_upload_photos ? '<span class="rbac-badge rbac-badge-slate">رفع صور</span>' : '',
+              p.rep_can_export ? '<span class="rbac-badge rbac-badge-emerald">تصدير</span>' : ''
+            ].filter(Boolean).join(' ');
+            return `
+              <tr>
+                <td><strong>${RBAC.escapeHtml(r.full_name)}</strong><div style="font-size:11px;color:#94a3b8;">${RBAC.escapeHtml(r.phone || '')}</div></td>
+                <td dir="ltr" style="text-align:right;">${RBAC.escapeHtml(r.email)}</td>
+                <td><span class="rbac-badge ${r.status === 'active' ? 'rbac-badge-emerald' : 'rbac-badge-rose'}">${r.status === 'active' ? 'نشط' : 'موقوف'}</span></td>
+                <td><div style="display:flex;flex-wrap:wrap;gap:4px;">${tags || '<span style="color:#64748b;">قياسي</span>'}</div></td>
+                <td>
+                  ${companyPerms.can_create_reps
+                    ? `<button type="button" class="rbac-btn rbac-btn-sm" onclick="openRepModal('${r.id}')">✏️ تعديل</button>`
+                    : '<span style="font-size:11px;color:#64748b;">للقراءة فقط</span>'}
+                </td>
+              </tr>
+            `;
+          }).join('');
+        }
+
+        // Populate rep dropdown in assignment form
+        const sel = document.getElementById('apRepSelect');
+        sel.innerHTML = repsCache.length
+          ? repsCache.map(r => `<option value="${r.id}">${RBAC.escapeHtml(r.full_name)} (${RBAC.escapeHtml(r.email)})</option>`).join('')
+          : '<option value="">أضف مندوباً أولاً</option>';
+      }
+
+      function renderAssignedPlaces() {
+        const tbody = document.getElementById('assignedPlacesBody');
+        if (!placesCache.length) {
+          tbody.innerHTML = '<tr><td colspan="5" style="text-align:center;color:#94a3b8;padding:24px;">لا توجد مواقع مسندة حالياً.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = placesCache.map(p => `
+          <tr>
+            <td><strong>${RBAC.escapeHtml(p.place_name)}</strong><div style="font-size:11px;color:#94a3b8;">${RBAC.escapeHtml(p.category || '')}</div></td>
+            <td>${RBAC.escapeHtml(repNameById(p.assigned_to))}</td>
+            <td><div>${RBAC.escapeHtml(p.address || '—')}</div><div dir="ltr" style="font-size:11px;color:#7dd3fc;">${RBAC.escapeHtml(p.phone || '')}</div></td>
+            <td><span class="rbac-badge ${p.status === 'visited' ? 'rbac-badge-emerald' : 'rbac-badge-amber'}">${p.status === 'visited' ? '✅ تمت الزيارة' : '⏳ قيد الانتظار'}</span></td>
+            <td style="font-size:11.5px;color:#cbd5e1;">${RBAC.escapeHtml(p.notes || '—')}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderAttendance() {
+        const tbody = document.getElementById('attendanceBody');
+        if (!attendanceCache.length) {
+          tbody.innerHTML = '<tr><td colspan="6" style="text-align:center;color:#94a3b8;padding:24px;">لم يتم تسجيل حضور بالـ GPS بعد.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = attendanceCache.map(a => `
+          <tr>
+            <td><strong>${RBAC.escapeHtml(repNameById(a.rep_id))}</strong></td>
+            <td><span class="rbac-badge ${a.action === 'check_in' ? 'rbac-badge-emerald' : 'rbac-badge-rose'}">${a.action === 'check_in' ? '🟢 تسجيل حضور' : '🔴 تسجيل انصراف'}</span></td>
+            <td>${RBAC.formatDateTime(a.recorded_at)}</td>
+            <td dir="ltr">${a.lat && a.lng ? `${a.lat}, ${a.lng}` : '—'}</td>
+            <td>${a.accuracy_meters ? `±${a.accuracy_meters}م` : '—'}</td>
+            <td>${a.lat && a.lng ? `<a href="https://www.google.com/maps?q=${a.lat},${a.lng}" target="_blank" rel="noopener" class="rbac-btn rbac-btn-sm rbac-btn-cyan">📍 عرض</a>` : '—'}</td>
+          </tr>
+        `).join('');
+      }
+
+      function renderVisits() {
+        const tbody = document.getElementById('visitsBody');
+        if (!visitsCache.length) {
+          tbody.innerHTML = '<tr><td colspan="7" style="text-align:center;color:#94a3b8;padding:24px;">لا توجد تقارير زيارات ميدانية بعد.</td></tr>';
+          return;
+        }
+        tbody.innerHTML = visitsCache.map(v => {
+          const st = RBAC.VISIT_STATUS_META[v.visit_status] || { label: v.visit_status, cls: 'rbac-badge-slate' };
+          return `
+            <tr>
+              <td><strong>${RBAC.escapeHtml(repNameById(v.rep_id))}</strong></td>
+              <td><strong>${RBAC.escapeHtml(v.place_name)}</strong></td>
+              <td><span class="rbac-badge ${st.cls}">${st.label}</span></td>
+              <td><div>${RBAC.escapeHtml(v.contact_name || '—')}</div><div dir="ltr" style="font-size:11px;color:#7dd3fc;">${RBAC.escapeHtml(v.contact_phone || '')}</div></td>
+              <td style="max-width:220px;font-size:11.5px;">${RBAC.escapeHtml(v.notes || '—')}</td>
+              <td>
+                <div style="font-size:11.5px;">${RBAC.formatDateTime(v.visited_at)}</div>
+                ${v.lat && v.lng ? `<a href="https://www.google.com/maps?q=${v.lat},${v.lng}" target="_blank" rel="noopener" style="font-size:11px;color:#38bdf8;">📍 ${v.lat}, ${v.lng}</a>` : ''}
+              </td>
+              <td>${v.photo_url ? `<a href="${v.photo_url}" target="_blank" rel="noopener"><img src="${v.photo_url}" alt="صورة الزيارة" style="width:42px;height:42px;object-fit:cover;border-radius:8px;border:1px solid rgba(148,163,184,0.35);" /></a>` : '—'}</td>
+            </tr>
+          `;
+        }).join('');
+      }
+
+      window.refreshAll = async function () {
+        if (!session || !session.profile.company_id) return;
+        const cid = session.profile.company_id;
+        [repsCache, placesCache, attendanceCache, visitsCache] = await Promise.all([
+          RBAC.listCompanyReps(cid),
+          RBAC.listAssignedPlaces(cid),
+          RBAC.listAttendanceLogs(cid),
+          RBAC.listFieldVisits(cid)
+        ]);
+        applyManagerPermissionGates();
+        document.getElementById('statRepsQuota').textContent = `${repsCache.length} / ${companyPerms.max_reps}`;
+        document.getElementById('statAssignedPlaces').textContent = String(placesCache.length);
+        document.getElementById('statAttendanceCount').textContent = String(attendanceCache.length);
+        document.getElementById('statVisitsCount').textContent = String(visitsCache.length);
+        renderReps();
+        renderAssignedPlaces();
+        renderAttendance();
+        renderVisits();
+      };
+
+      window.switchMgrTab = function (tab) {
+        document.querySelectorAll('.rbac-tab').forEach(b => b.classList.toggle('active', b.dataset.tab === tab));
+        ['reps', 'assign', 'attendance', 'visits'].forEach(id => {
+          document.getElementById('panel-' + id).classList.toggle('rbac-hidden', id !== tab);
+        });
+      };
+
+      window.openRepModal = function (repId) {
+        if (!companyPerms.can_create_reps) {
+          RBAC.showToast('غير مصرح بإنشاء أو تعديل المندوبين.', true);
+          return;
+        }
+        const rep = repId ? repsCache.find(r => r.id === repId) : null;
+        document.getElementById('repModalTitle').textContent = rep ? '✏️ تعديل بيانات وصلاحيات المندوب' : '➕ إضافة مندوب ميداني جديد';
+        document.getElementById('repEditId').value = rep ? rep.id : '';
+        document.getElementById('repFullName').value = rep ? rep.full_name : '';
+        document.getElementById('repPhone').value = rep ? (rep.phone || '') : '';
+        document.getElementById('repEmail').value = rep ? rep.email : '';
+        document.getElementById('repEmail').disabled = Boolean(rep);
+        document.getElementById('repPassword').value = '';
+        document.getElementById('repPassword').required = !rep;
+        document.getElementById('repStatus').value = rep ? (rep.status || 'active') : 'active';
+
+        const p = Object.assign({}, RBAC.DEFAULT_REP_PERMS, (rep && rep.permissions) || {});
+        document.getElementById('permRepSearchMap').checked = Boolean(p.rep_can_search_map);
+        document.getElementById('permRepRequireGps').checked = Boolean(p.rep_require_gps_checkin);
+        document.getElementById('permRepAddPlaces').checked = Boolean(p.rep_can_add_places);
+        document.getElementById('permRepUploadPhotos').checked = Boolean(p.rep_can_upload_photos);
+        document.getElementById('permRepExport').checked = Boolean(p.rep_can_export);
+
+        document.getElementById('repModalBackdrop').classList.remove('rbac-hidden');
+      };
+
+      window.closeRepModal = function () {
+        document.getElementById('repModalBackdrop').classList.add('rbac-hidden');
+      };
+
+      document.getElementById('repForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        try {
+          await RBAC.saveCompanyRep(session.company, {
+            id: document.getElementById('repEditId').value || undefined,
+            full_name: document.getElementById('repFullName').value.trim(),
+            phone: document.getElementById('repPhone').value.trim(),
+            email: document.getElementById('repEmail').value.trim(),
+            password: document.getElementById('repPassword').value.trim(),
+            status: document.getElementById('repStatus').value,
+            permissions: {
+              rep_can_search_map: document.getElementById('permRepSearchMap').checked,
+              rep_require_gps_checkin: document.getElementById('permRepRequireGps').checked,
+              rep_can_add_places: document.getElementById('permRepAddPlaces').checked,
+              rep_can_upload_photos: document.getElementById('permRepUploadPhotos').checked,
+              rep_can_export: document.getElementById('permRepExport').checked
+            }
+          });
+          closeRepModal();
+          RBAC.showToast('✅ تم حفظ حساب المندوب وصلاحياته بنجاح.');
+          await refreshAll();
+        } catch (err) {
+          RBAC.showToast(err.message || 'تعذر حفظ المندوب.', true);
+        }
+      });
+
+      document.getElementById('assignPlaceForm').addEventListener('submit', async function (e) {
+        e.preventDefault();
+        const repId = document.getElementById('apRepSelect').value;
+        if (!repId) { RBAC.showToast('يرجى إضافة مندوب أولاً.', true); return; }
+        const coordRaw = document.getElementById('apCoords').value.trim();
+        let lat = null, lng = null;
+        if (coordRaw.includes(',')) {
+          const parts = coordRaw.split(',').map(s => Number(s.trim()));
+          if (Number.isFinite(parts[0]) && Number.isFinite(parts[1])) { lat = parts[0]; lng = parts[1]; }
+        }
+        try {
+          await RBAC.addAssignedPlace({
+            company_id: session.profile.company_id,
+            assigned_to: repId,
+            assigned_by: session.profile.id,
+            place_name: document.getElementById('apName').value.trim(),
+            category: document.getElementById('apCategory').value.trim(),
+            address: document.getElementById('apAddress').value.trim(),
+            phone: document.getElementById('apPhone').value.trim(),
+            lat, lng,
+            notes: document.getElementById('apNotes').value.trim()
+          });
+          e.target.reset();
+          RBAC.showToast('✅ تم إسناد الموقع للمندوب بنجاح.');
+          await refreshAll();
+        } catch (err) {
+          RBAC.showToast(err.message || 'تعذر إسناد الموقع.', true);
+        }
+      });
+
+      window.exportVisitsReport = function () {
+        if (!companyPerms.can_export_excel) {
+          RBAC.showToast('⛔ صلاحية التصدير معطلة لهذا الحساب.', true);
+          return;
+        }
+        if (!visitsCache.length) {
+          RBAC.showToast('لا توجد زيارات لتصديرها بعد.', true);
+          return;
+        }
+        const headers = ['المندوب', 'المحل', 'حالة الزيارة', 'جهة الاتصال', 'الهاتف', 'الملاحظات', 'التاريخ والوقت', 'الإحداثيات'];
+        const rows = visitsCache.map(v => [
+          repNameById(v.rep_id),
+          v.place_name,
+          (RBAC.VISIT_STATUS_META[v.visit_status]?.label || v.visit_status),
+          v.contact_name || '',
+          v.contact_phone || '',
+          v.notes || '',
+          RBAC.formatDateTime(v.visited_at),
+          (v.lat && v.lng) ? `${v.lat}, ${v.lng}` : ''
+        ]);
+        RBAC.exportCsv(`تقارير_الزيارات_${new Date().toISOString().slice(0, 10)}.csv`, headers, rows);
+        RBAC.showToast('📥 تم تصدير تقرير الزيارات بنجاح.');
+      };
+
+      (async function init() {
+        session = await RBAC.requireRole(['manager', 'super_admin']);
+        if (!session) return;
+        await refreshAll();
+      })();
+    })();
+  </script>
+</body>
+</html>

@@ -3860,24 +3860,10 @@
           <div id="gateGuideRegisterHint"></div>
         </div>
 
-        <!-- Clean Top Tab Switcher Inside Card -->
-        <div class="grid grid-cols-2 gap-1.5 p-1 rounded-xl bg-[#0b1320] border border-slate-400/20">
-          <button
-            type="button"
-            id="tabBtnLoginMode"
-            onclick="setGateAuthMode('login')"
-            class="py-2.5 rounded-lg text-xs font-bold transition cursor-pointer bg-emerald-600 text-white"
-          >
-            تسجيل الدخول
-          </button>
-          <button
-            type="button"
-            id="tabBtnRegisterMode"
-            onclick="setGateAuthMode('register')"
-            class="py-2.5 rounded-lg text-xs font-semibold transition cursor-pointer text-slate-400 hover:text-slate-100"
-          >
-            إنشاء حساب جديد
-          </button>
+        <!-- Invite-Only Login Header (Public Self-Signup Disabled) -->
+        <div class="p-2.5 rounded-xl bg-[#0b1320] border border-emerald-500/25 text-center">
+          <div id="tabBtnLoginMode" class="text-xs font-extrabold text-emerald-300">🔐 تسجيل الدخول (الحسابات بالدعوة فقط)</div>
+          <div class="text-[11px] text-slate-400 mt-0.5">يتم إنشاء الحسابات حصراً عبر المشرف العام أو مدير شركتك</div>
         </div>
 
         <h2 id="gateAuthHeaderTitle" class="sr-only">تسجيل الدخول</h2>
@@ -12129,11 +12115,12 @@
     }
 
     function toggleGateAuthMode() {
-      setGateAuthMode(currentGateAuthMode === 'login' ? 'register' : 'login');
+      setGateAuthMode('login');
     }
 
     function setGateAuthMode(mode) {
-      currentGateAuthMode = mode === 'register' ? 'register' : 'login';
+      // Invite-only policy: public self-signup is disabled
+      currentGateAuthMode = 'login';
       const titleEl = document.getElementById('gateAuthHeaderTitle');
       const submitBtn = document.getElementById('gateSubmitBtn');
       const tabLogin = document.getElementById('tabBtnLoginMode');

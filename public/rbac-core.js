@@ -14,6 +14,8 @@
   const DEFAULT_COMPANY_PERMS = {
     max_reps: 5,
     can_create_reps: true,
+    can_add_co_managers: false,
+    max_co_managers: 0,
     can_extract_maps: true,
     extract_quota: 5000,
     can_export_excel: true,
@@ -23,10 +25,23 @@
   const DEFAULT_REP_PERMS = {
     rep_can_search_map: false,
     rep_require_gps_checkin: true,
+    rep_can_log_visits: true,
     rep_can_add_places: true,
     rep_can_upload_photos: true,
     rep_can_export: false
   };
+
+  function enforceRepPermissionInheritance(companyPerms, repPerms) {
+    const c = Object.assign({}, DEFAULT_COMPANY_PERMS, companyPerms || {});
+    const r = Object.assign({}, DEFAULT_REP_PERMS, repPerms || {});
+    if (!c.can_extract_maps) r.rep_can_search_map = false;
+    if (!c.can_export_excel) r.rep_can_export = false;
+    if (!c.can_use_field_tracking) {
+      r.rep_require_gps_checkin = false;
+      r.rep_can_log_visits = false;
+    }
+    return r;
+  }
 
   const VISIT_STATUS_META = {
     interested: { label: '🟡 مهتم', cls: 'rbac-badge-amber' },
@@ -434,6 +449,8 @@
     const perms = Object.assign({}, DEFAULT_COMPANY_PERMS, payload.permissions || {});
     perms.max_reps = Math.max(0, Number(perms.max_reps) || 0);
     perms.extract_quota = Math.max(0, Number(perms.extract_quota) || 0);
+    perms.can_add_co_managers = Boolean(perms.can_add_co_managers);
+    perms.max_co_managers = perms.can_add_co_managers ? Math.max(0, Number(perms.max_co_managers) || 0) : 0;
 
     if (isSupabaseLive()) {
       if (payload.id) {
@@ -646,6 +663,78 @@
   }
 
   // ==================== COMPANY MANAGER API (LEVEL 2) ====================
+  async function listCompanyCoManagers(companyId) {
+    if (isSupabaseLive()) {
+      return await sbFetch(`/rest/v1/profiles?company_id=eq.${encodeURIComponent(companyId)}&role=eq.manager&select=*&order=created_at.asc`);
+    }
+    return loadDemoDb().profiles.filter(p => p.company_id === companyId && p.role === 'manager');
+  }
+
+  async function addCompanyCoManager(company, payload) {
+    const companyPerms = Object.assign({}, DEFAULT_COMPANY_PERMS, (company && company.permissions) || {});
+    if (!companyPerms.can_add_co_managers) {
+      throw new Error('غير مصرح لهذا الحساب بإضافة مدير مساعد (مقيد افتراضياً من المشرف العام).');
+    }
+    const maxCo = Math.max(0, Number(companyPerms.max_co_managers) || 0);
+    const existingMgrs = await listCompanyCoManagers(company.id);
+    // Primary manager counts as 1; additional co-managers cannot exceed max_co_managers
+    if (existingMgrs.length >= (1 + maxCo)) {
+      throw new Error(`تم الوصول للحد الأقصى للمدراء المساعدين (${maxCo}). تواصل مع المشرف العام لزيادة الحد.`);
+    }
+
+    const cleanEmail = String(payload.email || '').trim().toLowerCase();
+    if (!cleanEmail) throw new Error('يرجى إدخال البريد الإلكتروني للمدير المساعد.');
+    const assignedPassword = String(payload.password || '').trim() || ('CoMgr@' + Math.floor(1000 + Math.random() * 9000));
+    const now = new Date().toISOString();
+
+    if (isSupabaseLive()) {
+      const signup = await sbAnonSignUp(cleanEmail, assignedPassword);
+      const newUserId = (signup && signup.user && signup.user.id) || (signup && signup.id);
+      const res = await sbFetch('/rest/v1/profiles', {
+        method: 'POST',
+        headers: { 'Prefer': 'return=representation' },
+        body: JSON.stringify({
+          id: newUserId,
+          company_id: company.id,
+          full_name: payload.full_name,
+          email: cleanEmail,
+          username: cleanEmail.split('@')[0],
+          phone: payload.phone || '',
+          role: 'manager',
+          status: 'active',
+          permissions: {}
+        })
+      });
+      const row = Array.isArray(res) ? res[0] : res;
+      row._createdCredentials = { email: cleanEmail, password: assignedPassword, loginUrl: (window.location.origin || '') + '/login' };
+      return row;
+    }
+
+    const db = loadDemoDb();
+    if (db.profiles.some(p => String(p.email || '').toLowerCase() === cleanEmail)) {
+      throw new Error('البريد الإلكتروني مستخدم مسبقاً.');
+    }
+    const coMgr = {
+      id: uid('prof_comgr'),
+      company_id: company.id,
+      full_name: payload.full_name,
+      email: cleanEmail,
+      username: cleanEmail.split('@')[0],
+      password_demo: assignedPassword,
+      phone: payload.phone || '',
+      role: 'manager',
+      status: 'active',
+      permissions: {},
+      created_at: now,
+      updated_at: now
+    };
+    db.profiles.push(coMgr);
+    saveDemoDb(db);
+    return Object.assign({}, coMgr, {
+      _createdCredentials: { email: cleanEmail, password: assignedPassword, loginUrl: (window.location.origin || '') + '/login' }
+    });
+  }
+
   async function listCompanyReps(companyId) {
     if (isSupabaseLive()) {
       return await sbFetch(`/rest/v1/profiles?company_id=eq.${encodeURIComponent(companyId)}&role=eq.rep&select=*&order=created_at.desc`);
@@ -658,7 +747,8 @@
     if (!companyPerms.can_create_reps) {
       throw new Error('غير مصرح لهذا الحساب بإنشاء أو تعديل حسابات المندوبين (مقيد من المشرف العام).');
     }
-    const repPerms = Object.assign({}, DEFAULT_REP_PERMS, payload.permissions || {});
+    // Enforce strict permission inheritance: Manager cannot grant capabilities disabled by Super Admin
+    const repPerms = enforceRepPermissionInheritance(companyPerms, payload.permissions || {});
     const now = new Date().toISOString();
 
     if (isSupabaseLive()) {
@@ -680,8 +770,10 @@
       if (existingReps.length >= Number(companyPerms.max_reps || 0)) {
         throw new Error(`تم الوصول للحد الأقصى للمندوبين (${companyPerms.max_reps}). تواصل مع المشرف العام لزيادة الحد.`);
       }
+      const cleanEmail = String(payload.email || '').trim().toLowerCase();
+      const assignedPassword = String(payload.password || '').trim() || ('Rep@' + Math.floor(1000 + Math.random() * 9000));
       // Create Auth user via non-persisting Supabase signUp (keeps Manager session untouched!), then insert profile
-      const signup = await sbAnonSignUp(payload.email, payload.password);
+      const signup = await sbAnonSignUp(cleanEmail, assignedPassword);
       const newUserId = (signup.user && signup.user.id) || signup.id;
       const res = await sbFetch('/rest/v1/profiles', {
         method: 'POST',
@@ -690,15 +782,17 @@
           id: newUserId,
           company_id: company.id,
           full_name: payload.full_name,
-          email: String(payload.email || '').trim().toLowerCase(),
-          username: String(payload.username || payload.email.split('@')[0]).trim().toLowerCase(),
+          email: cleanEmail,
+          username: String(payload.username || cleanEmail.split('@')[0]).trim().toLowerCase(),
           phone: payload.phone || '',
           role: 'rep',
           status: 'active',
           permissions: repPerms
         })
       });
-      return Array.isArray(res) ? res[0] : res;
+      const row = Array.isArray(res) ? res[0] : res;
+      row._createdCredentials = { email: cleanEmail, password: assignedPassword, loginUrl: (window.location.origin || '') + '/login' };
+      return row;
     }
 
     const db = loadDemoDb();
@@ -725,13 +819,14 @@
     if (db.profiles.some(p => String(p.email || '').toLowerCase() === cleanEmail)) {
       throw new Error('البريد الإلكتروني مستخدم مسبقاً.');
     }
+    const assignedPassword = String(payload.password || '').trim() || ('Rep@' + Math.floor(1000 + Math.random() * 9000));
     const rep = {
       id: uid('prof_rep'),
       company_id: company.id,
       full_name: payload.full_name,
       email: cleanEmail,
       username: String(payload.username || cleanEmail.split('@')[0]).trim().toLowerCase(),
-      password_demo: payload.password || 'rep123',
+      password_demo: assignedPassword,
       phone: payload.phone || '',
       role: 'rep',
       status: 'active',
@@ -741,7 +836,9 @@
     };
     db.profiles.unshift(rep);
     saveDemoDb(db);
-    return rep;
+    return Object.assign({}, rep, {
+      _createdCredentials: { email: cleanEmail, password: assignedPassword, loginUrl: (window.location.origin || '') + '/login' }
+    });
   }
 
   async function listAssignedPlaces(companyId, repId) {
@@ -903,6 +1000,7 @@
     DEFAULT_COMPANY_PERMS,
     DEFAULT_REP_PERMS,
     VISIT_STATUS_META,
+    enforceRepPermissionInheritance,
     escapeHtml,
     formatDateTime,
     showToast,
@@ -920,6 +1018,8 @@
     saveCompany,
     listSupportTickets,
     saveSupportTicket,
+    listCompanyCoManagers,
+    addCompanyCoManager,
     listCompanyReps,
     saveCompanyRep,
     listAssignedPlaces,

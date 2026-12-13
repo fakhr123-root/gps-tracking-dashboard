@@ -23,6 +23,8 @@ create table if not exists public.companies (
   permissions jsonb not null default '{
     "max_reps": 5,
     "can_create_reps": true,
+    "can_add_co_managers": false,
+    "max_co_managers": 0,
     "can_extract_maps": true,
     "extract_quota": 5000,
     "can_export_excel": true,
@@ -51,6 +53,7 @@ create table if not exists public.profiles (
   permissions jsonb not null default '{
     "rep_can_search_map": false,
     "rep_require_gps_checkin": true,
+    "rep_can_log_visits": true,
     "rep_can_add_places": true,
     "rep_can_upload_photos": true,
     "rep_can_export": false
@@ -170,7 +173,8 @@ as $$
   select company_id from public.profiles where id = auth.uid() limit 1;
 $$;
 
--- Enforce max_reps & can_create_reps on INSERT into profiles when role = 'rep'
+-- Enforce strict top-down hierarchy, co-manager blocks, max_reps quotas,
+-- AND permission inheritance on INSERT/UPDATE into profiles
 create or replace function public.enforce_company_rep_quota()
 returns trigger
 language plpgsql
@@ -180,40 +184,83 @@ as $$
 declare
   v_perms jsonb;
   v_status text;
+  v_caller_role text;
   v_max_reps int;
-  v_can_create boolean;
-  v_current_count int;
+  v_can_create_reps boolean;
+  v_can_add_co_mgrs boolean;
+  v_max_co_mgrs int;
+  v_current_reps int;
+  v_current_mgrs int;
 begin
-  if new.role = 'rep' and new.company_id is not null then
+  v_caller_role := public.current_user_role();
+
+  if new.company_id is not null and new.role in ('manager', 'rep') then
     select permissions, status into v_perms, v_status
     from public.companies
     where id = new.company_id;
 
-    if v_status is distinct from 'active' then
+    if v_status is distinct from 'active' and v_caller_role <> 'super_admin' then
       raise exception 'Company account is not active.';
     end if;
 
-    v_can_create := coalesce((v_perms->>'can_create_reps')::boolean, false);
-    if not v_can_create and public.current_user_role() <> 'super_admin' then
-      raise exception 'Company manager does not have permission to create field reps.';
+    -- 1) Block a manager from inserting another manager unless can_add_co_managers = true and within max_co_managers
+    if tg_op = 'INSERT' and new.role = 'manager' and v_caller_role <> 'super_admin' then
+      v_can_add_co_mgrs := coalesce((v_perms->>'can_add_co_managers')::boolean, false);
+      if not v_can_add_co_mgrs then
+        raise exception 'Managers are not permitted to add co-managers for this company.';
+      end if;
+
+      v_max_co_mgrs := greatest(0, coalesce((v_perms->>'max_co_managers')::int, 0));
+      select count(*) into v_current_mgrs
+      from public.profiles
+      where company_id = new.company_id and role = 'manager';
+
+      -- Primary owner counts as 1; additional co-managers cannot exceed max_co_managers
+      if v_current_mgrs >= (1 + v_max_co_mgrs) then
+        raise exception 'Maximum co-manager quota (%) reached for this company.', v_max_co_mgrs;
+      end if;
     end if;
 
-    v_max_reps := coalesce((v_perms->>'max_reps')::int, 0);
-    select count(*) into v_current_count
-    from public.profiles
-    where company_id = new.company_id and role = 'rep';
+    -- 2) Enforce can_create_reps & max_reps quota on INSERT of rep
+    if tg_op = 'INSERT' and new.role = 'rep' and v_caller_role <> 'super_admin' then
+      v_can_create_reps := coalesce((v_perms->>'can_create_reps')::boolean, false);
+      if not v_can_create_reps then
+        raise exception 'Company manager does not have permission to create field reps.';
+      end if;
 
-    if v_current_count >= v_max_reps and public.current_user_role() <> 'super_admin' then
-      raise exception 'Maximum field representative quota (%) reached for this company.', v_max_reps;
+      v_max_reps := greatest(0, coalesce((v_perms->>'max_reps')::int, 0));
+      select count(*) into v_current_reps
+      from public.profiles
+      where company_id = new.company_id and role = 'rep';
+
+      if v_current_reps >= v_max_reps then
+        raise exception 'Maximum field representative quota (%) reached for this company.', v_max_reps;
+      end if;
+    end if;
+
+    -- 3) Enforce strict permission inheritance for reps (cannot exceed company permissions)
+    if new.role = 'rep' then
+      new.permissions := coalesce(new.permissions, '{}'::jsonb);
+      if not coalesce((v_perms->>'can_extract_maps')::boolean, false) then
+        new.permissions := jsonb_set(new.permissions, '{rep_can_search_map}', 'false'::jsonb, true);
+      end if;
+      if not coalesce((v_perms->>'can_export_excel')::boolean, false) then
+        new.permissions := jsonb_set(new.permissions, '{rep_can_export}', 'false'::jsonb, true);
+      end if;
+      if not coalesce((v_perms->>'can_use_field_tracking')::boolean, false) then
+        new.permissions := jsonb_set(new.permissions, '{rep_require_gps_checkin}', 'false'::jsonb, true);
+        new.permissions := jsonb_set(new.permissions, '{rep_can_log_visits}', 'false'::jsonb, true);
+      end if;
     end if;
   end if;
+
   return new;
 end;
 $$;
 
 drop trigger if exists trg_enforce_company_rep_quota on public.profiles;
 create trigger trg_enforce_company_rep_quota
-  before insert on public.profiles
+  before insert or update on public.profiles
   for each row execute function public.enforce_company_rep_quota();
 
 -- ----------------------------------------------------------------------------
@@ -264,6 +311,21 @@ create policy "profiles_manager_manage_reps" on public.profiles
     public.current_user_role() = 'manager'
     and company_id = public.current_user_company_id()
     and role = 'rep'
+  );
+
+-- Strictly block managers from inserting another manager unless can_add_co_managers = 'true'
+drop policy if exists "profiles_manager_add_co_manager" on public.profiles;
+create policy "profiles_manager_add_co_manager" on public.profiles
+  for insert with check (
+    public.current_user_role() = 'manager'
+    and company_id = public.current_user_company_id()
+    and role = 'manager'
+    and exists (
+      select 1 from public.companies c
+      where c.id = public.current_user_company_id()
+        and c.status = 'active'
+        and coalesce((c.permissions->>'can_add_co_managers')::boolean, false) = true
+    )
   );
 
 -- ASSIGNED_PLACES policies

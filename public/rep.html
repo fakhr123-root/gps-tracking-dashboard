@@ -154,22 +154,26 @@
       let myVisits = [];
 
       function applyRepPermissionGates() {
-        repPerms = Object.assign({}, RBAC.DEFAULT_REP_PERMS, (session.profile && session.profile.permissions) || {});
         companyPerms = Object.assign({}, RBAC.DEFAULT_COMPANY_PERMS, (session.company && session.company.permissions) || {});
+        // Enforce strict permission inheritance from company permissions
+        repPerms = RBAC.enforceRepPermissionInheritance(companyPerms, (session.profile && session.profile.permissions) || {});
 
         document.getElementById('repNameTitle').textContent = session.profile.full_name || session.profile.email;
         document.getElementById('repCompanySub').textContent = (session.company && session.company.name) || 'فريق المبيعات الميدانية';
 
         // Map search link (only if manager granted rep_can_search_map AND company has can_extract_maps)
-        document.getElementById('btnRepMapSearch').classList.toggle('rbac-hidden', !(repPerms.rep_can_search_map && companyPerms.can_extract_maps));
+        document.getElementById('btnRepMapSearch').classList.toggle('rbac-hidden', !repPerms.rep_can_search_map);
         // Add new places (only if rep_can_add_places)
         document.getElementById('btnOpenAddPlace').classList.toggle('rbac-hidden', !repPerms.rep_can_add_places);
         // Upload photos (only if rep_can_upload_photos)
         document.getElementById('vfPhotoField').classList.toggle('rbac-hidden', !repPerms.rep_can_upload_photos);
-        // Export (default OFF unless rep_can_export)
+        // Export (default OFF unless rep_can_export AND company can_export_excel)
         document.getElementById('btnRepExport').classList.toggle('rbac-hidden', !repPerms.rep_can_export);
-        // GPS attendance card (if company has field tracking enabled)
+        // GPS attendance card (only if company field tracking is enabled)
         document.getElementById('attendanceCard').classList.toggle('rbac-hidden', !companyPerms.can_use_field_tracking);
+        // Field visit submission tab (only if rep_can_log_visits AND company field tracking enabled)
+        const visitTabBtn = document.querySelector('.rbac-tab[data-tab="visit"]');
+        if (visitTabBtn) visitTabBtn.classList.toggle('rbac-hidden', !repPerms.rep_can_log_visits);
       }
 
       function renderAttendanceCard() {
@@ -214,7 +218,7 @@
               ${p.notes ? `<div style="font-size:11.5px;color:#fcd34d;">📝 ${RBAC.escapeHtml(p.notes)}</div>` : ''}
               <div style="display:flex;flex-wrap:wrap;gap:8px;margin-top:2px;">
                 ${p.lat && p.lng ? `<a href="https://www.google.com/maps/dir/?api=1&destination=${p.lat},${p.lng}" target="_blank" rel="noopener" class="rbac-btn rbac-btn-sm">🧭 الاتجاهات</a>` : ''}
-                <button type="button" class="rbac-btn rbac-btn-primary rbac-btn-sm" onclick="startVisitForPlace('${p.id}')">📝 تسجيل زيارة</button>
+                ${repPerms.rep_can_log_visits ? `<button type="button" class="rbac-btn rbac-btn-primary rbac-btn-sm" onclick="startVisitForPlace('${p.id}')">📝 تسجيل زيارة</button>` : ''}
               </div>
             </div>
           `).join('');

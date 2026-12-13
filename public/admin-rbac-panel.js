@@ -221,10 +221,14 @@
             </div>
 
             <div style="font-size:12px;font-weight:800;color:#7dd3fc;margin-bottom:8px;">🎛️ الصلاحيات الدقيقة والحدود الخاصة بهذه الشركة:</div>
-            <div class="sa-grid-2" style="margin-bottom:10px;">
+            <div class="sa-grid-3" style="margin-bottom:10px;">
               <div>
                 <label class="sa-label">الحد الأقصى للمندوبين (max_reps)</label>
                 <input id="saPermMaxReps" type="number" min="0" max="500" class="sa-input" value="5" />
+              </div>
+              <div>
+                <label class="sa-label">حد المدراء المساعدين (max_co_managers)</label>
+                <input id="saPermMaxCoMgrs" type="number" min="0" max="50" class="sa-input" value="0" />
               </div>
               <div>
                 <label class="sa-label">حصة البحث في الخرائط (extract_quota)</label>
@@ -235,6 +239,10 @@
               <label class="sa-switch">
                 <span>👥 السماح بإنشاء وتعديل المندوبين (can_create_reps)</span>
                 <input type="checkbox" id="saPermCanCreateReps" checked />
+              </label>
+              <label class="sa-switch">
+                <span>🛡️ السماح بإضافة مدير مساعد (can_add_co_managers — مغلق افتراضياً)</span>
+                <input type="checkbox" id="saPermCanAddCoMgrs" />
               </label>
               <label class="sa-switch">
                 <span>🗺️ السماح باستخراج بيانات الخرائط (can_extract_maps)</span>
@@ -427,6 +435,7 @@
             <div style="display:flex;flex-wrap:wrap;gap:4px;">
               <span class="sa-badge sa-badge-ok">مندوبين: ${p.max_reps}</span>
               <span class="sa-badge ${p.can_create_reps ? 'sa-badge-ok' : 'sa-badge-err'}">إنشاء مندوبين</span>
+              <span class="sa-badge ${p.can_add_co_managers ? 'sa-badge-ok' : 'sa-badge-err'}">مدير مساعد: ${p.can_add_co_managers ? p.max_co_managers : 'ممنوع'}</span>
               <span class="sa-badge ${p.can_extract_maps ? 'sa-badge-ok' : 'sa-badge-err'}">خرائط (${p.extract_quota})</span>
               <span class="sa-badge ${p.can_export_excel ? 'sa-badge-ok' : 'sa-badge-err'}">Excel</span>
               <span class="sa-badge ${p.can_use_field_tracking ? 'sa-badge-ok' : 'sa-badge-err'}">تتبع GPS</span>
@@ -508,8 +517,10 @@
     document.getElementById('saCompPlan').value = 'Business Pro';
     document.getElementById('saCompStatus').value = 'active';
     document.getElementById('saPermMaxReps').value = '5';
+    document.getElementById('saPermMaxCoMgrs').value = '0';
     document.getElementById('saPermExtractQuota').value = '5000';
     document.getElementById('saPermCanCreateReps').checked = true;
+    document.getElementById('saPermCanAddCoMgrs').checked = false;
     document.getElementById('saPermCanExtractMaps').checked = true;
     document.getElementById('saPermCanExportExcel').checked = true;
     document.getElementById('saPermCanTrack').checked = true;
@@ -528,8 +539,10 @@
     document.getElementById('saCompPlan').value = c.subscription_plan || 'Business Pro';
     document.getElementById('saCompStatus').value = c.status || 'active';
     document.getElementById('saPermMaxReps').value = String(p.max_reps ?? 5);
+    document.getElementById('saPermMaxCoMgrs').value = String(p.max_co_managers ?? 0);
     document.getElementById('saPermExtractQuota').value = String(p.extract_quota ?? 5000);
     document.getElementById('saPermCanCreateReps').checked = Boolean(p.can_create_reps);
+    document.getElementById('saPermCanAddCoMgrs').checked = Boolean(p.can_add_co_managers);
     document.getElementById('saPermCanExtractMaps').checked = Boolean(p.can_extract_maps);
     document.getElementById('saPermCanExportExcel').checked = Boolean(p.can_export_excel);
     document.getElementById('saPermCanTrack').checked = Boolean(p.can_use_field_tracking);
@@ -653,8 +666,10 @@
           status: document.getElementById('saCompStatus').value,
           permissions: {
             max_reps: Number(document.getElementById('saPermMaxReps').value) || 0,
+            max_co_managers: Number(document.getElementById('saPermMaxCoMgrs').value) || 0,
             extract_quota: Number(document.getElementById('saPermExtractQuota').value) || 0,
             can_create_reps: document.getElementById('saPermCanCreateReps').checked,
+            can_add_co_managers: document.getElementById('saPermCanAddCoMgrs').checked,
             can_extract_maps: document.getElementById('saPermCanExtractMaps').checked,
             can_export_excel: document.getElementById('saPermCanExportExcel').checked,
             can_use_field_tracking: document.getElementById('saPermCanTrack').checked

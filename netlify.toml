@@ -13,21 +13,6 @@
   status = 200
 
 [[redirects]]
-  from = "/login"
-  to = "/login.html"
-  status = 200
-
-[[redirects]]
-  from = "/manager"
-  to = "/manager.html"
-  status = 200
-
-[[redirects]]
-  from = "/rep"
-  to = "/rep.html"
-  status = 200
-
-[[redirects]]
   from = "/extractor"
   to = "/index.html"
   status = 200

@@ -203,8 +203,8 @@
             </div>
             <div class="sa-grid-3" style="margin-bottom:10px;">
               <div>
-                <label class="sa-label">كلمة المرور (للمدير في الوضع المحلي)</label>
-                <input id="saCompMgrPass" type="text" class="sa-input" dir="ltr" placeholder="manager123" />
+                <label class="sa-label">كلمة مرور المدير (تُنشأ تلقائياً إذا تُركت فارغة)</label>
+                <input id="saCompMgrPass" type="text" class="sa-input" dir="ltr" placeholder="مثال: Mgr@2026" />
               </div>
               <div>
                 <label class="sa-label">الباقة / الاشتراك</label>
@@ -345,6 +345,32 @@
       </div>
     `;
     document.body.appendChild(modal);
+
+    // Confirmation modal displaying newly created Company Manager credentials with 1-click Copy
+    if (!document.getElementById('saCredsConfirmModal')) {
+      const cm = document.createElement('div');
+      cm.id = 'saCredsConfirmModal';
+      cm.style.cssText = 'position:fixed;inset:0;z-index:100020;background:rgba(2,6,14,0.82);backdrop-filter:blur(5px);display:none;align-items:center;justify-content:center;padding:16px;font-family:Cairo,sans-serif;direction:rtl;';
+      cm.onclick = () => window.closeSaCredsModal();
+      cm.innerHTML = `
+        <div style="width:100%;max-width:460px;background:#0c1728;border:1px solid rgba(16,185,129,0.55);border-radius:16px;padding:20px;color:#f1f5f9;box-shadow:0 24px 60px rgba(0,0,0,0.7);" onclick="event.stopPropagation()">
+          <div style="display:flex;align-items:center;justify-content:space-between;margin-bottom:12px;">
+            <h3 style="margin:0;font-size:15.5px;font-weight:900;color:#6ee7b7;">✅ تم إنشاء حساب مدير الشركة بنجاح</h3>
+            <button type="button" class="sa-btn" onclick="closeSaCredsModal()">✕</button>
+          </div>
+          <p style="margin:0 0 12px 0;font-size:12px;color:#cbd5e1;">
+            أنت ما زلت مسجّلاً كمشرف عام في لوحة الإدارة. يمكنك نسخ بيانات الدخول أدناه وإرسالها لمدير الشركة:
+          </p>
+          <div id="saCredsSummaryBox" style="background:#07101f;border:1px solid rgba(148,163,184,0.24);border-radius:12px;padding:12px;font-size:12.5px;line-height:1.9;margin-bottom:12px;"></div>
+          <div id="saCredsWarnBox" class="sa-hidden" style="background:rgba(245,158,11,0.16);border:1px solid rgba(245,158,11,0.45);color:#fde68a;border-radius:10px;padding:9px 11px;font-size:11.5px;margin-bottom:12px;"></div>
+          <div style="display:flex;flex-wrap:wrap;gap:8px;">
+            <button type="button" id="saCopyCredsBtn" class="sa-btn sa-btn-emerald" style="flex:1;justify-content:center;padding:10px;" onclick="copyCreatedManagerCreds()">📋 نسخ بيانات الدخول (Copy Login Credentials)</button>
+            <button type="button" class="sa-btn" onclick="closeSaCredsModal()">إغلاق</button>
+          </div>
+        </div>
+      `;
+      document.body.appendChild(cm);
+    }
   }
 
   let companiesCache = [];
@@ -553,6 +579,59 @@
     refreshHubData();
   };
 
+  let lastCreatedCredsText = '';
+
+  window.showSaCredsModal = function (companyName, managerName, creds, warningMsg) {
+    const RBAC = window.GeoRadarRBAC;
+    const modal = document.getElementById('saCredsConfirmModal');
+    const box = document.getElementById('saCredsSummaryBox');
+    const warn = document.getElementById('saCredsWarnBox');
+    if (!modal || !box || !creds) return;
+    const loginUrl = creds.loginUrl || ((window.location.origin || '') + '/login');
+    lastCreatedCredsText = [
+      `الشركة: ${companyName}`,
+      `المدير: ${managerName}`,
+      `رابط الدخول: ${loginUrl}`,
+      `البريد الإلكتروني: ${creds.email}`,
+      `كلمة المرور: ${creds.password}`
+    ].join('\n');
+    box.innerHTML = `
+      <div><strong>الشركة:</strong> ${RBAC.escapeHtml(companyName)}</div>
+      <div><strong>المدير:</strong> ${RBAC.escapeHtml(managerName)}</div>
+      <div><strong>رابط الدخول:</strong> <span dir="ltr" style="color:#7dd3fc;">${RBAC.escapeHtml(loginUrl)}</span></div>
+      <div><strong>البريد (Email):</strong> <span dir="ltr" style="color:#6ee7b7;font-weight:800;">${RBAC.escapeHtml(creds.email)}</span></div>
+      <div><strong>كلمة المرور (Password):</strong> <span dir="ltr" style="color:#fcd34d;font-weight:800;">${RBAC.escapeHtml(creds.password)}</span></div>
+    `;
+    if (warningMsg) {
+      warn.textContent = '⚠️ ملاحظة: ' + warningMsg;
+      warn.classList.remove('sa-hidden');
+    } else {
+      warn.classList.add('sa-hidden');
+    }
+    modal.style.display = 'flex';
+  };
+
+  window.closeSaCredsModal = function () {
+    const modal = document.getElementById('saCredsConfirmModal');
+    if (modal) modal.style.display = 'none';
+  };
+
+  window.copyCreatedManagerCreds = async function () {
+    if (!lastCreatedCredsText) return;
+    try {
+      await navigator.clipboard.writeText(lastCreatedCredsText);
+      window.GeoRadarRBAC.showToast('📋 تم نسخ بيانات الدخول (البريد + كلمة المرور + رابط /login) بنجاح!');
+    } catch (_) {
+      const ta = document.createElement('textarea');
+      ta.value = lastCreatedCredsText;
+      document.body.appendChild(ta);
+      ta.select();
+      document.execCommand('copy');
+      ta.remove();
+      window.GeoRadarRBAC.showToast('📋 تم نسخ بيانات الدخول بنجاح!');
+    }
+  };
+
   function boot() {
     if (!window.GeoRadarRBAC) return;
     injectScopedStyles();
@@ -560,11 +639,14 @@
 
     document.getElementById('saCompanyForm').addEventListener('submit', async function (e) {
       e.preventDefault();
+      const isEditing = Boolean(document.getElementById('saCompId').value);
+      const companyName = document.getElementById('saCompName').value.trim();
+      const managerName = document.getElementById('saCompMgrName').value.trim();
       try {
-        await window.GeoRadarRBAC.saveCompany({
+        const saved = await window.GeoRadarRBAC.saveCompany({
           id: document.getElementById('saCompId').value || undefined,
-          name: document.getElementById('saCompName').value.trim(),
-          manager_name: document.getElementById('saCompMgrName').value.trim(),
+          name: companyName,
+          manager_name: managerName,
           manager_email: document.getElementById('saCompMgrEmail').value.trim(),
           manager_password: document.getElementById('saCompMgrPass').value.trim(),
           subscription_plan: document.getElementById('saCompPlan').value.trim(),
@@ -579,7 +661,17 @@
           }
         });
         window.resetCompanyForm();
-        window.GeoRadarRBAC.showToast('✅ تم حفظ الشركة والصلاحيات بنجاح.');
+        // Immediately reflect in the companies table without leaving admin.html or altering Super Admin session
+        if (saved && saved.id) {
+          const existingIdx = companiesCache.findIndex(c => c.id === saved.id);
+          if (existingIdx >= 0) companiesCache[existingIdx] = saved;
+          else companiesCache.unshift(saved);
+          renderCompaniesTable();
+        }
+        window.GeoRadarRBAC.showToast(isEditing ? '✅ تم تحديث بيانات وصلاحيات الشركة بنجاح.' : '✅ تم إنشاء حساب مدير الشركة بنجاح مع بقاء جلستك نشطة.');
+        if (!isEditing && saved && saved._createdCredentials) {
+          window.showSaCredsModal(companyName, managerName, saved._createdCredentials, saved._authProvisionWarning || '');
+        }
         refreshHubData();
       } catch (err) {
         window.GeoRadarRBAC.showToast(err.message || 'تعذر حفظ الشركة.', true);

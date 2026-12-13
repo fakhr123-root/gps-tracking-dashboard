@@ -124,6 +124,32 @@
     return data;
   }
 
+  // Secondary non-persisting Supabase Auth signUp (equivalent to persistSession: false)
+  // Never reads, modifies, or overwrites the currently logged-in Super Admin / Manager session!
+  async function sbAnonSignUp(email, password) {
+    const cfg = getSupabaseConfig();
+    const res = await fetch(cfg.url + '/auth/v1/signup', {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.anonKey,
+        'Authorization': 'Bearer ' + cfg.anonKey,
+        'Content-Type': 'application/json'
+      },
+      body: JSON.stringify({
+        email: String(email || '').trim().toLowerCase(),
+        password: String(password || '')
+      })
+    });
+    const text = await res.text();
+    let data = null;
+    try { data = text ? JSON.parse(text) : null; } catch (_) { data = text; }
+    if (!res.ok) {
+      const msg = (data && (data.msg || data.message || data.error_description || data.error)) || ('HTTP ' + res.status);
+      throw new Error(msg);
+    }
+    return data;
+  }
+
   // ==================== DEMO / LOCAL STORAGE DB ====================
   function seedDemoDb() {
     const now = new Date();
@@ -428,13 +454,15 @@
         });
         return Array.isArray(updated) ? updated[0] : updated;
       }
+      const cleanEmail = String(payload.manager_email || '').trim().toLowerCase();
+      const assignedPassword = String(payload.manager_password || '').trim() || ('Mgr@' + Math.floor(1000 + Math.random() * 9000));
       const created = await sbFetch('/rest/v1/companies', {
         method: 'POST',
         headers: { 'Prefer': 'return=representation' },
         body: JSON.stringify({
           name: payload.name,
           manager_name: payload.manager_name,
-          manager_email: payload.manager_email,
+          manager_email: cleanEmail,
           phone: payload.phone || '',
           status: payload.status || 'active',
           subscription_plan: payload.subscription_plan || 'Business',
@@ -442,7 +470,40 @@
           permissions: perms
         })
       });
-      return Array.isArray(created) ? created[0] : created;
+      const compRow = Array.isArray(created) ? created[0] : created;
+
+      // Provision Manager auth user via non-persisting signUp (keeps Super Admin session untouched!)
+      if (compRow && compRow.id && cleanEmail) {
+        try {
+          const signup = await sbAnonSignUp(cleanEmail, assignedPassword);
+          const newUserId = (signup && signup.user && signup.user.id) || (signup && signup.id);
+          if (newUserId) {
+            await sbFetch('/rest/v1/profiles', {
+              method: 'POST',
+              headers: { 'Prefer': 'return=representation' },
+              body: JSON.stringify({
+                id: newUserId,
+                company_id: compRow.id,
+                full_name: payload.manager_name || payload.name,
+                email: cleanEmail,
+                username: cleanEmail.split('@')[0],
+                phone: payload.phone || '',
+                role: 'manager',
+                status: (payload.status || 'active') === 'active' ? 'active' : 'suspended',
+                permissions: {}
+              })
+            });
+          }
+        } catch (authErr) {
+          compRow._authProvisionWarning = authErr && authErr.message ? authErr.message : 'تم إنشاء الشركة؛ يرجى التأكد من تفعيل حساب البريد في Supabase Auth.';
+        }
+      }
+      compRow._createdCredentials = {
+        email: cleanEmail,
+        password: assignedPassword,
+        loginUrl: (window.location.origin || '') + '/login'
+      };
+      return compRow;
     }
 
     const db = loadDemoDb();
@@ -450,10 +511,11 @@
     if (payload.id) {
       const idx = db.companies.findIndex(c => c.id === payload.id);
       if (idx === -1) throw new Error('الشركة غير موجودة.');
+      const cleanEmail = String(payload.manager_email || '').trim().toLowerCase();
       db.companies[idx] = Object.assign({}, db.companies[idx], {
         name: payload.name,
         manager_name: payload.manager_name,
-        manager_email: payload.manager_email,
+        manager_email: cleanEmail,
         phone: payload.phone || '',
         status: payload.status || 'active',
         subscription_plan: payload.subscription_plan || 'Business',
@@ -461,23 +523,29 @@
         permissions: perms,
         updated_at: now
       });
-      // Sync manager profile email/name/password if provided
+      // Sync manager profile email/name/password if provided (NEVER touches active Super Admin session)
       const mgr = db.profiles.find(p => p.company_id === payload.id && p.role === 'manager');
       if (mgr) {
         mgr.full_name = payload.manager_name || mgr.full_name;
-        mgr.email = payload.manager_email || mgr.email;
+        mgr.email = cleanEmail || mgr.email;
+        mgr.status = (payload.status || 'active') === 'active' ? 'active' : 'suspended';
         if (payload.manager_password) mgr.password_demo = payload.manager_password;
       }
       saveDemoDb(db);
       return db.companies[idx];
     }
 
+    const cleanEmail = String(payload.manager_email || '').trim().toLowerCase();
+    if (db.profiles.some(p => String(p.email || '').toLowerCase() === cleanEmail)) {
+      throw new Error('هذا البريد الإلكتروني مسجّل مسبقاً لحساب آخر. استخدم بريداً جديداً.');
+    }
+    const assignedPassword = String(payload.manager_password || '').trim() || ('Mgr@' + Math.floor(1000 + Math.random() * 9000));
     const compId = uid('comp');
     const newComp = {
       id: compId,
       name: payload.name,
       manager_name: payload.manager_name,
-      manager_email: String(payload.manager_email || '').trim().toLowerCase(),
+      manager_email: cleanEmail,
       phone: payload.phone || '',
       status: payload.status || 'active',
       subscription_plan: payload.subscription_plan || 'Business',
@@ -488,22 +556,28 @@
     };
     db.companies.unshift(newComp);
 
-    // Provision manager login account in demo mode
+    // Provision manager login account in demo mode (Super Admin session stays untouched!)
     db.profiles.push({
       id: uid('prof_mgr'),
       company_id: compId,
       full_name: payload.manager_name || payload.name,
-      email: newComp.manager_email,
-      username: newComp.manager_email.split('@')[0],
-      password_demo: payload.manager_password || 'manager123',
+      email: cleanEmail,
+      username: cleanEmail.split('@')[0],
+      password_demo: assignedPassword,
       phone: payload.phone || '',
       role: 'manager',
-      status: 'active',
+      status: (payload.status || 'active') === 'active' ? 'active' : 'suspended',
       permissions: {},
       created_at: now
     });
     saveDemoDb(db);
-    return newComp;
+    return Object.assign({}, newComp, {
+      _createdCredentials: {
+        email: cleanEmail,
+        password: assignedPassword,
+        loginUrl: (window.location.origin || '') + '/login'
+      }
+    });
   }
 
   async function listSupportTickets() {
@@ -606,14 +680,8 @@
       if (existingReps.length >= Number(companyPerms.max_reps || 0)) {
         throw new Error(`تم الوصول للحد الأقصى للمندوبين (${companyPerms.max_reps}). تواصل مع المشرف العام لزيادة الحد.`);
       }
-      // Create Auth user via Supabase signup, then insert profile
-      const signup = await sbFetch('/auth/v1/signup', {
-        method: 'POST',
-        body: JSON.stringify({
-          email: payload.email,
-          password: payload.password
-        })
-      });
+      // Create Auth user via non-persisting Supabase signUp (keeps Manager session untouched!), then insert profile
+      const signup = await sbAnonSignUp(payload.email, payload.password);
       const newUserId = (signup.user && signup.user.id) || signup.id;
       const res = await sbFetch('/rest/v1/profiles', {
         method: 'POST',

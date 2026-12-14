@@ -13556,6 +13556,7 @@
                   window.__hasAcquiredLiveGpsPosition = true;
                   cachedOptionalGps = { lat, lng, accuracy: acc, source: 'GPS', timestamp: Date.now() };
                   saveLastValidGpsCoords(lat, lng, acc);
+                  syncLocationInputWithUserGps(lat, lng, false);
                   const liveState = document.visibilityState === 'hidden' ? 'background_live' : 'online';
                   streamLiveGpsToServer(lat, lng, acc, liveState, true);
                 }

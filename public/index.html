@@ -4580,9 +4580,15 @@
                   enterkeyhint="search"
                   value=""
                   oninput="window.userManuallyEditedLocation = this.value.trim().length > 0 && this.value.trim() !== window.lastAutoDetectedGpsCity; syncPrimarySearchActionButton();"
-                  placeholder="اكتب المدينة أو الدولة يدوياً (مثل: صنعاء، عدن، الرياض...)"
+                  placeholder="اكتب المدينة أو الدولة يدوياً (مثل: عدن، تعز، الرياض، دبي...)"
                   class="w-full bg-transparent text-xs sm:text-sm text-[#f1f5f9] placeholder-slate-400 focus:outline-none"
                 />
+                <button
+                  type="button"
+                  onclick="window.userManuallyEditedLocation = false; if (typeof cachedOptionalGps !== 'undefined' && cachedOptionalGps && cachedOptionalGps.lat) { syncLocationInputWithUserGps(cachedOptionalGps.lat, cachedOptionalGps.lng, true); } else if (window.lastAutoDetectedGpsCity) { const el = document.getElementById('locationInput'); if (el) el.value = window.lastAutoDetectedGpsCity; syncPrimarySearchActionButton(); }"
+                  title="العودة لمدينتك الحالية حسب الـ GPS"
+                  class="px-2 py-1 rounded-lg bg-emerald-500/15 hover:bg-emerald-500/30 border border-emerald-500/35 text-emerald-300 text-[10.5px] font-bold shrink-0 cursor-pointer transition"
+                >📍 موقعي</button>
               </div>
               <div class="flex items-center gap-2 px-3 py-2 rounded-xl bg-[#131f33] border border-slate-700/80 focus-within:border-[#10b981]">
                 <i data-lucide="navigation" class="w-3.5 h-3.5 text-slate-400 shrink-0"></i>
@@ -5973,7 +5979,7 @@
       row.classList.toggle('hidden', !willOpen);
       if (willOpen) {
         const locEl = document.getElementById('locationInput');
-        if (locEl) setTimeout(() => locEl.focus(), 40);
+        if (locEl) setTimeout(() => { locEl.focus(); locEl.select(); }, 40);
       }
     }
     window.toggleCapsuleLocationEditor = toggleCapsuleLocationEditor;
@@ -14048,7 +14054,8 @@
         if (locInput) {
           const currentVal = locInput.value.trim();
           const targetLoc = (window.selectedComprehensiveScopeMode === 'country' && detectedCountry) ? detectedCountry : resolvedCityLabel;
-          if (forceUpdate || langChanged || !currentVal || !window.userManuallyEditedLocation || currentVal === prevAutoCity) {
+          const isUserLockedCustomCity = Boolean(window.userManuallyEditedLocation && currentVal && currentVal !== prevAutoCity);
+          if (!isUserLockedCustomCity && (forceUpdate || langChanged || !currentVal || currentVal === prevAutoCity)) {
             locInput.value = targetLoc;
             window.userManuallyEditedLocation = false;
           }

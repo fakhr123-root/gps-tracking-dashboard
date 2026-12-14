@@ -4181,7 +4181,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
 
           try {
             const gRes = await fetchWithTimeout(gUrl, {
-              timeout: 6500,
+              timeout: 5000,
               headers: {
                 'User-Agent': ua,
                 'Accept-Language': 'ar,en;q=0.9',
@@ -4190,7 +4190,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             });
 
             if (gRes.status === 429 || gRes.status === 503 || gRes.status === 504) {
-              await sleep(attempt * 550);
+              await sleep(attempt * 380);
               continue;
             }
             if (!gRes.ok) {
@@ -4200,7 +4200,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             reqSucceeded = true;
             break;
           } catch (err) {
-            await sleep(attempt * 450);
+            await sleep(attempt * 300);
           }
         }
 
@@ -4315,9 +4315,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // Sort all queryTasks by proximity to user's location (refLat, refLng) so live results stream closest-first
     queryTasks.sort((a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng));
 
-    // Bounded Worker Pool (concurrency = 6 for fast completion + hard scan time budget so scans NEVER run 30+ minutes)
+    // High-Speed Bounded Worker Pool (concurrency = 6 for rapid live streaming + anti-429 resilience)
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
-    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 4) ? Math.round(reqConcurrency) : 4;
+    const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
     const SCAN_STARTED_AT_MS = Date.now();
     const MAX_SCAN_DURATION_MS = isFullAreaScan ? 160000 : 140000;
     let activeWorkers = 0;
@@ -4429,7 +4429,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             completedMapTasks++;
             emitStreamingProgress(completedMapTasks <= 5);
           }
-          if (!isAborted()) await sleep(90);
+          if (!isAborted()) await sleep(25);
         }
       };
       await Promise.allSettled(Array.from({ length: poolSize }, () => runPoolWorker()));

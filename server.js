@@ -4380,9 +4380,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // automatic 429/503 exponential backoff is handled inside fetchWithExponentialBackoff).
     if (!global.__highYieldScanCache) global.__highYieldScanCache = new Map();
     const scanCacheKey = [
-      String(city || '').trim().toLowerCase(),
+      String((center && center.city) || location || '').trim().toLowerCase(),
       String(stdQuery || (isFullAreaScan ? '__full__' : '')).trim().toLowerCase(),
-      hasDrawnCircle ? `c_${Number(center.lat).toFixed(3)}_${Number(center.lng).toFixed(3)}_${Number(circleFilter.radiusKm).toFixed(1)}` : (cleanNeighborhood || 'city')
+      hasDrawnCircle ? `c_${Number(center.lat).toFixed(3)}_${Number(center.lng).toFixed(3)}_${Number(circleFilter.radiusKm).toFixed(1)}` : ((typeof cleanNeighborhood !== 'undefined' ? cleanNeighborhood : (neighborhood || '')) || 'city')
     ].join('|');
 
     const sentPlacesRef = Array.isArray(sendEvent.__sentPlaces) ? sendEvent.__sentPlaces : [];

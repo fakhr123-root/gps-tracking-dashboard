@@ -1898,12 +1898,12 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       discoverLiveCityQuartersAndStreets().catch(() => {});
     }
 
-    // 4. Progressive Coarse-to-Fine QuadTree Initial Grid scaled dynamically to the requested radiusMeters around (center.lat, center.lng)
+    // 4. Progressive Coarse-to-Fine QuadTree Initial Grid (9x9 = 81 cells) scaled dynamically for ANY city/region worldwide
     const dynamicDegLat = Math.min(Math.max((radiusMeters || 15000) / 111000, 0.005), 0.25);
     const cosLat = Math.max(Math.cos((center.lat * Math.PI) / 180), 0.25);
     const dynamicDegLng = Math.min(Math.max(dynamicDegLat / cosLat, 0.005), 0.35);
-    const gridFactors = [-1, -0.66, -0.33, 0, 0.33, 0.66, 1];
-    const cellSpanMeters = Math.min(Math.max(Math.round((radiusMeters || 15000) / 3), 400), 3000);
+    const gridFactors = [-1, -0.75, -0.5, -0.25, 0, 0.25, 0.5, 0.75, 1];
+    const cellSpanMeters = Math.min(Math.max(Math.round((radiusMeters || 15000) / 4), 400), 2600);
     for (const fLat of gridFactors) {
       for (const fLng of gridFactors) {
         const gLat = center.lat + fLat * dynamicDegLat;
@@ -4050,9 +4050,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const rawCombinedSectors = [...namedSectors, ...microGridSectors].sort(
           (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
         );
+        const fullScanSpacingKm = isCountrySearch ? 15.0 : (neighborhood ? 0.55 : 1.25);
+        const fullScanMaxCells = isCountrySearch ? 35 : 28;
         for (const sec of rawCombinedSectors) {
-          if (fastSectors.length >= 15) break;
-          if (!fastSectors.some(ex => calcDistanceKm(ex.lat, ex.lng, sec.lat, sec.lng) < 2.0)) {
+          if (fastSectors.length >= fullScanMaxCells) break;
+          if (!fastSectors.some(ex => calcDistanceKm(ex.lat, ex.lng, sec.lat, sec.lng) < fullScanSpacingKm)) {
             fastSectors.push(sec);
           }
         }
@@ -4109,16 +4111,21 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
           });
         }
       } else {
-        // Neighborhood-by-neighborhood ("حارة حارة") high-accuracy city coverage (0.78 km spacing, up to 95 cells)
+        // Adaptive global coverage:
+        // - Country-wide: spread across all cities & governorates (12 km spacing)
+        // - Specific neighborhood/alley (حي / حارة): ultra-tight 0.45 km spacing
+        // - Any city worldwide: neighborhood-by-neighborhood ("حارة حارة") 0.78 km spacing, up to 95 cells
+        const cellSpacingKm = isCountrySearch ? 12.0 : (neighborhood ? 0.45 : 0.78);
+        const cellSpanM = isCountrySearch ? 4500 : (neighborhood ? 650 : 880);
         for (const sec of rawCitySectors) {
           if (mediumCityCells.length >= 95) break;
-          const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < 0.78);
+          const tooClose = mediumCityCells.some(existing => calcDistanceKm(existing.lat, existing.lng, sec.lat, sec.lng) < cellSpacingKm);
           if (!tooClose) {
             mediumCityCells.push({
               name: sec.name,
               lat: sec.lat,
               lng: sec.lng,
-              span: 880
+              span: cellSpanM
             });
           }
         }

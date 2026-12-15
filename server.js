@@ -1504,10 +1504,12 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     country: center.country
   });
 
-  const stdQuery = toStandardArabic(query || '').trim();
-  const isCityNameInQuery = normAr(stdQuery) === normAr(center.city);
-  const isFullAreaScan = !stdQuery || isCityNameInQuery || stdQuery === 'الكل' || stdQuery.includes('كل شي') || stdQuery.includes('مسح شامل');
-  const qNorm = normAr(isFullAreaScan ? '' : query);
+  const rawCleanQuery = String(query || '').trim();
+  const isFullScanToken = rawCleanQuery === '__FULL_SCAN__' || rawCleanQuery.toUpperCase() === '__FULL_SCAN__' || rawCleanQuery === '*';
+  const stdQuery = isFullScanToken ? '' : toStandardArabic(rawCleanQuery).trim();
+  const isCityNameInQuery = Boolean(stdQuery) && normAr(stdQuery) === normAr(center.city);
+  const isFullAreaScan = isFullScanToken || !stdQuery || isCityNameInQuery || stdQuery === 'الكل' || stdQuery.includes('كل شي') || stdQuery.includes('مسح شامل');
+  const qNorm = normAr(isFullAreaScan ? '' : stdQuery);
   const rKm = hasDrawnCircle ? circleFilter.radiusKm : Math.max((radiusMeters || 15000) / 1000, 0.5);
 
   const isCountrySearch = /^(اليمن|الجمهوريه اليمنيه|yemen|السعوديه|المملكه العربيه السعوديه|saudi|saudi arabia|مصر|جمهوريه مصر العربيه|egypt|الامارات|الامارات العربيه المتحده|uae|قطر|qatar|الكويت|kuwait|عمان|سلطنه عمان|oman|البحرين|bahrain|الاردن|jordan|العراق|iraq|سوريا|syria|لبنان|lebanon|فلسطين|palestine|السودان|sudan|ليبيا|libya|تونس|tunisia|الجزائر|algeria|المغرب|morocco|موريتانيا|تركيا|turkey|امريكا|الولايات المتحده|usa|بريطانيا|uk|المانيا|germany|فرنسا|france|الصين|china|الهند|india|ماليزيا|malaysia|اندونيسيا|indonesia|روسيا|russia|كندا|canada|ايطاليا|اسبانيا|البرازيل|اليابان|كوريا)$/i.test(normAr(resolvedLocationInput));
@@ -3774,6 +3776,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // Sort strictly from closest to user's GPS location (refLat, refLng) outward!
     matchedSeedPlaces.sort((a, b) => a.distFromUser - b.distFromUser);
 
+    let seedBatchBuffer = [];
     for (let sIdx = 0; sIdx < matchedSeedPlaces.length; sIdx++) {
       if (sIdx > 0 && sIdx % 1000 === 0) {
         await new Promise(r => setImmediate(r));
@@ -3837,18 +3840,17 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       if (fetchedCount <= 40) {
         sendEvent('place', item);
       } else {
-        if (!global._tempSeedBatchBuffer) global._tempSeedBatchBuffer = [];
-        global._tempSeedBatchBuffer.push(item);
-        if (global._tempSeedBatchBuffer.length >= 300) {
-          sendEvent('places_batch', global._tempSeedBatchBuffer);
-          global._tempSeedBatchBuffer = [];
+        seedBatchBuffer.push(item);
+        if (seedBatchBuffer.length >= 300) {
+          sendEvent('places_batch', seedBatchBuffer);
+          seedBatchBuffer = [];
           await new Promise(r => setImmediate(r));
         }
       }
     }
-    if (global._tempSeedBatchBuffer && global._tempSeedBatchBuffer.length > 0) {
-      sendEvent('places_batch', global._tempSeedBatchBuffer);
-      global._tempSeedBatchBuffer = [];
+    if (seedBatchBuffer.length > 0) {
+      sendEvent('places_batch', seedBatchBuffer);
+      seedBatchBuffer = [];
     }
   }
 
@@ -3995,12 +3997,22 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const queryTasks = [];
 
     if (isFullAreaScan) {
-      const allCityCategories = [
-        'بقالة', 'تموينات', 'سوبر ماركت', 'مول', 'صيدلية', 'مستشفى', 'عيادة',
-        'مطعم', 'كافيه', 'مخبز', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة',
-        'محكمة', 'وزارة', 'صالة أفراح', 'مسبح', 'مدرسة', 'جامعة', 'مسجد',
-        'ملابس', 'ورشة', 'محطة وقود'
-      ];
+      const ARAB_CC = new Set(['YE', 'SA', 'AE', 'EG', 'QA', 'KW', 'BH', 'OM', 'JO', 'IQ', 'SY', 'LB', 'PS', 'SD', 'LY', 'TN', 'DZ', 'MA', 'MR', 'SO', 'DJ', 'KM']);
+      const useArabicSweep = !center.countryCode || ARAB_CC.has(String(center.countryCode).toUpperCase()) || /[\u0600-\u06FF]/.test(String(center.city || location || ''));
+
+      const allCityCategories = useArabicSweep
+        ? [
+            'بقالة', 'تموينات', 'سوبر ماركت', 'مول', 'صيدلية', 'مستشفى', 'عيادة',
+            'مطعم', 'كافيه', 'مخبز', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة',
+            'محكمة', 'وزارة', 'صالة أفراح', 'مسبح', 'مدرسة', 'جامعة', 'مسجد',
+            'ملابس', 'ورشة', 'محطة وقود'
+          ]
+        : [
+            'grocery', 'supermarket', 'convenience store', 'shopping mall', 'pharmacy', 'hospital', 'clinic',
+            'restaurant', 'cafe', 'bakery', 'hotel', 'mobile phone shop', 'company', 'bank', 'currency exchange',
+            'courthouse', 'government office', 'event venue', 'swimming pool', 'school', 'university', 'mosque',
+            'clothing store', 'car repair', 'gas station'
+          ];
 
       const mainSpan = hasDrawnCircle
         ? Math.min(Math.max(radiusMeters * 2.0, 1500), 25000)
@@ -4012,10 +4024,15 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       }
 
       // Wave 2 (Memory-Safe Deep City/Region Sweep): Top 14 real-world categories across up to 36 tight sectors (~1.0km spacing, tight 950m span)
-      const coreSweepCategories = [
-        'بقالة', 'تموينات', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة',
-        'مطعم', 'كافيه', 'مول', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة'
-      ];
+      const coreSweepCategories = useArabicSweep
+        ? [
+            'بقالة', 'تموينات', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة',
+            'مطعم', 'كافيه', 'مول', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة'
+          ]
+        : [
+            'grocery', 'supermarket', 'pharmacy', 'hospital', 'clinic', 'restaurant',
+            'cafe', 'bakery', 'shopping mall', 'hotel', 'company', 'bank', 'clothing store', 'gas station'
+          ];
       const fastSectors = [];
       if (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0) {
         // Mathematically complete 100% coverage of the drawn circle: center + 6 inner-ring points + 10 outer-edge points (zero side gaps!)

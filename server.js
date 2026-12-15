@@ -4011,10 +4011,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: mainSpan, offset: 0, count: 60, cat, qtDepth: 0 });
       }
 
-      // Wave 2 (Fast Sector Sweep): Top 12 categories across ~15 spatially deduplicated sectors sorted closest-first to user (~180 tasks)
+      // Wave 2 (Deep High-Yield City/Region Sweep): Top 18 real-world categories across up to 55 tight sectors (~0.9km spacing, tight 950m span)
       const coreSweepCategories = [
-        'بقالة', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'مطعم', 'كافيه',
-        'مول', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة'
+        'بقالة', 'تموينات', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة',
+        'مطعم', 'كافيه', 'مخبز', 'مول', 'فندق', 'جوالات',
+        'شركة', 'بنك', 'صرافة', 'ملابس', 'ورشة', 'محطة وقود'
       ];
       const fastSectors = [];
       if (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0) {
@@ -4050,12 +4051,13 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const rawCombinedSectors = [...namedSectors, ...microGridSectors].sort(
           (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
         );
-        const fullScanSpacingKm = isCountrySearch ? 15.0 : (neighborhood ? 0.55 : 1.25);
-        const fullScanMaxCells = isCountrySearch ? 35 : 28;
+        const fullScanSpacingKm = isCountrySearch ? 14.0 : (neighborhood ? 0.45 : 0.92);
+        const fullScanMaxCells = isCountrySearch ? 45 : 55;
+        const tightSectorSpanM = isCountrySearch ? 4000 : (neighborhood ? 650 : 950);
         for (const sec of rawCombinedSectors) {
           if (fastSectors.length >= fullScanMaxCells) break;
           if (!fastSectors.some(ex => calcDistanceKm(ex.lat, ex.lng, sec.lat, sec.lng) < fullScanSpacingKm)) {
-            fastSectors.push(sec);
+            fastSectors.push({ name: sec.name, lat: sec.lat, lng: sec.lng, span: tightSectorSpanM });
           }
         }
       }
@@ -4065,7 +4067,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             q: cat,
             lat: sec.lat,
             lng: sec.lng,
-            span: sec.span || 1600,
+            span: sec.span || 950,
             offset: 0,
             count: 60,
             cat,
@@ -4217,9 +4219,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const entries = gData?.[0]?.[1] || [];
         if (!Array.isArray(entries) || entries.length === 0) return;
 
-        // Dynamic QuadTree Subdivision: split dense cells with strict cap so scans finish in 30–90s (never 30+ min!)
+        // Dynamic QuadTree Subdivision: split dense cells (60+ hits) into 4 tight quadrants for complete real-world coverage
         const qtDepth = task.qtDepth || 0;
-        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 240 : 260;
+        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 1350 : 750;
         if (entries.length >= 60 && (task.span || 1200) >= 600 && qtDepth < 2 && queryTasks.length + 4 <= MAX_SUBDIVIDED_TASKS) {
           const childSpan = Math.max(Math.round((task.span || 1200) / 2), 300);
           const dDeg = Math.max((childSpan / 111000) * 0.75, 0.002);
@@ -4319,7 +4321,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
     const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
     const SCAN_STARTED_AT_MS = Date.now();
-    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 160000 : 140000;
+    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 240000 : 170000;
     let activeWorkers = 0;
     let completedMapTasks = 0;
     let nextTaskIndex = 0;
@@ -9907,9 +9909,9 @@ const server = http.createServer(async (req, res) => {
 purgeFakeHardcodedCoordsFromPersistedStore();
 
 // Extended HTTP timeouts for Render cold-start & deep comprehensive scan resilience
-server.timeout = 120000;
-server.keepAliveTimeout = 120000;
-server.headersTimeout = 125000;
+server.timeout = 300000;
+server.keepAliveTimeout = 300000;
+server.headersTimeout = 305000;
 
 server.listen(PORT, () => {
   console.log(`=======================================================`);

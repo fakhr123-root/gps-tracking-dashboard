@@ -4011,11 +4011,10 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: mainSpan, offset: 0, count: 60, cat, qtDepth: 0 });
       }
 
-      // Wave 2 (Deep High-Yield City/Region Sweep): Top 18 real-world categories across up to 55 tight sectors (~0.9km spacing, tight 950m span)
+      // Wave 2 (Memory-Safe Deep City/Region Sweep): Top 14 real-world categories across up to 36 tight sectors (~1.0km spacing, tight 950m span)
       const coreSweepCategories = [
         'بقالة', 'تموينات', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة',
-        'مطعم', 'كافيه', 'مخبز', 'مول', 'فندق', 'جوالات',
-        'شركة', 'بنك', 'صرافة', 'ملابس', 'ورشة', 'محطة وقود'
+        'مطعم', 'كافيه', 'مول', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة'
       ];
       const fastSectors = [];
       if (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0) {
@@ -4051,8 +4050,8 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const rawCombinedSectors = [...namedSectors, ...microGridSectors].sort(
           (a, b) => calcDistanceKm(refLat, refLng, a.lat, a.lng) - calcDistanceKm(refLat, refLng, b.lat, b.lng)
         );
-        const fullScanSpacingKm = isCountrySearch ? 14.0 : (neighborhood ? 0.45 : 0.92);
-        const fullScanMaxCells = isCountrySearch ? 45 : 55;
+        const fullScanSpacingKm = isCountrySearch ? 14.0 : (neighborhood ? 0.45 : 1.05);
+        const fullScanMaxCells = isCountrySearch ? 36 : 36;
         const tightSectorSpanM = isCountrySearch ? 4000 : (neighborhood ? 650 : 950);
         for (const sec of rawCombinedSectors) {
           if (fastSectors.length >= fullScanMaxCells) break;
@@ -4219,9 +4218,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         const entries = gData?.[0]?.[1] || [];
         if (!Array.isArray(entries) || entries.length === 0) return;
 
-        // Dynamic QuadTree Subdivision: split dense cells (60+ hits) into 4 tight quadrants for complete real-world coverage
+        // Dynamic QuadTree Subdivision: split dense cells (60+ hits) into 4 tight quadrants within Render 512MB RAM budget
         const qtDepth = task.qtDepth || 0;
-        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 1350 : 750;
+        const MAX_SUBDIVIDED_TASKS = isFullAreaScan ? 720 : 520;
         if (entries.length >= 60 && (task.span || 1200) >= 600 && qtDepth < 2 && queryTasks.length + 4 <= MAX_SUBDIVIDED_TASKS) {
           const childSpan = Math.max(Math.round((task.span || 1200) / 2), 300);
           const dDeg = Math.max((childSpan / 111000) * 0.75, 0.002);
@@ -4450,10 +4449,10 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         }
       } else if (sentPlacesRef.length >= 80) {
         global.__highYieldScanCache.set(scanCacheKey, {
-          places: sentPlacesRef.slice(0, 12000),
+          places: sentPlacesRef.slice(0, 4500),
           savedAt: Date.now()
         });
-        if (global.__highYieldScanCache.size > 6) {
+        if (global.__highYieldScanCache.size > 2) {
           const oldestKey = global.__highYieldScanCache.keys().next().value;
           if (oldestKey) global.__highYieldScanCache.delete(oldestKey);
         }

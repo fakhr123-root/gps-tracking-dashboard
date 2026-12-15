@@ -3882,10 +3882,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         address: m.entryAddress
       })) continue;
 
-      const hoodMatch = resolveLocalNeighborhood(m.pLat, m.pLng);
+      const hasValidEntryDistrict = Boolean(m.entryDistrict && m.entryDistrict !== 'صنعاء' && m.entryDistrict !== 'اليمن');
+      const hoodMatch = (hasValidEntryDistrict && m.trueCity) ? null : resolveLocalNeighborhood(m.pLat, m.pLng);
       const actualCity = m.trueCity || m.entry.ci || m.entry.city || (hoodMatch && hoodMatch.distanceKm <= 35 ? hoodMatch.city : (isCountrySearch ? 'صنعاء' : center.city));
       let actualDistrict = cleanNeighborhood ? cleanNeighborhood : m.entryDistrict;
-      if (!actualDistrict || actualDistrict === 'صنعاء' || actualDistrict === 'اليمن' || normAr(actualDistrict) !== normAr(actualDistrict)) {
+      if (!hasValidEntryDistrict) {
         actualDistrict = (hoodMatch && hoodMatch.distanceKm <= 6.5 && normAr(hoodMatch.city) === normAr(actualCity))
           ? (hoodMatch.neighborhood || hoodMatch.shortHood)
           : (m.entryDistrict || actualCity);

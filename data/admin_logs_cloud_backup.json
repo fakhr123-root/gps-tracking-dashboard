@@ -20,6 +20,149 @@
       "locationSource": "GPS",
       "movementHistory": [
         {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:43:41.596Z"
+        },
+        {
+          "lat": 15.340054,
+          "lng": 44.191947,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 121,
+          "status": "online",
+          "distanceMeters": 57,
+          "speedKmh": 160.4,
+          "timestamp": "2026-12-15T23:43:42.865Z"
+        },
+        {
+          "lat": 15.340139,
+          "lng": 44.191858,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 114,
+          "status": "online",
+          "distanceMeters": 13,
+          "speedKmh": 2.6,
+          "timestamp": "2026-12-15T23:44:01.523Z"
+        },
+        {
+          "lat": 15.340241,
+          "lng": 44.191817,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 3.7,
+          "timestamp": "2026-12-15T23:44:13.278Z"
+        },
+        {
+          "lat": 15.340337,
+          "lng": 44.191776,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "background_live",
+          "distanceMeters": 12,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:45:24.150Z"
+        },
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:47:15.687Z"
+        },
+        {
+          "lat": 15.340305,
+          "lng": 44.1918,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 115,
+          "status": "online",
+          "distanceMeters": 19,
+          "speedKmh": 1.4,
+          "timestamp": "2026-12-15T23:48:03.958Z"
+        },
+        {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 48,
+          "speedKmh": 24.7,
+          "timestamp": "2026-12-15T23:48:10.972Z"
+        },
+        {
+          "lat": 15.340383,
+          "lng": 44.191744,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 142,
+          "status": "online",
+          "distanceMeters": 51,
+          "speedKmh": 166.1,
+          "timestamp": "2026-12-15T23:48:12.069Z"
+        },
+        {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 51,
+          "speedKmh": 6.2,
+          "timestamp": "2026-12-15T23:48:41.567Z"
+        },
+        {
+          "lat": 15.340339,
+          "lng": 44.191799,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 113,
+          "status": "online",
+          "distanceMeters": 47,
+          "speedKmh": 139.5,
+          "timestamp": "2026-12-15T23:48:42.769Z"
+        },
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:50:25.833Z"
+        },
+        {
+          "lat": 15.340339,
+          "lng": 44.191799,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 113,
+          "status": "online",
+          "distanceMeters": 23,
+          "speedKmh": 4.5,
+          "timestamp": "2026-12-15T23:50:43.956Z"
+        },
+        {
           "lat": 15.340137,
           "lng": 44.191831,
           "city": "صنعاء",
@@ -116,8 +259,7 @@
           "status": "online",
           "distanceMeters": 27,
           "speedKmh": 15.5,
-          "timestamp": "2026-12-15T23:57:23.597Z",
-          "lastConfirmedAt": "2026-12-15T23:57:52.579Z"
+          "timestamp": "2026-12-15T23:57:23.597Z"
         },
         {
           "lat": 15.340258,
@@ -128,8 +270,7 @@
           "status": "online",
           "distanceMeters": 50,
           "speedKmh": 5,
-          "timestamp": "2026-12-15T23:57:59.702Z",
-          "lastConfirmedAt": "2026-12-15T23:58:35.183Z"
+          "timestamp": "2026-12-15T23:57:59.702Z"
         }
       ],
       "ip": "82.114.181.70",
@@ -198,7 +339,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-15T23:54:12.099Z",
-      "lastSeen": 1797379115183,
+      "lastSeen": "2026-12-15T23:58:35.183Z",
       "pageViews": 2,
       "loginCount": 2,
       "searchesCount": 2,
@@ -252,6 +393,149 @@
       "batteryCharging": true,
       "networkType": "4G",
       "movementHistory": [
+        {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:43:41.596Z"
+        },
+        {
+          "lat": 15.340054,
+          "lng": 44.191947,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 121,
+          "status": "online",
+          "distanceMeters": 57,
+          "speedKmh": 160.4,
+          "timestamp": "2026-12-15T23:43:42.865Z"
+        },
+        {
+          "lat": 15.340139,
+          "lng": 44.191858,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 114,
+          "status": "online",
+          "distanceMeters": 13,
+          "speedKmh": 2.6,
+          "timestamp": "2026-12-15T23:44:01.523Z"
+        },
+        {
+          "lat": 15.340241,
+          "lng": 44.191817,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 3.7,
+          "timestamp": "2026-12-15T23:44:13.278Z"
+        },
+        {
+          "lat": 15.340337,
+          "lng": 44.191776,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "background_live",
+          "distanceMeters": 12,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:45:24.150Z"
+        },
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:47:15.687Z"
+        },
+        {
+          "lat": 15.340305,
+          "lng": 44.1918,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 115,
+          "status": "online",
+          "distanceMeters": 19,
+          "speedKmh": 1.4,
+          "timestamp": "2026-12-15T23:48:03.958Z"
+        },
+        {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 48,
+          "speedKmh": 24.7,
+          "timestamp": "2026-12-15T23:48:10.972Z"
+        },
+        {
+          "lat": 15.340383,
+          "lng": 44.191744,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 142,
+          "status": "online",
+          "distanceMeters": 51,
+          "speedKmh": 166.1,
+          "timestamp": "2026-12-15T23:48:12.069Z"
+        },
+        {
+          "lat": 15.3405,
+          "lng": 44.1922,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6795,
+          "status": "online",
+          "distanceMeters": 51,
+          "speedKmh": 6.2,
+          "timestamp": "2026-12-15T23:48:41.567Z"
+        },
+        {
+          "lat": 15.340339,
+          "lng": 44.191799,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 113,
+          "status": "online",
+          "distanceMeters": 47,
+          "speedKmh": 139.5,
+          "timestamp": "2026-12-15T23:48:42.769Z"
+        },
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-15T23:50:25.833Z"
+        },
+        {
+          "lat": 15.340339,
+          "lng": 44.191799,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 113,
+          "status": "online",
+          "distanceMeters": 23,
+          "speedKmh": 4.5,
+          "timestamp": "2026-12-15T23:50:43.956Z"
+        },
         {
           "lat": 15.340137,
           "lng": 44.191831,
@@ -341,17 +625,6 @@
           "timestamp": "2026-12-15T23:57:17.400Z"
         },
         {
-          "lat": 15.340121,
-          "lng": 44.19201,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": null,
-          "status": "online",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-15T23:57:17.400Z"
-        },
-        {
           "lat": 15.339928,
           "lng": 44.192158,
           "city": "صنعاء",
@@ -360,8 +633,7 @@
           "status": "online",
           "distanceMeters": 27,
           "speedKmh": 15.5,
-          "timestamp": "2026-12-15T23:57:23.597Z",
-          "lastConfirmedAt": "2026-12-15T23:57:52.579Z"
+          "timestamp": "2026-12-15T23:57:23.597Z"
         },
         {
           "lat": 15.340258,

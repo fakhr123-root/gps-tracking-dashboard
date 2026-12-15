@@ -4963,6 +4963,25 @@ async function flushCloudBackupToGitHub(data) {
       'User-Agent': 'GeoRadar-AutoBackup/1.0',
       'Content-Type': 'application/json'
     };
+    // Ensure target backup branch exists on GitHub (auto-create from main if missing!)
+    try {
+      const refCheck = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/${encodeURIComponent(branch)}`, { headers });
+      if (refCheck.status === 404) {
+        const mainRef = await fetch(`https://api.github.com/repos/${repo}/git/ref/heads/main`, { headers });
+        if (mainRef.ok) {
+          const mainJson = await mainRef.json();
+          const baseSha = mainJson && mainJson.object && mainJson.object.sha;
+          if (baseSha) {
+            await fetch(`https://api.github.com/repos/${repo}/git/refs`, {
+              method: 'POST',
+              headers,
+              body: JSON.stringify({ ref: `refs/heads/${branch}`, sha: baseSha })
+            });
+          }
+        }
+      }
+    } catch (_) {}
+
     let existingSha = undefined;
     try {
       const getRes = await fetch(`${apiBase}?ref=${encodeURIComponent(branch)}`, { headers });
@@ -4983,6 +5002,8 @@ async function flushCloudBackupToGitHub(data) {
     if (putRes.ok) {
       console.log(`[AutoBackup] Synced cloud backup to GitHub (${repo}@${branch})`);
       return true;
+    } else {
+      console.warn(`[AutoBackup] GitHub PUT failed (${putRes.status}) on ${repo}@${branch}`);
     }
   } catch (err) {
     console.warn('[AutoBackup] Cloud sync skipped:', err.message);

@@ -2153,14 +2153,46 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       : [];
     const combinedText = `${nName} ${catsNorm.join(' ')}`;
 
-    // 1. Reject bare city name when searching for a specific business/institution
+    // 1. Reject bare city, district, neighborhood, street, or alley names (e.g. "حارة الصافيه", "حي حدة", "شارع تعز")
+    // when searching for a specific business/institution!
     if (BARE_GEO_NAMES_SET.has(nName)) return false;
+    if (!isFullAreaScan && rawUserQuery) {
+      const wordCount = nName.split(/\s+/).filter(Boolean).length;
+      if (wordCount <= 3 && /^(حاره|حي|شارع|جوله|مفرق|مديريه|عزله|قريه|منطقه|سوق\s+القات)\s+/.test(nName)) {
+        return false;
+      }
+    }
 
     // If full area scan or empty query, allow any real business/institution
     if (isFullAreaScan || !rawUserQuery) return true;
 
     const q = normAr(rawUserQuery);
     const startsWithDirectionalLandmark = /^(جوار|بجوار|امام|خلف|تحت|فوق|قرب|بالقرب من)\s+/.test(nName);
+    const primaryCat = catsNorm[0] || '';
+
+    // Universal Root Purity Guard: classify the place's PRIMARY Google Maps category so a Car Repair Workshop,
+    // Restaurant, Pharmacy, Grocery, Barber, Perfume Shop, etc. NEVER leaks into an unrelated search domain
+    // just because its long name mentions another keyword (e.g. "مهندس نيابة ومحكمة المرور" or "أمام الصيدلية الخضراء")!
+    const PRIMARY_CAT_CONFLICTS = [
+      { id: 'auto', qRx: /(ورشه|صيانه\s*سيار|سمكره|بنشر|ميكانيك|قطع\s*غيار|سيار|مغسله\s*سيار|car|auto|mechanic|repair)/i, catRx: /(ورشه\s*اصلاح\s*سيار|اصلاح\s*سيار|ميكانيك|سمكره|بنشر|قطع\s*غيار\s*سيار|معرض\s*سيار|auto\s*repair|car\s*repair|mechanic)/i },
+      { id: 'food', qRx: /(مطعم|مطاعم|كافي|مقه|بوفي|مخبز|حلويات|شواي|restaur|cafe|bakery|food)/i, catRx: /(مطعم|مقهي|كافيه|مخبز|متجر\s*حلويات|وجبات\s*سريعه|restaurant|cafe|bakery|fast\s*food)/i },
+      { id: 'pharmacy', qRx: /(صيدل|فارما|دواء|ادوي|pharm|drug)/i, catRx: /(صيدليه|صيدليات|pharmacy|drugstore)/i },
+      { id: 'grocery', qRx: /(بقال|تموين|سوبر|ماركت|غذائ|دكان|groc|supermarket)/i, catRx: /(متجر\s*بقاله|سوبرماركت|سوبر\s*ماركت|ميني\s*ماركت|grocery|supermarket|convenience)/i },
+      { id: 'medical', qRx: /(مستشف|عياد|طبي|مختبر|اسنان|دكتور|hosp|clinic|medic|dent)/i, catRx: /(مستشفي|عياده|مركز\s*طبي|مختبر|طبيب|اسنان|hospital|clinic|dentist|doctor)/i },
+      { id: 'hotel', qRx: /(فندق|فنادق|لوكاند|شقق|منتجع|hotel|resort)/i, catRx: /(فندق|شقق\s*فندقيه|منتجع|hotel|motel|resort)/i },
+      { id: 'bank', qRx: /(بنك|بنوك|مصرف|صراف|تحويل|bank|exchang)/i, catRx: /(بنك|مصرف|صرافه|تحويل\s*اموال|bank|currency\s*exchange|atm)/i },
+      { id: 'court', qRx: /(محكم|محاكم|نياب|قضا|قاضي|محام|تحكيم|عدل|court|law|legal|justice)/i, catRx: /(محكمه|نيابه|محامي|مكتب\s*محاماه|قضاء|courthouse|court|lawyer|law\s*firm)/i },
+      { id: 'beauty', qRx: /(حلاق|صالون|تجميل|عطور|بخور|barber|salon|perfume)/i, catRx: /(صالون\s*حلاقه|صالون\s*تجميل|متجر\s*عطور|barber|beauty\s*salon|perfume)/i },
+      { id: 'mosque', qRx: /(مسجد|مساجد|جامع|جوامع|mosque)/i, catRx: /(مسجد|جامع|mosque)/i }
+    ];
+    if (primaryCat) {
+      for (let ci = 0; ci < PRIMARY_CAT_CONFLICTS.length; ci++) {
+        const rule = PRIMARY_CAT_CONFLICTS[ci];
+        if (rule.catRx.test(primaryCat) && !rule.qRx.test(q)) {
+          return false;
+        }
+      }
+    }
 
     // Helper: check if any keyword in list appears in text
     const hasAny = (text, keywords) => keywords.some(k => text.includes(normAr(k)));
@@ -2169,11 +2201,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     if (q.includes('محكم') || q.includes('محاكم') || q.includes('نياب') || q.includes('قضا') || q.includes('قاضي') || q.includes('محام') || q.includes('تحكيم') || q.includes('عدل')) {
       const unrelatedCourtNoise = [
         'قات', 'سوبرماركت', 'سوبر ماركت', 'بقاله', 'بقالة', 'تموينات', 'عبايات', 'ملابس', 'مطعم', 'بوفيه', 'كافتيريا',
-        'صيدليه', 'صيدلية', 'فندق', 'ورشه', 'بنشر', 'مخبز', 'فرن', 'حلاق', 'صالون', 'مجمع حكومي',
+        'صيدليه', 'صيدلية', 'فندق', 'ورشه', 'صيانه السيارات', 'سمكره', 'بنشر', 'مخبز', 'فرن', 'حلاق', 'صالون', 'مجمع حكومي',
         'محاسب قانوني', 'محاسب', 'تدقيق', 'مراجعه الحسابات', 'خزانات', 'صوتيات', 'تسويق', 'تسويقيه',
-        'تكنولوجيا', 'مخازن', 'مستودعات', 'عماره', 'عمارة', 'accountant', 'cpa', 'marketing', 'technology'
+        'تكنولوجيا', 'مخازن', 'مستودعات', 'عماره', 'عمارة', 'للطباعه', 'للعطور', 'للاثاث', 'accountant', 'cpa', 'marketing', 'technology'
       ];
-      if (hasAny(combinedText, unrelatedCourtNoise) && !hasAny(nName, ['محكمه', 'محكمة', 'محاكم', 'نيابه', 'نيابة', 'محامي', 'محاماه'])) {
+      if (hasAny(combinedText, unrelatedCourtNoise) && !/^(محكمه|المحكمه|نيابه|النيابه|مكتب\s+المحامي|المحامي|الامين\s+الشرعي|كاتب\s+عدل|وزاره\s+العدل)/.test(nName)) {
         return false;
       }
       const courtKeywords = [

@@ -1261,8 +1261,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     if (seenNames.has(exactCoordKey)) return true;
 
     const coreNorm = getCoreBusinessName(cleanName);
-    const bLat = Math.round(pLat * 100);
-    const bLng = Math.round(pLng * 100);
+    // High-precision 55m spatial buckets (3x3 = 165m x 165m) -> O(1) lookup instead of O(N^2) across 1.1km buckets!
+    const bLat = Math.round(pLat * 2000);
+    const bLng = Math.round(pLng * 2000);
 
     for (let dLa = -1; dLa <= 1; dLa++) {
       for (let dLn = -1; dLn <= 1; dLn++) {
@@ -1270,26 +1271,33 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         if (!cell) continue;
         for (const prev of cell) {
           const distMeters = calcDistanceKm(prev.lat, prev.lng, pLat, pLng) * 1000;
-          const fullSim = calcNameSimilarity(prev.fullNorm, fullNorm);
-          const coreSim = (coreNorm.length >= 3 && prev.coreNorm && prev.coreNorm.length >= 3)
-            ? calcNameSimilarity(prev.coreNorm, coreNorm)
-            : 0;
+          if (distMeters > 38) continue;
 
+          if (!isFullAreaScan && coreNorm.length >= 3 && prev.coreNorm === coreNorm) {
+            if (uniqueKey) seenNames.add(uniqueKey);
+            return true;
+          }
+          if (distMeters > 25) continue;
+
+          if (prev.fullNorm === fullNorm) {
+            if (uniqueKey) seenNames.add(uniqueKey);
+            return true;
+          }
+
+          const fullSim = calcNameSimilarity(prev.fullNorm, fullNorm);
           // 1. Cross-source or same-source Haversine < 15m + String Similarity merge (merges Google vs OSM duplicates!)
           if (distMeters < 15) {
-            if (prev.fullNorm === fullNorm || fullSim >= 0.62 || coreSim >= 0.72 || prev.fullNorm.includes(fullNorm) || fullNorm.includes(prev.fullNorm)) {
+            const coreSim = (coreNorm.length >= 3 && prev.coreNorm && prev.coreNorm.length >= 3)
+              ? calcNameSimilarity(prev.coreNorm, coreNorm)
+              : 0;
+            if (fullSim >= 0.62 || coreSim >= 0.72 || prev.fullNorm.includes(fullNorm) || fullNorm.includes(prev.fullNorm)) {
               if (uniqueKey) seenNames.add(uniqueKey);
               return true;
             }
           }
 
-          // 2. Slightly wider proximity (< 25m) for identical normalized names or very high similarity (>= 0.85)
-          if (distMeters <= 25 && (prev.fullNorm === fullNorm || fullSim >= 0.85)) {
-            if (uniqueKey) seenNames.add(uniqueKey);
-            return true;
-          }
-
-          if (!isFullAreaScan && distMeters <= 38 && coreNorm.length >= 3 && prev.coreNorm === coreNorm) {
+          // 2. Slightly wider proximity (<= 25m) for very high similarity (>= 0.85)
+          if (fullSim >= 0.85) {
             if (uniqueKey) seenNames.add(uniqueKey);
             return true;
           }

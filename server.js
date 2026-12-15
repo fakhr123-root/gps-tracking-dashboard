@@ -3750,6 +3750,18 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       else if (/شرك|مؤسس|مكتب|تجار|company|corp|office/.test(qL)) fastIndexPreFilterRx = /شرك|مؤسس|مكتب|تجار|مجموع|استيراد|تصدير|company|corp|office|trading/i;
       else if (/مول|سوق|مركز\s*تجار|mall|plaza/.test(qL)) fastIndexPreFilterRx = /مول|سوق|مركز|تجار|بلازا|mall|plaza|center/i;
       else if (/صال|قاع|أفراح|افراح|مناسب|hall|wedding/.test(qL)) fastIndexPreFilterRx = /صال|قاع|أفراح|افراح|مناسب|فرح|hall|wedding|event/i;
+      else {
+        // Universal dynamic fast pre-filter for ANY custom Arabic/English search term (workshops, schools, clothes, bakeries, etc.)
+        const dynTerms = expandSpecificActivitySynonyms(stdQuery).slice(0, 6)
+          .flatMap(t => String(t || '').trim().split(/\s+/))
+          .map(w => w.replace(/^ال/, '').trim())
+          .filter(w => w.length >= 3)
+          .map(w => w.replace(/[.*+?^${}()|[\]\\]/g, '\\$&').replace(/[أإآا]/g, '[أإآا]').replace(/[ةه]/g, '[ةه]').replace(/[ىي]/g, '[ىي]'));
+        const uniqueDyn = [...new Set(dynTerms)].slice(0, 14);
+        if (uniqueDyn.length > 0) {
+          try { fastIndexPreFilterRx = new RegExp(uniqueDyn.join('|'), 'i'); } catch (_) {}
+        }
+      }
     }
     const FILTER_CHUNK_SIZE = 4000;
     for (let idx = 0; idx < combinedEntries.length; idx++) {

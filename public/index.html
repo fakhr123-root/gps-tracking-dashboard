@@ -9797,11 +9797,11 @@
               try { es.close(); } catch (_) {}
               if (window.__activeQuickSectorStreams) window.__activeQuickSectorStreams.delete(es);
             }
-            const netAdded = Math.max(newAddedInCell, extractedPlaces.length - beforeCount);
+            const netAdded = Math.max(0, extractedPlaces.length - beforeCount);
             if (hadErr && netAdded === 0 && attempt < 1 && !isAdaptivePhaseAborted() && !isSearchDoneHandled) {
               setTimeout(() => {
                 fetchAdaptiveSubCellWithTimeout(cell, attempt + 1).then(resolve);
-              }, 1200);
+              }, 800);
               return;
             }
             resolve(netAdded);
@@ -9845,8 +9845,8 @@
             es.addEventListener('done', () => finishCell(false));
             es.addEventListener('complete', () => finishCell(false));
             es.addEventListener('error', () => finishCell(true));
-            // Strict per-cell timeout (12s initial) so tail cells never hang
-            resetTimer(12000, true);
+            // Strict per-cell timeout (7s initial) so tail cells never hang
+            resetTimer(7000, true);
           } catch (_) {
             finishCell(true);
           }
@@ -9873,10 +9873,16 @@
         lastKnownTotalCells = baseCompleted + queue.length;
         let subDone = 0;
         let cursor = 0;
-        const BATCH_SIZE = 3;
-        const MAX_SUB_QUEUE = 140;
+        const BATCH_SIZE = 4;
+        const MAX_SUB_QUEUE = 24;
         const MIN_RADIUS_KM = 0.45;
         const SATURATION_THRESHOLD = 18;
+        const phase2StartMs = Date.now();
+        const MAX_PHASE2_DURATION_MS = 35000;
+        let consecutiveZeroYieldBatches = 0;
+
+        if (queue.length > MAX_SUB_QUEUE) queue.length = MAX_SUB_QUEUE;
+        lastKnownTotalCells = baseCompleted + queue.length;
 
         if (statusMessage && !isSearchDoneHandled) {
           statusMessage.innerText = `🔬 تقسيم تلقائي للخلايا المزدحمة لاستخراج كامل المواقع (${baseCompleted} / ${lastKnownTotalCells} خلية)...`;
@@ -9885,22 +9891,25 @@
 
         while (cursor < queue.length) {
           if (isAdaptivePhaseAborted() || isSearchDoneHandled) break;
+          if (Date.now() - phase2StartMs >= MAX_PHASE2_DURATION_MS) break;
           while (isScanPaused && !isAdaptivePhaseAborted() && !isSearchDoneHandled) {
             await new Promise((r) => setTimeout(r, 400));
           }
           if (isAdaptivePhaseAborted() || isSearchDoneHandled) break;
+          const beforeBatchUnique = extractedPlaces.length;
           const batch = queue.slice(cursor, cursor + BATCH_SIZE);
           cursor += batch.length;
 
           await Promise.all(batch.map(async (cell) => {
             const added = await fetchAdaptiveSubCellWithTimeout(cell, 0);
             subDone++;
-            // Recursive sub-cell splitting if child block is still saturated (>= 18 items) & above street-level radius
+            // Recursive sub-cell splitting ONLY if child block yielded >= 18 NET-NEW unique places & within 35s budget
             if (
               added >= SATURATION_THRESHOLD &&
               cell.radiusKm > MIN_RADIUS_KM &&
-              cell.depth < 2 &&
+              cell.depth < 1 &&
               queue.length + 4 <= MAX_SUB_QUEUE &&
+              Date.now() - phase2StartMs < MAX_PHASE2_DURATION_MS &&
               !isAdaptivePhaseAborted() &&
               !isSearchDoneHandled
             ) {
@@ -9933,6 +9942,15 @@
               flushBufferedUiSync(false);
             }
           }));
+
+          // Early exit when area is already 100% saturated (2 consecutive batches with < 3 net-new unique places)
+          const batchNetNew = extractedPlaces.length - beforeBatchUnique;
+          if (batchNetNew < 3) {
+            consecutiveZeroYieldBatches++;
+            if (consecutiveZeroYieldBatches >= 2) break;
+          } else {
+            consecutiveZeroYieldBatches = 0;
+          }
         }
 
         if (!isAdaptivePhaseAborted() && !isSearchDoneHandled) {

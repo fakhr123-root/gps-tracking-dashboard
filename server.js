@@ -2197,30 +2197,44 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // Helper: check if any keyword in list appears in text
     const hasAny = (text, keywords) => keywords.some(k => text.includes(normAr(k)));
 
-    // Domain 1: Courts, Prosecutions, Judges, Lawyers & Legal/Arbitration (محكمة، نيابة، قاضي، محامي، تحكيم، عدل)
-    if (q.includes('محكم') || q.includes('محاكم') || q.includes('نياب') || q.includes('قضا') || q.includes('قاضي') || q.includes('محام') || q.includes('تحكيم') || q.includes('عدل')) {
-      const unrelatedCourtNoise = [
+    // Domain 1A: Strict Courts & Prosecutions ONLY (محكمة، محاكم، نيابة، نيابات — excludes private lawyers, notaries & tribal sheikhs!)
+    if ((q.includes('محكم') || q.includes('محاكم') || q.includes('نياب') || q.includes('court') || q.includes('prosecut')) && !q.includes('محام') && !q.includes('امين شرعي') && !q.includes('lawyer')) {
+      const nonCourtPersonalOrOfficeNoise = [
+        'محامي', 'محاميه', 'محاماه', 'محاماة', 'مكتب المحامي', 'مكتب محاماه',
+        'امين شرعي', 'الامين الشرعي', 'كاتب عدل', 'الشيخ ', 'مستشار قانوني',
         'قات', 'سوبرماركت', 'سوبر ماركت', 'بقاله', 'بقالة', 'تموينات', 'عبايات', 'ملابس', 'مطعم', 'بوفيه', 'كافتيريا',
-        'صيدليه', 'صيدلية', 'فندق', 'ورشه', 'صيانه السيارات', 'سمكره', 'بنشر', 'مخبز', 'فرن', 'حلاق', 'صالون', 'مجمع حكومي',
+        'صيدليه', 'صيدلية', 'فندق', 'ورشه', 'صيانه السيارات', 'سمكره', 'بنشر', 'مخبز', 'فرن', 'حلاق', 'صالون',
         'محاسب قانوني', 'محاسب', 'تدقيق', 'مراجعه الحسابات', 'خزانات', 'صوتيات', 'تسويق', 'تسويقيه',
-        'تكنولوجيا', 'مخازن', 'مستودعات', 'عماره', 'عمارة', 'للطباعه', 'للعطور', 'للاثاث', 'accountant', 'cpa', 'marketing', 'technology'
+        'تكنولوجيا', 'مخازن', 'مستودعات', 'عماره', 'عمارة', 'للطباعه', 'للعطور', 'للاثاث',
+        'lawyer', 'attorney', 'law firm', 'notary', 'accountant', 'cpa', 'marketing', 'technology'
       ];
-      if (hasAny(combinedText, unrelatedCourtNoise) && !/^(محكمه|المحكمه|نيابه|النيابه|مكتب\s+المحامي|المحامي|الامين\s+الشرعي|كاتب\s+عدل|وزاره\s+العدل)/.test(nName)) {
+      const strictCourtTitleKeywords = [
+        'محكمه', 'محكمة', 'محاكم', 'نيابه', 'نيابة', 'نيابات',
+        'مجلس القضاء', 'التفتيش القضائي', 'المعهد العالي للقضاء', 'وزاره العدل', 'مجمع قضائي', 'المجمع القضائي',
+        'court', 'courthouse', 'prosecution', 'prosecutor', 'tribunal', 'judiciary', 'justice'
+      ];
+      if (hasAny(nName, nonCourtPersonalOrOfficeNoise) && !hasAny(nName, strictCourtTitleKeywords)) {
         return false;
       }
-      const courtKeywords = [
-        'محكمه', 'محكمة', 'محاكم', 'نيابه', 'نيابة', 'قضاء', 'قاضي', 'قضاه', 'قضاة',
-        'محامي', 'محاميه', 'محاماه', 'محاماة', 'مستشار قانوني', 'تحكيم',
-        'كاتب عدل', 'امين شرعي', 'الامين الشرعي', 'وزاره العدل',
-        'محكمه استئناف', 'محكمه الاستئناف', 'نيابه استئناف',
-        'محكمه ابتدائيه', 'المحكمه الابتدائيه', 'محكمه جزائيه', 'نيابه جزائيه',
-        'محكمه تجاريه', 'المحكمه التجاريه', 'احوال شخصيه',
-        'court', 'courthouse', 'lawyer', 'attorney', 'law firm', 'legal', 'justice', 'prosecut', 'judic', 'notary', 'arbitration'
-      ];
       if (startsWithDirectionalLandmark) {
-        return hasAny(catsNorm.join(' '), courtKeywords) || hasAny(nName, ['مكتب المحامي', 'المحامي', 'محكمه', 'نيابه']);
+        return hasAny(catsNorm.join(' '), strictCourtTitleKeywords);
       }
-      return hasAny(combinedText, courtKeywords);
+      // Require actual court/prosecution keyword in the place's NAME (or explicit courthouse category without personal-name/lawyer noise)
+      if (hasAny(nName, strictCourtTitleKeywords)) return true;
+      if (hasAny(catsNorm.join(' '), ['محكمه', 'محكمة', 'نيابه', 'نيابة', 'courthouse', 'court']) && !hasAny(nName, nonCourtPersonalOrOfficeNoise) && !/^(الشيخ|مكتب|شركه|مركز|محل)\s+/.test(nName)) {
+        return true;
+      }
+      return false;
+    }
+
+    // Domain 1B: Lawyers, Notaries & Legal Consultants (محامي، محاماة، أمين شرعي، كاتب عدل، تحكيم)
+    if (q.includes('محام') || q.includes('قضا') || q.includes('قاضي') || q.includes('تحكيم') || q.includes('امين شرعي') || q.includes('كاتب عدل') || q.includes('lawyer') || q.includes('notary')) {
+      const legalKeywords = [
+        'محامي', 'محاميه', 'محاماه', 'محاماة', 'مستشار قانوني', 'مكتب قانوني', 'تحكيم',
+        'امين شرعي', 'الامين الشرعي', 'كاتب عدل', 'قاضي', 'قضاء',
+        'lawyer', 'attorney', 'law firm', 'legal', 'notary', 'arbitration'
+      ];
+      return hasAny(combinedText, legalKeywords);
     }
 
     // Domain 2: Groceries, Supermarkets, Mini-Markets, Food Merchants & Wholesalers (بقالة، تموينات، سوبر ماركت، مواد غذائية، تجار الجملة)

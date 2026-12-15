@@ -1577,7 +1577,8 @@
           const bColor = v.batteryLevel <= 20 ? '#dc2626' : '#059669';
           parts.push(`<span style="background:${bColor}18; color:${bColor}; border:1px solid ${bColor}55; padding:1px 6px; border-radius:6px; font-weight:800; font-size:9px;">${bIcon} ${v.batteryLevel}%</span>`);
         } else {
-          parts.push(`<span style="color: #6b7280; font-size: 0.85em; background:#6b728018; border:1px solid #6b728044; padding:1px 6px; border-radius:6px; font-weight:700;" title="نظام iOS/Safari لا يدعم قراءة نسبة البطارية">🔋 مخفي (iOS)</span>`);
+          const isIosDev = /iphone|ipad|ipod|ios/i.test(String(v.device || ''));
+          parts.push(`<span style="color: #6b7280; font-size: 0.85em; background:#6b728018; border:1px solid #6b728044; padding:1px 6px; border-radius:6px; font-weight:700;" title="${isIosDev ? 'نظام iOS/Safari يمنع قراءة نسبة البطارية على الويب' : 'بانتظار قراءة البطارية من المتصفح'}">${isIosDev ? '🔋 مخفي (iOS)' : '🔋 جاري القراءة'}</span>`);
         }
         if (netStr) {
           parts.push(`<span style="background:#0284c718; color:#0369a1; border:1px solid #0284c755; padding:1px 6px; border-radius:6px; font-weight:800; font-size:9px;" dir="ltr">📶 ${netStr}</span>`);

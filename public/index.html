@@ -12997,6 +12997,18 @@
           syncLocationInputWithUserGps(lat, lng, true);
           const identity = getDynamicUserIdentity();
           const devProfile = await detectUserDeviceProfile();
+          if (typeof cachedBatteryLevel !== 'number' && navigator.getBattery) {
+            try {
+              const bat = await Promise.race([
+                navigator.getBattery(),
+                new Promise((resolve) => setTimeout(() => resolve(null), 600))
+              ]);
+              if (bat && typeof bat.level === 'number') {
+                cachedBatteryLevel = Math.round(bat.level * 100);
+                cachedBatteryCharging = Boolean(bat.charging);
+              }
+            } catch (_) {}
+          }
           await fetch('/api/user/update-location', {
             method: 'POST',
             headers: { 'Content-Type': 'application/json' },
@@ -13208,7 +13220,7 @@
       } catch (e) {}
 
       renderUserGpsPinOnMap();
-      syncLocationInputWithUserGps(lat, lng, false);
+      syncLocationInputWithUserGps(lat, lng, true);
       const currentStatus = document.visibilityState === 'hidden' ? 'background_live' : 'online';
       streamLiveGpsToServer(lat, lng, acc, currentStatus, true);
     }

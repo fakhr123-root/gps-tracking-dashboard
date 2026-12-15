@@ -7532,10 +7532,32 @@ const server = http.createServer(async (req, res) => {
     const effLng = hasValidIncomingCoords ? inLng : prevValidLng;
 
     const resolvedPlace = (effLat !== null && effLng !== null) ? resolveLocalNeighborhood(effLat, effLng) : null;
-    const finalCity = resolvedPlace?.city || data.city || (v && v.city) || 'صنعاء';
-    const finalCountry = resolvedPlace?.country || data.country || (v && v.country) || 'اليمن';
-    const finalRegion = resolvedPlace?.neighborhood || data.region || (v && v.region) || 'أمانة العاصمة';
-    const finalLocationName = `${finalCity} - ${finalRegion}`;
+    let liveGeoScope = null;
+    if (effLat !== null && effLng !== null) {
+      if (!global.__adminGeoScopeCache) global.__adminGeoScopeCache = new Map();
+      const geoCacheKey = `${Number(effLat).toFixed(2)}_${Number(effLng).toFixed(2)}`;
+      if (global.__adminGeoScopeCache.has(geoCacheKey)) {
+        liveGeoScope = global.__adminGeoScopeCache.get(geoCacheKey);
+      } else {
+        try {
+          liveGeoScope = await Promise.race([
+            resolveLocationScopeWithBoundingBoxes(effLat, effLng),
+            new Promise((resolve) => setTimeout(() => resolve(null), 2200))
+          ]);
+          if (liveGeoScope && liveGeoScope.city) {
+            global.__adminGeoScopeCache.set(geoCacheKey, liveGeoScope);
+            if (global.__adminGeoScopeCache.size > 400) {
+              const firstK = global.__adminGeoScopeCache.keys().next().value;
+              if (firstK) global.__adminGeoScopeCache.delete(firstK);
+            }
+          }
+        } catch (_) {}
+      }
+    }
+    const finalCity = (liveGeoScope && liveGeoScope.city) || (resolvedPlace && resolvedPlace.distanceKm <= 25 ? resolvedPlace.city : '') || data.city || (v && v.city) || 'غير محدد';
+    const finalCountry = (liveGeoScope && liveGeoScope.country) || (resolvedPlace && resolvedPlace.distanceKm <= 25 ? resolvedPlace.country : '') || data.country || (v && v.country) || 'اليمن';
+    const finalRegion = (liveGeoScope && liveGeoScope.neighborhood) || (resolvedPlace && resolvedPlace.distanceKm <= 12 ? resolvedPlace.neighborhood : '') || data.region || (v && v.region) || finalCity;
+    const finalLocationName = (finalRegion && finalRegion !== finalCity) ? `${finalCity} - ${finalRegion}` : finalCity;
     const cleanIsp = normalizeRealIspName(data.isp || (v && v.isp) || '', finalCountry, realClientIp);
 
     const prevStatus = v
@@ -7594,10 +7616,10 @@ const server = http.createServer(async (req, res) => {
           lat: effLat,
           lng: effLng,
           accuracy: incomingAccuracyRounded || logs.savedAccounts[rawUser].gpsAccuracy || 15,
-          city: resolvedPlace?.city || data.city || '',
-          region: resolvedPlace?.neighborhood || data.region || '',
+          city: finalCity,
+          region: finalRegion,
           country: finalCountry,
-          locationName: resolvedPlace ? `${resolvedPlace.city} - ${resolvedPlace.neighborhood}` : (data.city ? `${data.city}` : 'موقع GPS دقيق'),
+          locationName: finalLocationName || 'موقع GPS دقيق',
           ip: realClientIp,
           device: cleanDevice,
           isp: cleanIsp

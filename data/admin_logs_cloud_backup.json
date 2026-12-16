@@ -10,7 +10,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T21:26:54.354Z",
-      "updatedAt": "2026-12-16T23:22:54.648Z",
+      "updatedAt": "2026-12-16T23:24:18.447Z",
       "lat": 15.340205349726306,
       "lng": 44.19187693142447,
       "lastLat": 15.340205349726306,
@@ -241,7 +241,7 @@
           "distanceMeters": 10,
           "speedKmh": 0,
           "timestamp": "2026-12-16T23:19:19.548Z",
-          "lastConfirmedAt": "2026-12-16T23:22:54.648Z"
+          "lastConfirmedAt": "2026-12-16T23:24:18.447Z"
         }
       ],
       "loginHistory": [
@@ -322,9 +322,9 @@
       "liveStatus": "background_live",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:22:54.648Z",
-      "lastSeen": 1797463374648,
-      "lastSeenMs": 1797463374648,
+      "lastHeartbeatAt": "2026-12-16T23:24:18.447Z",
+      "lastSeen": 1797463458447,
+      "lastSeenMs": 1797463458447,
       "ip": "82.114.181.70",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "batteryLevel": 99,
@@ -7264,7 +7264,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T21:26:54.354Z",
-      "lastSeen": 1797463374648,
+      "lastSeen": 1797463458447,
       "pageViews": 5,
       "loginCount": 5,
       "searchesCount": 2,
@@ -7724,7 +7724,7 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T23:19:22.056Z",
-          "lastConfirmedAt": "2026-12-16T23:22:54.648Z"
+          "lastConfirmedAt": "2026-12-16T23:24:18.447Z"
         }
       ],
       "status": "online",
@@ -7734,8 +7734,8 @@
       "liveStatus": "background_live",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:22:54.648Z",
-      "lastSeenMs": 1797463374648,
+      "lastHeartbeatAt": "2026-12-16T23:24:18.447Z",
+      "lastSeenMs": 1797463458447,
       "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "3G",

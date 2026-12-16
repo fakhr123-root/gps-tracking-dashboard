@@ -10,7 +10,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:06:42.636Z",
-      "updatedAt": "2026-12-16T19:11:22.549Z",
+      "updatedAt": 1797448282549,
       "lat": 15.340111641639528,
       "lng": 44.19185454483812,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome",
@@ -149,7 +149,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome",
       "firstSeen": "2026-12-16T19:06:42.636Z",
-      "lastSeen": 1797448282549,
+      "lastSeen": "2026-12-16T19:11:22.549Z",
       "pageViews": 1,
       "loginCount": 1,
       "searchesCount": 9,
@@ -232,8 +232,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "",
-      "connectionStatus": "exited",
-      "liveStatus": "exited",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T19:11:22.549Z",
@@ -294,8 +294,7 @@
           "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T19:10:39.848Z",
-          "lastConfirmedAt": "2026-12-16T19:10:39.848Z"
+          "timestamp": "2026-12-16T19:10:39.848Z"
         },
         {
           "lat": 15.340112,
@@ -304,6 +303,17 @@
           "region": "شارع بغداد",
           "accuracy": 109,
           "status": "exited",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:11:22.549Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": null,
+          "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:11:22.549Z"

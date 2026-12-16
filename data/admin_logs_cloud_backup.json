@@ -10,12 +10,12 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:06:42.636Z",
-      "updatedAt": "2026-12-16T19:10:39.848Z",
+      "updatedAt": "2026-12-16T19:11:22.549Z",
       "lat": 15.340111641639528,
       "lng": 44.19185454483812,
-      "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
+      "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome",
       "city": "صنعاء",
-      "lastHeartbeatAt": "2026-12-16T19:10:39.848Z",
+      "lastHeartbeatAt": "2026-12-16T19:11:22.549Z",
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -73,11 +73,22 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:10:39.848Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 109,
+          "status": "exited",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:11:22.549Z"
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "online",
-      "liveStatus": "online",
+      "connectionStatus": "exited",
+      "liveStatus": "exited",
       "gpsEnabled": true,
       "lastLat": 15.340111641639528,
       "lastLon": 44.19185454483812,
@@ -105,13 +116,13 @@
           "isp": "يمن نت للاتصالات (YemenNet)"
         }
       ],
-      "status": "online",
-      "isOnline": true,
-      "inApp": true,
+      "status": "exited",
+      "isOnline": false,
+      "inApp": false,
       "gpsClosedAt": null,
-      "lastSeen": 1797448064432,
-      "lastSeenMs": 1797448064432,
-      "batteryLevel": 100,
+      "lastSeen": 1797448282549,
+      "lastSeenMs": 1797448282549,
+      "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "4G"
     }
@@ -136,9 +147,9 @@
       "lat": 15.340111641639528,
       "lng": 44.19185454483812,
       "locationSource": "GPS",
-      "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
+      "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome",
       "firstSeen": "2026-12-16T19:06:42.636Z",
-      "lastSeen": "2026-12-16T19:10:39.848Z",
+      "lastSeen": 1797448282549,
       "pageViews": 1,
       "loginCount": 1,
       "searchesCount": 9,
@@ -221,12 +232,12 @@
       "isBanned": false,
       "localIp": "",
       "asn": "",
-      "connectionStatus": "online",
-      "liveStatus": "online",
+      "connectionStatus": "exited",
+      "liveStatus": "exited",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T19:10:39.848Z",
-      "batteryLevel": 100,
+      "lastHeartbeatAt": "2026-12-16T19:11:22.549Z",
+      "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "4G",
       "movementHistory": [
@@ -285,6 +296,17 @@
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:10:39.848Z",
           "lastConfirmedAt": "2026-12-16T19:10:39.848Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 109,
+          "status": "exited",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:11:22.549Z"
         }
       ],
       "loginHistory": [
@@ -313,10 +335,10 @@
       "gpsAccuracy": 109,
       "accuracy": 109,
       "source": "GPS",
-      "status": "online",
-      "isOnline": true,
-      "inApp": true,
-      "lastSeenMs": 1797448064432
+      "status": "exited",
+      "isOnline": false,
+      "inApp": false,
+      "lastSeenMs": 1797448282549
     },
     {
       "id": "login_1797378742331_6349",

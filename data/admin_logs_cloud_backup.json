@@ -62,11 +62,22 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:07:44.045Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:10:39.848Z"
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "lastLat": 15.340111641639528,
       "lastLon": 44.19185454483812,
@@ -210,8 +221,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T19:10:39.848Z",
@@ -269,10 +280,11 @@
           "city": "صنعاء",
           "region": "شارع بغداد",
           "accuracy": null,
-          "status": "exited",
+          "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T19:07:44.432Z"
+          "timestamp": "2026-12-16T19:10:39.848Z",
+          "lastConfirmedAt": "2026-12-16T19:10:39.848Z"
         }
       ],
       "loginHistory": [

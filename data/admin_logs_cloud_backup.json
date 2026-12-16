@@ -10,12 +10,12 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:06:42.636Z",
-      "updatedAt": "2026-12-16T19:07:22.482Z",
+      "updatedAt": "2026-12-16T19:07:44.432Z",
       "lat": 15.340111641639528,
       "lng": 44.19185454483812,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "city": "صنعاء",
-      "lastHeartbeatAt": "2026-12-16T19:07:22.482Z",
+      "lastHeartbeatAt": "2026-12-16T19:07:44.432Z",
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -51,6 +51,17 @@
           "distanceMeters": 16,
           "speedKmh": 33.4,
           "timestamp": "2026-12-16T19:07:18.998Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 109,
+          "status": "background_live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:07:44.045Z"
         }
       ],
       "ip": "82.114.181.70",
@@ -87,8 +98,8 @@
       "isOnline": true,
       "inApp": true,
       "gpsClosedAt": null,
-      "lastSeen": 1797448042482,
-      "lastSeenMs": 1797448042482,
+      "lastSeen": 1797448064432,
+      "lastSeenMs": 1797448064432,
       "batteryLevel": 100,
       "batteryCharging": true,
       "networkType": "4G"
@@ -116,11 +127,19 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T19:06:42.636Z",
-      "lastSeen": "2026-12-16T19:07:22.482Z",
+      "lastSeen": "2026-12-16T19:07:44.432Z",
       "pageViews": 1,
       "loginCount": 1,
-      "searchesCount": 8,
+      "searchesCount": 9,
       "sessionSearches": [
+        {
+          "id": "srch_1797448061740_2161",
+          "query": "بقالة",
+          "targetLocation": "صنعاء",
+          "targetNeighborhood": "كامل المدينة",
+          "resultsCount": 0,
+          "timestamp": "2026-12-16T19:07:42.277Z"
+        },
         {
           "id": "srch_1797445332215_5675",
           "query": "شركات الصرافة",
@@ -195,7 +214,7 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T19:07:22.482Z",
+      "lastHeartbeatAt": "2026-12-16T19:07:44.432Z",
       "batteryLevel": 100,
       "batteryCharging": true,
       "networkType": "4G",
@@ -231,8 +250,29 @@
           "status": "online",
           "distanceMeters": 16,
           "speedKmh": 33.4,
-          "timestamp": "2026-12-16T19:07:18.998Z",
-          "lastConfirmedAt": "2026-12-16T19:07:22.482Z"
+          "timestamp": "2026-12-16T19:07:18.998Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 109,
+          "status": "background_live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:07:44.045Z"
+        },
+        {
+          "lat": 15.340112,
+          "lng": 44.191855,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:07:44.432Z"
         }
       ],
       "loginHistory": [
@@ -264,7 +304,7 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "lastSeenMs": 1797448042482
+      "lastSeenMs": 1797448064432
     },
     {
       "id": "login_1797378742331_6349",
@@ -313,6 +353,21 @@
     }
   ],
   "searches": [
+    {
+      "id": "srch_1797448061740_2161",
+      "visitorId": "user_1",
+      "visitorName": "@1",
+      "username": "@1",
+      "ip": "82.114.181.70",
+      "visitorLocation": "صنعاء - شارع بغداد",
+      "query": "بقالة",
+      "targetLocation": "صنعاء",
+      "targetNeighborhood": "كامل المدينة",
+      "radius": 35,
+      "resultsCount": 0,
+      "cachedResults": [],
+      "timestamp": "2026-12-16T19:07:42.277Z"
+    },
     {
       "id": "srch_1797445332215_5675",
       "visitorId": "user_1",

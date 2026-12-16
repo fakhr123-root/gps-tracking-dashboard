@@ -670,8 +670,8 @@
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "lastLat": 15.340196154264635,
       "lastLon": 44.19183849305923,

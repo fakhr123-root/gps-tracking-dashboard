@@ -10,12 +10,12 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-15T23:54:12.099Z",
-      "updatedAt": 1797379369329,
+      "updatedAt": 1797379382543,
       "lat": 15.340002883299215,
       "lng": 44.19215423279675,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "city": "صنعاء",
-      "lastHeartbeatAt": "2026-12-16T00:02:49.329Z",
+      "lastHeartbeatAt": "2026-12-16T00:03:02.543Z",
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -395,8 +395,8 @@
       "isOnline": true,
       "inApp": true,
       "gpsClosedAt": null,
-      "lastSeen": 1797379369329,
-      "lastSeenMs": 1797379369329,
+      "lastSeen": 1797379382543,
+      "lastSeenMs": 1797379382543,
       "batteryLevel": 67,
       "batteryCharging": true,
       "networkType": "4G",
@@ -427,7 +427,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-15T23:54:12.099Z",
-      "lastSeen": "2026-12-16T00:02:49.329Z",
+      "lastSeen": "2026-12-16T00:03:02.543Z",
       "pageViews": 2,
       "loginCount": 2,
       "searchesCount": 2,
@@ -476,7 +476,7 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T00:02:49.329Z",
+      "lastHeartbeatAt": "2026-12-16T00:03:02.543Z",
       "batteryLevel": 67,
       "batteryCharging": true,
       "networkType": "4G",
@@ -821,7 +821,7 @@
           "distanceMeters": 13,
           "speedKmh": 1.1,
           "timestamp": "2026-12-16T00:02:10.858Z",
-          "lastConfirmedAt": "2026-12-16T00:02:49.329Z"
+          "lastConfirmedAt": "2026-12-16T00:03:02.543Z"
         }
       ],
       "loginHistory": [
@@ -853,7 +853,7 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "lastSeenMs": 1797379369329,
+      "lastSeenMs": 1797379382543,
       "deviceIpSignature": "devip:لابتوب/كمبيوتر(windows10/11)_82.114.181.70",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
     },

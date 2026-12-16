@@ -10,7 +10,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T21:26:54.354Z",
-      "updatedAt": "2026-12-16T21:29:50.433Z",
+      "updatedAt": "2026-12-16T21:30:00.709Z",
       "lat": 15.340137,
       "lng": 44.191831,
       "lastLat": 15.340137,
@@ -32,7 +32,7 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:27:26.450Z",
-          "lastConfirmedAt": "2026-12-16T21:29:50.433Z"
+          "lastConfirmedAt": "2026-12-16T21:30:00.709Z"
         }
       ],
       "loginHistory": [
@@ -61,14 +61,14 @@
       "liveStatus": "gps_off",
       "gpsEnabled": false,
       "gpsClosedAt": "2026-12-16T21:27:25.862Z",
-      "lastHeartbeatAt": "2026-12-16T21:29:50.433Z",
-      "lastSeen": 1797456590433,
-      "lastSeenMs": 1797456590433,
+      "lastHeartbeatAt": "2026-12-16T21:30:00.709Z",
+      "lastSeen": 1797456600709,
+      "lastSeenMs": 1797456600709,
       "ip": "82.114.181.70",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "batteryLevel": 99,
       "batteryCharging": true,
-      "networkType": "3G"
+      "networkType": "4G"
     },
     "2": {
       "username": "@2",
@@ -769,7 +769,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T21:26:54.354Z",
-      "lastSeen": 1797456590433,
+      "lastSeen": 1797456600709,
       "pageViews": 1,
       "loginCount": 1,
       "searchesCount": 0,
@@ -810,7 +810,7 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:27:26.450Z",
-          "lastConfirmedAt": "2026-12-16T21:29:50.433Z"
+          "lastConfirmedAt": "2026-12-16T21:30:00.709Z"
         }
       ],
       "status": "gps_off",
@@ -820,11 +820,11 @@
       "liveStatus": "gps_off",
       "gpsEnabled": false,
       "gpsClosedAt": "2026-12-16T21:27:25.862Z",
-      "lastHeartbeatAt": "2026-12-16T21:29:50.433Z",
-      "lastSeenMs": 1797456590433,
+      "lastHeartbeatAt": "2026-12-16T21:30:00.709Z",
+      "lastSeenMs": 1797456600709,
       "batteryLevel": 99,
       "batteryCharging": true,
-      "networkType": "3G"
+      "networkType": "4G"
     },
     {
       "id": "user_2",

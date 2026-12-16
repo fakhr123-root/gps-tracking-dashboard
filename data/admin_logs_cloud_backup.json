@@ -10,12 +10,12 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:58:54.201Z",
-      "updatedAt": "2026-12-16T20:15:37.201Z",
+      "updatedAt": "2026-12-16T20:15:49.347Z",
       "lat": 15.340172990115025,
       "lng": 44.19190839105273,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "city": "صنعاء",
-      "lastHeartbeatAt": "2026-12-16T20:15:37.201Z",
+      "lastHeartbeatAt": "2026-12-16T20:15:49.347Z",
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -1430,7 +1430,8 @@
           "status": "background_live",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T20:15:37.201Z"
+          "timestamp": "2026-12-16T20:15:37.201Z",
+          "lastConfirmedAt": "2026-12-16T20:15:49.347Z"
         }
       ],
       "ip": "82.114.181.70",
@@ -1485,9 +1486,9 @@
       "isOnline": true,
       "inApp": true,
       "gpsClosedAt": null,
-      "lastSeen": 1797452137201,
-      "lastSeenMs": 1797452137201,
-      "networkType": "4G",
+      "lastSeen": 1797452149347,
+      "lastSeenMs": 1797452149347,
+      "networkType": "3G",
       "batteryLevel": 99,
       "batteryCharging": true,
       "hasLoggedIn": true,
@@ -1517,7 +1518,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T19:58:54.201Z",
-      "lastSeen": 1797452137201,
+      "lastSeen": 1797452149347,
       "pageViews": 4,
       "loginCount": 4,
       "searchesCount": 17,
@@ -1720,10 +1721,10 @@
       "liveStatus": "background_live",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T20:15:37.201Z",
+      "lastHeartbeatAt": "2026-12-16T20:15:49.347Z",
       "batteryLevel": 99,
       "batteryCharging": true,
-      "networkType": "4G",
+      "networkType": "3G",
       "movementHistory": [
         {
           "lat": 15.3405,
@@ -3198,7 +3199,8 @@
           "status": "background_live",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T20:15:37.201Z"
+          "timestamp": "2026-12-16T20:15:37.201Z",
+          "lastConfirmedAt": "2026-12-16T20:15:49.347Z"
         }
       ],
       "loginHistory": [
@@ -3248,7 +3250,7 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "lastSeenMs": 1797452137201,
+      "lastSeenMs": 1797452149347,
       "deviceIpSignature": "devip:لابتوب/كمبيوتر(windows10/11)_82.114.181.70",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/159.0.0.0 Safari/537.36 OPR/142.0.0.0"
     },

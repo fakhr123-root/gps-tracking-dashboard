@@ -11415,30 +11415,40 @@
       if (phonesEl) phonesEl.innerText = liveExtractedPhonesTotal.toLocaleString();
 
       // Keep Google vs OSM live counters synced dynamically from actual extractedPlaces across both Quick Search & Comprehensive Scan
-      if (total > 0) {
-        let gLive = 0;
-        let oLive = 0;
-        for (let i = 0; i < extractedPlaces.length; i++) {
-          const item = extractedPlaces[i];
-          const src = String(item?.source || '').toLowerCase();
-          if (item?.osmId || item?.osm_id || src.includes('osm') || src.includes('overpass') || src.includes('photon') || src.includes('nominatim') || src.includes('openstreetmap')) {
-            oLive++;
-          } else {
-            gLive++;
+        if (total > 0) {
+          let gLive = 0;
+          let oLive = 0;
+          for (let i = 0; i < extractedPlaces.length; i++) {
+            const item = extractedPlaces[i];
+            const src = String(item?.source || '').toLowerCase();
+            if (item?.osmId || item?.osm_id || src.includes('osm') || src.includes('overpass') || src.includes('photon') || src.includes('nominatim') || src.includes('openstreetmap')) {
+              oLive++;
+            } else {
+              gLive++;
+            }
           }
+          const gFmt = gLive.toLocaleString();
+          const oFmt = oLive.toLocaleString();
+          const dualTxt = `🌐 Google: ${gFmt} | 🗺️ OSM: ${oFmt}`;
+          const tDual = document.getElementById('telemetryDualEngineBadge');
+          if (tDual) tDual.innerText = dualTxt;
+          const pDual = document.getElementById('progressDualEngineBadge');
+          if (pDual) pDual.innerText = dualTxt;
+          const dqG = document.getElementById('dqGoogleCount');
+          if (dqG) dqG.innerText = gFmt;
+          const dqO = document.getElementById('dqOsmCount');
+          if (dqO) dqO.innerText = oFmt;
+        } else {
+          const zeroDualTxt = '🌐 Google: 0 | 🗺️ OSM: 0';
+          const tDual = document.getElementById('telemetryDualEngineBadge');
+          if (tDual) tDual.innerText = zeroDualTxt;
+          const pDual = document.getElementById('progressDualEngineBadge');
+          if (pDual) pDual.innerText = zeroDualTxt;
+          const dqG = document.getElementById('dqGoogleCount');
+          if (dqG) dqG.innerText = '0';
+          const dqO = document.getElementById('dqOsmCount');
+          if (dqO) dqO.innerText = '0';
         }
-        const gFmt = gLive.toLocaleString();
-        const oFmt = oLive.toLocaleString();
-        const dualTxt = `🌐 Google: ${gFmt} | 🗺️ OSM: ${oFmt}`;
-        const tDual = document.getElementById('telemetryDualEngineBadge');
-        if (tDual) tDual.innerText = dualTxt;
-        const pDual = document.getElementById('progressDualEngineBadge');
-        if (pDual) pDual.innerText = dualTxt;
-        const dqG = document.getElementById('dqGoogleCount');
-        if (dqG) dqG.innerText = gFmt;
-        const dqO = document.getElementById('dqOsmCount');
-        if (dqO) dqO.innerText = oFmt;
-      }
 
       const dqBar = document.getElementById('dataQualitySummaryBar');
       if (dqBar) {
@@ -11759,25 +11769,13 @@
     }
 
     function checkHeavySavedLocalStorageOnLoad() {
+      // Never show blocking confirm() dialogs (they freeze the main thread and abort active SSE searches).
+      // Only silently drop corrupted/unparseable localStorage entries.
       try {
         const projectsKey = getUserSavedProjectsKey();
         const raw = localStorage.getItem(projectsKey);
         if (!raw) return false;
-        const t0 = performance.now();
-        const parsed = JSON.parse(raw);
-        const parseMs = performance.now() - t0;
-        const totalSavedResults = Array.isArray(parsed)
-          ? parsed.reduce((sum, proj) => sum + (Array.isArray(proj && proj.places) ? proj.places.length : Number((proj && proj.count) || 0)), 0)
-          : 0;
-        if ((totalSavedResults > 2000 || parseMs > 250) && !hasPromptedHeavyStorageCleanup) {
-          hasPromptedHeavyStorageCleanup = true;
-          if (confirm('لديك بيانات ضخمة محفوظة، هل تريد مسحها لتسريع المتصفح؟')) {
-            localStorage.removeItem(projectsKey);
-            clearPreviousIdbSession();
-            document.getElementById('btnRestorePreviousSession')?.classList.add('hidden');
-            return true;
-          }
-        }
+        JSON.parse(raw);
       } catch (e) {
         try { localStorage.removeItem(getUserSavedProjectsKey()); } catch (e2) {}
       }
@@ -11807,21 +11805,15 @@
         const req = tx.objectStore('sessions').get('last_session');
         req.onsuccess = () => {
           if (isLoginModalVisible()) return;
+          // Do not interrupt if a live scan is already running
+          if (typeof currentEventSource !== 'undefined' && currentEventSource) return;
           const data = req.result;
           if (data && Array.isArray(data.places) && data.places.length > 0) {
-            if (data.places.length > 2000 && !hasPromptedHeavyStorageCleanup) {
-              hasPromptedHeavyStorageCleanup = true;
-              if (confirm('لديك بيانات ضخمة محفوظة، هل تريد مسحها لتسريع المتصفح؟')) {
-                clearPreviousIdbSession();
-                try { localStorage.removeItem(getUserSavedProjectsKey()); } catch (e) {}
-                document.getElementById('btnRestorePreviousSession')?.classList.add('hidden');
-                return;
-              }
-            }
+            // Never trigger a blocking confirm() popup — keep restore button non-blocking and optional
             const btn = document.getElementById('btnRestorePreviousSession');
             if (btn) {
               btn.classList.remove('hidden');
-              btn.innerText = `🔄 استعادة الجلسة السابقة (${data.places.length} موقع)`;
+              btn.innerText = `🔄 استعادة الجلسة السابقة (${data.places.length.toLocaleString()} موقع)`;
             }
             // If app opens offline and no results are currently loaded, restore first 50 UI cards immediately and stream the rest asynchronously
             if (navigator.onLine === false && (!extractedPlaces || extractedPlaces.length === 0)) {
@@ -12111,11 +12103,18 @@
         if (stTotal) stTotal.innerText = '0';
         if (stPhones) stPhones.innerText = '0';
         // Wipe saved IndexedDB / localStorage previous session so old results never bloat memory
+        // (Preserves GeoRadarSectorPortfolioDB — the unified multi-sector Excel portfolio stays 100% safe)
         try {
-          if (typeof clearSavedIdbPlacesSession === 'function') clearSavedIdbPlacesSession();
+          if (typeof clearPreviousIdbSession === 'function') clearPreviousIdbSession();
           localStorage.removeItem('gmaps_last_session_places');
           localStorage.removeItem('gmaps_last_session_meta');
         } catch (_) {}
+        const pDual = document.getElementById('progressDualEngineBadge');
+        if (pDual) pDual.innerText = '🌐 Google: 0 | 🗺️ OSM: 0';
+        const tDual = document.getElementById('telemetryDualEngineBadge');
+        if (tDual) tDual.innerText = '🌐 Google: 0 | 🗺️ OSM: 0';
+        const pRatio = document.getElementById('progressRatio');
+        if (pRatio) pRatio.innerText = '✅ صافي بدون تكرار: 0 موقع';
         if (typeof showSmartToast === 'function') {
           showSmartToast('✨ تم تصفية الشاشة وحذف النتائج السابقة بالكامل');
         } else if (typeof showToast === 'function') {

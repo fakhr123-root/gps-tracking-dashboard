@@ -78,7 +78,7 @@
       "isBanned": false,
       "suspended": false,
       "createdAt": "2026-12-16T20:54:09.380Z",
-      "updatedAt": "2026-12-16T21:25:56.071Z",
+      "updatedAt": "2026-12-16T21:30:22.549Z",
       "lat": 15.3401268,
       "lng": 44.1918569,
       "lastLat": 15.3401268,
@@ -545,7 +545,7 @@
           "distanceMeters": 1,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:25:54.803Z",
-          "lastConfirmedAt": "2026-12-16T21:25:56.071Z"
+          "lastConfirmedAt": "2026-12-16T21:30:22.549Z"
         }
       ],
       "loginHistory": [
@@ -736,9 +736,9 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T21:25:56.071Z",
-      "lastSeen": 1797456356071,
-      "lastSeenMs": 1797456356071,
+      "lastHeartbeatAt": "2026-12-16T21:30:22.549Z",
+      "lastSeen": 1797456622549,
+      "lastSeenMs": 1797456622549,
       "batteryLevel": 34,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
@@ -853,14 +853,14 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T21:25:56.071Z",
+      "lastHeartbeatAt": "2026-12-16T21:30:22.549Z",
       "batteryLevel": 34,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
       "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
       "firstSeen": "2026-12-16T20:54:09.380Z",
-      "lastSeen": 1797456356071,
-      "lastSeenMs": 1797456356071,
+      "lastSeen": 1797456622549,
+      "lastSeenMs": 1797456622549,
       "pageViews": 12,
       "loginCount": 12,
       "searchesCount": 10,
@@ -1617,7 +1617,7 @@
           "distanceMeters": 1,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:25:54.803Z",
-          "lastConfirmedAt": "2026-12-16T21:25:56.071Z"
+          "lastConfirmedAt": "2026-12-16T21:30:22.549Z"
         }
       ],
       "previousLogs": [

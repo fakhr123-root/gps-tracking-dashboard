@@ -1305,11 +1305,22 @@
           "distanceMeters": 6,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:50:12.089Z"
+        },
+        {
+          "lat": 15.340157,
+          "lng": 44.191788,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": null,
+          "status": "exited",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:50:58.695Z"
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "online",
-      "liveStatus": "online",
+      "connectionStatus": "exited",
+      "liveStatus": "exited",
       "gpsEnabled": true,
       "lastLat": 15.340157159876181,
       "lastLon": 44.191787623776456,
@@ -2933,7 +2944,8 @@
           "status": "exited",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T19:50:58.695Z"
+          "timestamp": "2026-12-16T19:50:58.695Z",
+          "lastConfirmedAt": "2026-12-16T19:50:58.695Z"
         }
       ],
       "loginHistory": [

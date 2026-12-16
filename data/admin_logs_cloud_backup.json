@@ -1051,8 +1051,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "AS30873",
-      "connectionStatus": "online",
-      "liveStatus": "online",
+      "connectionStatus": "exited",
+      "liveStatus": "exited",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T18:22:13.262Z",
@@ -1740,8 +1740,18 @@
           "status": "online",
           "distanceMeters": 8,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T18:21:46.728Z",
-          "lastConfirmedAt": "2026-12-16T18:22:13.262Z"
+          "timestamp": "2026-12-16T18:21:46.728Z"
+        },
+        {
+          "lat": 15.340235,
+          "lng": 44.191864,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": null,
+          "status": "exited",
+          "distanceMeters": 3,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T18:22:13.262Z"
         }
       ],
       "loginHistory": [

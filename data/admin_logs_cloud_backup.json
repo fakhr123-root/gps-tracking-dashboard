@@ -1071,8 +1071,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "",
-      "connectionStatus": "online",
-      "liveStatus": "online",
+      "connectionStatus": "exited",
+      "liveStatus": "exited",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T19:25:59.913Z",
@@ -2002,8 +2002,18 @@
           "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T19:25:59.913Z",
-          "lastConfirmedAt": "2026-12-16T19:25:59.913Z"
+          "timestamp": "2026-12-16T19:25:59.913Z"
+        },
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "exited",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:25:59.913Z"
         }
       ]
     },

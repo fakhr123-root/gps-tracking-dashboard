@@ -10,12 +10,12 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-15T23:54:12.099Z",
-      "updatedAt": 1797443923575,
+      "updatedAt": 1797443953834,
       "lat": 15.340294780402981,
       "lng": 44.19183346466808,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "city": "صنعاء",
-      "lastHeartbeatAt": "2026-12-16T17:58:43.575Z",
+      "lastHeartbeatAt": "2026-12-16T17:59:13.834Z",
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -557,6 +557,17 @@
           "distanceMeters": 1,
           "speedKmh": 0,
           "timestamp": "2026-12-16T17:58:43.575Z"
+        },
+        {
+          "lat": 15.340295,
+          "lng": 44.191833,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 99,
+          "status": "background_live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T17:59:04.804Z"
         }
       ],
       "ip": "82.114.181.70",
@@ -628,9 +639,9 @@
       "isOnline": true,
       "inApp": true,
       "gpsClosedAt": null,
-      "lastSeen": 1797443923575,
-      "lastSeenMs": 1797443923575,
-      "batteryLevel": 21,
+      "lastSeen": 1797443953834,
+      "lastSeenMs": 1797443953834,
+      "batteryLevel": 23,
       "batteryCharging": true,
       "networkType": "3G",
       "hasLoggedIn": true,
@@ -660,7 +671,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-15T23:54:12.099Z",
-      "lastSeen": "2026-12-16T17:58:43.575Z",
+      "lastSeen": "2026-12-16T17:59:13.834Z",
       "pageViews": 5,
       "loginCount": 5,
       "searchesCount": 5,
@@ -784,8 +795,8 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T17:58:43.575Z",
-      "batteryLevel": 21,
+      "lastHeartbeatAt": "2026-12-16T17:59:13.834Z",
+      "batteryLevel": 23,
       "batteryCharging": true,
       "networkType": "3G",
       "movementHistory": [
@@ -1333,11 +1344,22 @@
           "lng": 44.191833,
           "city": "صنعاء",
           "region": "شارع بغداد",
+          "accuracy": 99,
+          "status": "background_live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T17:59:04.804Z"
+        },
+        {
+          "lat": 15.340295,
+          "lng": 44.191833,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
           "accuracy": null,
           "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T17:58:43.575Z"
+          "timestamp": "2026-12-16T17:59:13.834Z"
         }
       ],
       "loginHistory": [
@@ -1404,7 +1426,7 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "lastSeenMs": 1797443923575,
+      "lastSeenMs": 1797443953834,
       "deviceIpSignature": "devip:لابتوب/كمبيوتر(windows10/11)_82.114.181.70",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"
     },

@@ -6,15 +6,15 @@
       "displayUsername": "@1",
       "role": "admin",
       "isAdmin": true,
-      "passwordHash": "$2b$10$KqXJv/3IcjnRP/j8XwH1FeBp4VrhuQadI0UmU14ZYTiSsmPJCjlOe",
+      "passwordHash": "$2b$10$EIT5BU0VUrnXapz.o/JiQ.GelI0QqhT0XAuQf/sG2A.Pv9jS.VF0u",
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T21:26:54.354Z",
-      "updatedAt": "2026-12-16T23:18:08.168Z",
-      "lat": 15.340120718861394,
-      "lng": 44.191910623239316,
-      "lastLat": 15.340120718861394,
-      "lastLon": 44.191910623239316,
+      "updatedAt": 1797463162056,
+      "lat": 15.340112643669574,
+      "lng": 44.191886504352645,
+      "lastLat": 15.340205349726306,
+      "lastLon": 44.19187693142447,
       "city": "صنعاء",
       "country": "اليمن",
       "region": "شارع بغداد",
@@ -207,8 +207,7 @@
           "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:18:04.646Z",
-          "lastConfirmedAt": "2026-12-16T23:18:05.855Z"
+          "timestamp": "2026-12-16T23:18:04.646Z"
         },
         {
           "lat": 15.340121,
@@ -219,11 +218,49 @@
           "status": "online",
           "distanceMeters": 16,
           "speedKmh": 35.1,
-          "timestamp": "2026-12-16T23:18:06.250Z",
-          "lastConfirmedAt": "2026-12-16T23:18:06.748Z"
+          "timestamp": "2026-12-16T23:18:06.250Z"
+        },
+        {
+          "lat": 15.340117,
+          "lng": 44.191896,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "online",
+          "distanceMeters": 2,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:18:28.945Z"
+        },
+        {
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 102,
+          "status": "background_live",
+          "distanceMeters": 10,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:19.548Z"
         }
       ],
       "loginHistory": [
+        {
+          "id": "lh_1797463101151_2304",
+          "loginAt": "2026-12-16T23:18:21.151Z",
+          "loginAtMs": 1797463101151,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١١:١٨:٢١ م",
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "accuracy": 102,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
+          "isp": "يمن نت للاتصالات (YemenNet)"
+        },
         {
           "id": "lh_1797462329746_4995",
           "loginAt": "2026-12-16T23:05:29.746Z",
@@ -280,43 +317,43 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "background_live",
+      "liveStatus": "background_live",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:18:08.168Z",
-      "lastSeen": 1797463086748,
-      "lastSeenMs": 1797463086748,
+      "lastHeartbeatAt": "2026-12-16T23:19:22.056Z",
+      "lastSeen": 1797463162056,
+      "lastSeenMs": 1797463162056,
       "ip": "82.114.181.70",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "3G",
-      "gpsAccuracy": 105,
-      "accuracy": 105,
+      "gpsAccuracy": 102,
+      "accuracy": 102,
       "hasLoggedIn": true,
-      "lastLoginAt": "2026-12-16T23:05:51.452Z",
+      "lastLoginAt": "2026-12-16T23:18:21.151Z",
       "isBanned": false
     },
     "2": {
       "username": "@2",
-      "passwordHash": "$2b$10$rl.ZqwfwQg59xv1nUFmm4.qQTTnvU92INcN2axVbUaaAd5WOY5AE2",
+      "passwordHash": "$2b$10$Ao531kRNDOW4ia/UQZEAU.dM7Ixeo2GM96u.WNC6TIjS.wSKt0FQW",
       "hasLoggedIn": true,
       "searchQuota": 1000,
       "isBanned": false,
       "suspended": false,
       "createdAt": "2026-12-16T20:54:09.380Z",
-      "updatedAt": "2026-12-16T23:17:18.250Z",
-      "lat": 15.340185,
-      "lng": 44.19217,
-      "lastLat": 15.340185,
-      "lastLon": 44.19217,
+      "updatedAt": "2026-12-16T23:19:44.149Z",
+      "lat": 15.3402916,
+      "lng": 44.192208,
+      "lastLat": 15.3402916,
+      "lastLon": 44.192208,
       "city": "صنعاء",
       "country": "اليمن",
       "region": "شارع بغداد",
       "lastLocationName": "صنعاء - شارع بغداد",
-      "gpsAccuracy": 3,
-      "accuracy": 3,
+      "gpsAccuracy": 7,
+      "accuracy": 7,
       "source": "GPS",
       "locationSource": "GPS",
       "movementHistory": [
@@ -1880,19 +1917,7 @@
           "status": "online",
           "distanceMeters": 0,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:13:38.147Z",
-          "lastConfirmedAt": "2026-12-16T23:13:42.246Z"
-        },
-        {
-          "lat": 15.340222,
-          "lng": 44.192219,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 6,
-          "status": "gps_off",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T23:13:46.856Z"
+          "timestamp": "2026-12-16T23:13:38.147Z"
         },
         {
           "lat": 15.340224,
@@ -1903,8 +1928,7 @@
           "status": "online",
           "distanceMeters": 13,
           "speedKmh": 41.8,
-          "timestamp": "2026-12-16T23:13:47.946Z",
-          "lastConfirmedAt": "2026-12-16T23:13:54.054Z"
+          "timestamp": "2026-12-16T23:13:47.946Z"
         },
         {
           "lat": 15.339915,
@@ -1915,8 +1939,7 @@
           "status": "online",
           "distanceMeters": 35,
           "speedKmh": 16.9,
-          "timestamp": "2026-12-16T23:13:55.351Z",
-          "lastConfirmedAt": "2026-12-16T23:13:59.557Z"
+          "timestamp": "2026-12-16T23:13:55.351Z"
         },
         {
           "lat": 15.340062,
@@ -1949,8 +1972,7 @@
           "status": "online",
           "distanceMeters": 26,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:00.452Z",
-          "lastConfirmedAt": "2026-12-16T23:14:01.649Z"
+          "timestamp": "2026-12-16T23:14:00.452Z"
         },
         {
           "lat": 15.340262,
@@ -1994,8 +2016,7 @@
           "status": "online",
           "distanceMeters": 46,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:02.758Z",
-          "lastConfirmedAt": "2026-12-16T23:14:02.957Z"
+          "timestamp": "2026-12-16T23:14:02.758Z"
         },
         {
           "lat": 15.33997,
@@ -2039,8 +2060,7 @@
           "status": "online",
           "distanceMeters": 35,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:04.949Z",
-          "lastConfirmedAt": "2026-12-16T23:14:05.446Z"
+          "timestamp": "2026-12-16T23:14:04.949Z"
         },
         {
           "lat": 15.340378,
@@ -2051,8 +2071,7 @@
           "status": "online",
           "distanceMeters": 37,
           "speedKmh": 84.2,
-          "timestamp": "2026-12-16T23:14:06.549Z",
-          "lastConfirmedAt": "2026-12-16T23:14:06.948Z"
+          "timestamp": "2026-12-16T23:14:06.549Z"
         },
         {
           "lat": 15.340062,
@@ -2074,8 +2093,7 @@
           "status": "online",
           "distanceMeters": 39,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:07.454Z",
-          "lastConfirmedAt": "2026-12-16T23:14:07.662Z"
+          "timestamp": "2026-12-16T23:14:07.454Z"
         },
         {
           "lat": 15.34015,
@@ -2152,8 +2170,7 @@
           "status": "online",
           "distanceMeters": 26,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:10.447Z",
-          "lastConfirmedAt": "2026-12-16T23:14:12.749Z"
+          "timestamp": "2026-12-16T23:14:10.447Z"
         },
         {
           "lat": 15.340425,
@@ -2164,8 +2181,7 @@
           "status": "online",
           "distanceMeters": 26,
           "speedKmh": 37,
-          "timestamp": "2026-12-16T23:14:12.955Z",
-          "lastConfirmedAt": "2026-12-16T23:14:14.450Z"
+          "timestamp": "2026-12-16T23:14:12.955Z"
         },
         {
           "lat": 15.340248,
@@ -2176,8 +2192,7 @@
           "status": "online",
           "distanceMeters": 35,
           "speedKmh": 73.8,
-          "timestamp": "2026-12-16T23:14:14.650Z",
-          "lastConfirmedAt": "2026-12-16T23:14:18.747Z"
+          "timestamp": "2026-12-16T23:14:14.650Z"
         },
         {
           "lat": 15.34034,
@@ -2188,8 +2203,7 @@
           "status": "online",
           "distanceMeters": 28,
           "speedKmh": 22.1,
-          "timestamp": "2026-12-16T23:14:19.252Z",
-          "lastConfirmedAt": "2026-12-16T23:14:19.545Z"
+          "timestamp": "2026-12-16T23:14:19.252Z"
         },
         {
           "lat": 15.340457,
@@ -2222,8 +2236,7 @@
           "status": "online",
           "distanceMeters": 14,
           "speedKmh": 48.9,
-          "timestamp": "2026-12-16T23:14:20.953Z",
-          "lastConfirmedAt": "2026-12-16T23:14:21.352Z"
+          "timestamp": "2026-12-16T23:14:20.953Z"
         },
         {
           "lat": 15.340355,
@@ -2245,8 +2258,7 @@
           "status": "online",
           "distanceMeters": 14,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:21.852Z",
-          "lastConfirmedAt": "2026-12-16T23:14:22.057Z"
+          "timestamp": "2026-12-16T23:14:21.852Z"
         },
         {
           "lat": 15.340355,
@@ -2268,8 +2280,7 @@
           "status": "online",
           "distanceMeters": 14,
           "speedKmh": 41,
-          "timestamp": "2026-12-16T23:14:23.550Z",
-          "lastConfirmedAt": "2026-12-16T23:14:36.856Z"
+          "timestamp": "2026-12-16T23:14:23.550Z"
         },
         {
           "lat": 15.340422,
@@ -2280,8 +2291,7 @@
           "status": "online",
           "distanceMeters": 13,
           "speedKmh": 3.3,
-          "timestamp": "2026-12-16T23:14:38.051Z",
-          "lastConfirmedAt": "2026-12-16T23:14:41.044Z"
+          "timestamp": "2026-12-16T23:14:38.051Z"
         },
         {
           "lat": 15.340475,
@@ -2292,8 +2302,7 @@
           "status": "online",
           "distanceMeters": 18,
           "speedKmh": 17.8,
-          "timestamp": "2026-12-16T23:14:41.752Z",
-          "lastConfirmedAt": "2026-12-16T23:14:48.044Z"
+          "timestamp": "2026-12-16T23:14:41.752Z"
         },
         {
           "lat": 15.340303,
@@ -2315,8 +2324,7 @@
           "status": "online",
           "distanceMeters": 25,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T23:14:48.850Z",
-          "lastConfirmedAt": "2026-12-16T23:14:49.450Z"
+          "timestamp": "2026-12-16T23:14:48.850Z"
         },
         {
           "lat": 15.340405,
@@ -2327,8 +2335,7 @@
           "status": "online",
           "distanceMeters": 14,
           "speedKmh": 29.8,
-          "timestamp": "2026-12-16T23:14:50.547Z",
-          "lastConfirmedAt": "2026-12-16T23:14:52.853Z"
+          "timestamp": "2026-12-16T23:14:50.547Z"
         },
         {
           "lat": 15.340303,
@@ -2339,8 +2346,7 @@
           "status": "online",
           "distanceMeters": 12,
           "speedKmh": 16.5,
-          "timestamp": "2026-12-16T23:14:53.248Z",
-          "lastConfirmedAt": "2026-12-16T23:15:41.354Z"
+          "timestamp": "2026-12-16T23:14:53.248Z"
         },
         {
           "lat": 15.340182,
@@ -2351,8 +2357,7 @@
           "status": "online",
           "distanceMeters": 16,
           "speedKmh": 0.8,
-          "timestamp": "2026-12-16T23:16:02.254Z",
-          "lastConfirmedAt": "2026-12-16T23:16:27.645Z"
+          "timestamp": "2026-12-16T23:16:02.254Z"
         },
         {
           "lat": 15.34019,
@@ -2363,8 +2368,7 @@
           "status": "online",
           "distanceMeters": 12,
           "speedKmh": 1.7,
-          "timestamp": "2026-12-16T23:16:28.647Z",
-          "lastConfirmedAt": "2026-12-16T23:16:43.046Z"
+          "timestamp": "2026-12-16T23:16:28.647Z"
         },
         {
           "lat": 15.340185,
@@ -2375,8 +2379,7 @@
           "status": "online",
           "distanceMeters": 14,
           "speedKmh": 3.4,
-          "timestamp": "2026-12-16T23:16:43.344Z",
-          "lastConfirmedAt": "2026-12-16T23:16:56.452Z"
+          "timestamp": "2026-12-16T23:16:43.344Z"
         },
         {
           "lat": 15.340188,
@@ -2387,31 +2390,7 @@
           "status": "online",
           "distanceMeters": 12,
           "speedKmh": 3,
-          "timestamp": "2026-12-16T23:16:57.645Z",
-          "lastConfirmedAt": "2026-12-16T23:17:07.549Z"
-        },
-        {
-          "lat": 15.340185,
-          "lng": 44.19217,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 3,
-          "status": "background_live",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T23:17:11.855Z"
-        },
-        {
-          "lat": 15.340185,
-          "lng": 44.19217,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 3,
-          "status": "online",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T23:17:12.147Z",
-          "lastConfirmedAt": "2026-12-16T23:17:18.050Z"
+          "timestamp": "2026-12-16T23:16:57.645Z"
         },
         {
           "lat": 15.340185,
@@ -2423,9 +2402,196 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T23:17:18.250Z"
+        },
+        {
+          "lat": 15.340185,
+          "lng": 44.19217,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 3,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:18:50.852Z"
+        },
+        {
+          "lat": 15.340295,
+          "lng": 44.19218,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 4.1,
+          "timestamp": "2026-12-16T23:19:01.552Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 13,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:01.763Z"
+        },
+        {
+          "lat": 15.340315,
+          "lng": 44.192187,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 5,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:02.152Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 30.8,
+          "timestamp": "2026-12-16T23:19:03.949Z"
+        },
+        {
+          "lat": 15.340311,
+          "lng": 44.192181,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:04.151Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:04.549Z"
+        },
+        {
+          "lat": 15.340268,
+          "lng": 44.192172,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 7,
+          "status": "exited",
+          "distanceMeters": 10,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:10.449Z"
+        },
+        {
+          "lat": 15.340313,
+          "lng": 44.192186,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 5,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:25.248Z"
+        },
+        {
+          "lat": 15.340231,
+          "lng": 44.192107,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 13,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:25.454Z",
+          "lastConfirmedAt": "2026-12-16T23:19:25.749Z"
+        },
+        {
+          "lat": 15.340313,
+          "lng": 44.192186,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:25.949Z"
+        },
+        {
+          "lat": 15.340231,
+          "lng": 44.192107,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 13,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:26.154Z",
+          "lastConfirmedAt": "2026-12-16T23:19:28.953Z"
+        },
+        {
+          "lat": 15.340317,
+          "lng": 44.192203,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 8,
+          "status": "online",
+          "distanceMeters": 14,
+          "speedKmh": 16.3,
+          "timestamp": "2026-12-16T23:19:29.251Z",
+          "lastConfirmedAt": "2026-12-16T23:19:29.449Z"
+        },
+        {
+          "lat": 15.340231,
+          "lng": 44.192107,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 13,
+          "status": "online",
+          "distanceMeters": 14,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:29.746Z"
+        },
+        {
+          "lat": 15.340297,
+          "lng": 44.192203,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 7,
+          "status": "online",
+          "distanceMeters": 13,
+          "speedKmh": 26.7,
+          "timestamp": "2026-12-16T23:19:31.450Z",
+          "lastConfirmedAt": "2026-12-16T23:19:44.149Z"
         }
       ],
       "loginHistory": [
+        {
+          "id": "lh_1797463131854_9390",
+          "loginAt": "2026-12-16T23:18:51.854Z",
+          "loginAtMs": 1797463131854,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١١:١٨:٥١ م",
+          "lat": 15.340315,
+          "lng": 44.192187,
+          "accuracy": 5,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "gpsConfirmedAt": "2026-12-16T23:18:54.847Z"
+        },
         {
           "id": "lh_1797462820053_9909",
           "loginAt": "2026-12-16T23:13:40.053Z",
@@ -2910,19 +3076,19 @@
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "connectionStatus": "background_live",
-      "liveStatus": "background_live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:17:18.250Z",
-      "lastSeen": 1797463038250,
-      "lastSeenMs": 1797463038250,
+      "lastHeartbeatAt": "2026-12-16T23:19:44.149Z",
+      "lastSeen": 1797463184149,
+      "lastSeenMs": 1797463184149,
       "batteryLevel": 62,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
       "ip": "82.114.181.70",
       "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
-      "lastLoginAt": "2026-12-16T23:13:40.053Z"
+      "lastLoginAt": "2026-12-16T23:19:23.646Z"
     }
   },
   "visitors": [
@@ -2942,27 +3108,27 @@
       "region": "شارع بغداد",
       "locationName": "صنعاء - شارع بغداد",
       "isp": "يمن نت للاتصالات (YemenNet)",
-      "lat": 15.340185,
-      "lng": 44.19217,
-      "accuracy": 3,
+      "lat": 15.3402916,
+      "lng": 44.192208,
+      "accuracy": 7,
       "locationSource": "GPS",
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "connectionStatus": "background_live",
-      "liveStatus": "background_live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:17:18.250Z",
+      "lastHeartbeatAt": "2026-12-16T23:19:44.149Z",
       "batteryLevel": 62,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
       "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
       "firstSeen": "2026-12-16T20:54:09.380Z",
-      "lastSeen": 1797463038250,
-      "lastSeenMs": 1797463038250,
-      "pageViews": 31,
-      "loginCount": 31,
+      "lastSeen": 1797463184149,
+      "lastSeenMs": 1797463184149,
+      "pageViews": 33,
+      "loginCount": 33,
       "searchesCount": 26,
       "sessionSearches": [
         {
@@ -5815,9 +5981,147 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T23:17:18.250Z"
+        },
+        {
+          "lat": 15.340185,
+          "lng": 44.19217,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 3,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:18:50.852Z",
+          "lastConfirmedAt": "2026-12-16T23:19:01.247Z"
+        },
+        {
+          "lat": 15.340295,
+          "lng": 44.19218,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 12,
+          "speedKmh": 4.1,
+          "timestamp": "2026-12-16T23:19:01.552Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 13,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:01.763Z"
+        },
+        {
+          "lat": 15.340315,
+          "lng": 44.192187,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 5,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:02.152Z",
+          "lastConfirmedAt": "2026-12-16T23:19:03.553Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 30.8,
+          "timestamp": "2026-12-16T23:19:03.949Z"
+        },
+        {
+          "lat": 15.340311,
+          "lng": 44.192181,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:04.151Z",
+          "lastConfirmedAt": "2026-12-16T23:19:04.347Z"
+        },
+        {
+          "lat": 15.340177,
+          "lng": 44.192198,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 10,
+          "status": "online",
+          "distanceMeters": 15,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:04.549Z",
+          "lastConfirmedAt": "2026-12-16T23:19:10.248Z"
+        },
+        {
+          "lat": 15.340268,
+          "lng": 44.192172,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 7,
+          "status": "exited",
+          "distanceMeters": 10,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:10.449Z"
+        },
+        {
+          "lat": 15.340295,
+          "lng": 44.19218,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 6,
+          "status": "online",
+          "distanceMeters": 3,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:10.649Z",
+          "lastConfirmedAt": "2026-12-16T23:19:44.149Z"
         }
       ],
       "previousLogs": [
+        {
+          "archivedAt": "2026-12-16T23:19:23.646Z",
+          "previousLastSeen": 1797463161456,
+          "visitorName": "@2",
+          "username": "@2",
+          "accountPassword": "",
+          "ip": "82.114.181.70",
+          "localIp": "192.168.60.77",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "locationName": "صنعاء - شارع بغداد",
+          "lat": 15.3403133,
+          "lng": 44.1921855,
+          "locationSource": "GPS",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)"
+        },
+        {
+          "archivedAt": "2026-12-16T23:18:51.854Z",
+          "previousLastSeen": 1797463131449,
+          "visitorName": "@2",
+          "username": "@2",
+          "accountPassword": "",
+          "ip": "82.114.181.70",
+          "localIp": "192.168.60.77",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "locationName": "صنعاء - شارع بغداد",
+          "lat": 15.340185,
+          "lng": 44.19217,
+          "locationSource": "GPS",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)"
+        },
         {
           "archivedAt": "2026-12-16T23:13:40.053Z",
           "previousLastSeen": 1797462818344,
@@ -6331,6 +6635,24 @@
       ],
       "loginHistory": [
         {
+          "id": "lh_1797463131854_9390",
+          "loginAt": "2026-12-16T23:18:51.854Z",
+          "loginAtMs": 1797463131854,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١١:١٨:٥١ م",
+          "lat": 15.340315,
+          "lng": 44.192187,
+          "accuracy": 5,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "gpsConfirmedAt": "2026-12-16T23:18:54.847Z"
+        },
+        {
           "id": "lh_1797462820053_9909",
           "loginAt": "2026-12-16T23:13:40.053Z",
           "loginAtMs": 1797462820053,
@@ -6793,10 +7115,10 @@
           "isp": "يمن نت للاتصالات (YemenNet)"
         }
       ],
-      "lastLat": 15.340185,
-      "lastLon": 44.19217,
+      "lastLat": 15.3402916,
+      "lastLon": 44.192208,
       "lastLocationName": "صنعاء - شارع بغداد",
-      "gpsAccuracy": 3,
+      "gpsAccuracy": 7,
       "source": "GPS",
       "localIp": "192.168.60.77",
       "asn": "AS30873",
@@ -6818,14 +7140,14 @@
       "region": "شارع بغداد",
       "locationName": "صنعاء - شارع بغداد",
       "isp": "يمن نت للاتصالات (YemenNet)",
-      "lat": 15.340120718861394,
-      "lng": 44.191910623239316,
+      "lat": 15.340205349726306,
+      "lng": 44.19187693142447,
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T21:26:54.354Z",
-      "lastSeen": "2026-12-16T23:18:08.168Z",
-      "pageViews": 4,
-      "loginCount": 4,
+      "lastSeen": 1797463162056,
+      "pageViews": 5,
+      "loginCount": 5,
       "searchesCount": 2,
       "sessionSearches": [
         {
@@ -6846,6 +7168,23 @@
         }
       ],
       "previousLogs": [
+        {
+          "archivedAt": "2026-12-16T23:18:21.151Z",
+          "previousLastSeen": "2026-12-16T23:18:08.168Z",
+          "visitorName": "@1",
+          "username": "@1",
+          "accountPassword": "",
+          "ip": "82.114.181.70",
+          "localIp": "",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "locationName": "صنعاء - شارع بغداد",
+          "lat": 15.340120718861394,
+          "lng": 44.191910623239316,
+          "locationSource": "GPS",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)"
+        },
         {
           "archivedAt": "2026-12-16T23:05:51.452Z",
           "previousLastSeen": 1797462351146,
@@ -6900,6 +7239,23 @@
       ],
       "loginHistory": [
         {
+          "id": "lh_1797463101151_2304",
+          "loginAt": "2026-12-16T23:18:21.151Z",
+          "loginAtMs": 1797463101151,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١١:١٨:٢١ م",
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "accuracy": 102,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
+          "isp": "يمن نت للاتصالات (YemenNet)"
+        },
+        {
           "id": "lh_1797462329746_4995",
           "loginAt": "2026-12-16T23:05:29.746Z",
           "loginAtMs": 1797462329746,
@@ -6953,8 +7309,8 @@
         }
       ],
       "deviceId": "user_1",
-      "lastLat": 15.340120718861394,
-      "lastLon": 44.191910623239316,
+      "lastLat": 15.340205349726306,
+      "lastLon": 44.19187693142447,
       "lastLocationName": "صنعاء - شارع بغداد",
       "source": "GPS",
       "movementHistory": [
@@ -7193,22 +7549,78 @@
           "speedKmh": 35.1,
           "timestamp": "2026-12-16T23:18:06.250Z",
           "lastConfirmedAt": "2026-12-16T23:18:06.748Z"
+        },
+        {
+          "lat": 15.340121,
+          "lng": 44.191911,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:18:21.151Z"
+        },
+        {
+          "lat": 15.340117,
+          "lng": 44.191896,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 105,
+          "status": "online",
+          "distanceMeters": 2,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:18:28.945Z",
+          "lastConfirmedAt": "2026-12-16T23:19:16.647Z"
+        },
+        {
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 102,
+          "status": "background_live",
+          "distanceMeters": 10,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:19.548Z"
+        },
+        {
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 102,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:20.949Z"
+        },
+        {
+          "lat": 15.340205,
+          "lng": 44.191877,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 102,
+          "status": "background_live",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T23:19:22.056Z"
         }
       ],
       "status": "online",
       "isOnline": true,
       "inApp": true,
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "background_live",
+      "liveStatus": "background_live",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T23:18:08.168Z",
-      "lastSeenMs": 1797463086748,
+      "lastHeartbeatAt": "2026-12-16T23:19:22.056Z",
+      "lastSeenMs": 1797463162056,
       "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "3G",
-      "gpsAccuracy": 105,
-      "accuracy": 105,
+      "gpsAccuracy": 102,
+      "accuracy": 102,
       "deviceIpSignature": "devip:لابتوب/كمبيوتر(windows10/11)_82.114.181.70",
       "asn": "AS30873",
       "userAgent": "Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/158.0.0.0 Safari/537.36"

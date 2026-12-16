@@ -10,12 +10,36 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:58:54.201Z",
-      "updatedAt": "2026-12-16T19:58:54.201Z"
+      "updatedAt": "2026-12-16T19:58:54.201Z",
+      "lat": null,
+      "lng": null,
+      "device": "حساب المشرف الرئيسي (@1)",
+      "city": "صنعاء",
+      "lastHeartbeatAt": "2026-12-16T19:58:54.201Z",
+      "source": "",
+      "locationSource": "",
+      "movementHistory": [
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:58:54.201Z"
+        }
+      ],
+      "ip": "82.114.181.70",
+      "connectionStatus": "online",
+      "liveStatus": "online",
+      "gpsEnabled": true
     }
   },
   "visitors": [
     {
-      "id": "vis_admin_1",
+      "id": "user_1",
       "visitorName": "@1",
       "username": "@1",
       "role": "admin",
@@ -24,7 +48,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "isDeviceIpAutoAuth": false,
-      "ip": "127.0.0.1",
+      "ip": "82.114.181.70",
       "country": "اليمن",
       "city": "صنعاء",
       "region": "أمانة العاصمة",
@@ -40,7 +64,33 @@
       "loginCount": 1,
       "searchesCount": 0,
       "sessionSearches": [],
-      "previousLogs": []
+      "previousLogs": [],
+      "accountPassword": "",
+      "isBanned": false,
+      "localIp": "",
+      "asn": "",
+      "connectionStatus": "online",
+      "liveStatus": "online",
+      "gpsEnabled": true,
+      "gpsClosedAt": null,
+      "lastHeartbeatAt": "2026-12-16T19:58:54.201Z",
+      "batteryLevel": null,
+      "batteryCharging": null,
+      "networkType": "",
+      "movementHistory": [
+        {
+          "lat": 15.340137,
+          "lng": 44.191831,
+          "city": "صنعاء",
+          "region": "أمانة العاصمة",
+          "accuracy": null,
+          "status": "online",
+          "distanceMeters": 0,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T19:58:54.201Z",
+          "lastConfirmedAt": "2026-12-16T19:58:54.201Z"
+        }
+      ]
     }
   ],
   "searches": [],

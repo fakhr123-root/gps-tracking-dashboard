@@ -1308,8 +1308,8 @@
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "lastLat": 15.340157159876181,
       "lastLon": 44.191787623776456,
@@ -1628,8 +1628,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "AS30873",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T19:50:58.695Z",
@@ -2923,7 +2923,7 @@
           "distanceMeters": 6,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:50:12.089Z",
-          "lastConfirmedAt": "2026-12-16T19:50:12.388Z"
+          "lastConfirmedAt": "2026-12-16T19:50:58.695Z"
         }
       ],
       "loginHistory": [

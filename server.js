@@ -2097,8 +2097,48 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       ].forEach(t => terms.add(t));
     } else if (q.includes('سيار') || q.includes('قطع غيار') || q.includes('ورشه') || q.includes('بنشر') || q.includes('زيت')) {
       [
-        'معرض سيارات', 'قطع غيار سيارات', 'ورشة صيانة سيارات', 'مهندس سيارات',
-        'بنشر وزيوت وإطارات', 'كهربائي سيارات', 'زينة سيارات', 'وكالة سيارات'
+        'ورشة صيانة سيارات', 'قطع غيار سيارات', 'بنشر وزيوت وإطارات', 'معرض سيارات',
+        'مهندس سيارات', 'كهربائي سيارات', 'سمكرة ورنج', 'زينة سيارات', 'وكالة سيارات'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('كافي') || q.includes('مقه') || q.includes('كوفي') || q.includes('قهو') || q.includes('cafe') || q.includes('coffee')) {
+      [
+        'كافيه', 'مقهى', 'كوفي شوب', 'محمصة قهوة', 'عصائر وكافيه', 'cafe', 'coffee shop'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('مفروش') || q.includes('اثاث') || q.includes('سجاد') || q.includes('furniture')) {
+      [
+        'معرض مفروشات', 'محل أثاث', 'مفروشات وسجاد', 'أثاث منزلي ومكتبي', 'ستائر ومفروشات', 'furniture store'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('وقود') || q.includes('بترول') || q.includes('محط') || q.includes('غاز') || q.includes('gas station')) {
+      [
+        'محطة بترول', 'محطة وقود', 'محطة غاز', 'محطة نفط', 'gas station', 'fuel station'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('الكترون') || q.includes('كمبيوتر') || q.includes('طاقه شمس') || q.includes('كهربائ') || q.includes('electronics')) {
+      [
+        'محل إلكترونيات', 'محل كمبيوتر ولابتوب', 'منظومات طاقة شمسية', 'أجهزة كهربائية', 'صيانة كمبيوتر', 'electronics store'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('حلاق') || q.includes('صالون') || q.includes('تجميل') || q.includes('barber') || q.includes('salon')) {
+      [
+        'صالون حلاقة', 'حلاق رجالي', 'صالون تجميل نسائي', 'كوافير', 'barber shop', 'beauty salon'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('ذهب') || q.includes('مجوهرات') || q.includes('صياغ') || q.includes('jewelry')) {
+      [
+        'محل ذهب ومجوهرات', 'سوق الذهب', 'صياغة ذهب', 'مجوهرات', 'jewelry store'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('مكتب') && (q.includes('مكتبات') || q.includes('قرطاس') || q.includes('مطبع') || q.includes('مطابع')) || q.includes('bookstore')) {
+      [
+        'مكتبة وقرطاسية', 'مطبعة وخدمات طباعة', 'مكتبة كتب', 'قرطاسية وأدوات مكتبية', 'bookstore', 'print shop'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('مغسل') || q.includes('مغاسل') || q.includes('laundry')) {
+      [
+        'مغسلة ملابس', 'مغسلة سيارات', 'مغسلة بخار', 'مغسلة سجاد', 'laundry', 'car wash'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('نادي') || q.includes('نوادي') || q.includes('جيم') || q.includes('ملاعب') || q.includes('gym')) {
+      [
+        'نادي رياضي', 'جيم ولياقة بدنية', 'ملعب كرة قدم', 'صالة رياضية', 'gym', 'fitness center'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('سفري') || q.includes('سياح') || q.includes('شحن') || q.includes('travel')) {
+      [
+        'مكتب سفريات وسياحة', 'وكالة سفر وطيران', 'شركة شحن ونقل', 'تخليص جمركي وشحن', 'travel agency', 'shipping'
       ].forEach(t => terms.add(t));
     } else {
       const altTa = rawQ.endsWith('ه') ? rawQ.slice(0, -1) + 'ة' : (rawQ.endsWith('ة') ? rawQ.slice(0, -1) + 'ه' : rawQ);
@@ -4095,13 +4135,15 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             'بقالة', 'تموينات', 'سوبر ماركت', 'مول', 'صيدلية', 'مستشفى', 'عيادة',
             'مطعم', 'كافيه', 'مخبز', 'فندق', 'جوالات', 'شركة', 'بنك', 'صرافة',
             'محكمة', 'وزارة', 'صالة أفراح', 'مسبح', 'مدرسة', 'جامعة', 'مسجد',
-            'ملابس', 'ورشة', 'محطة وقود'
+            'ملابس', 'ورشة', 'محطة وقود', 'مفروشات', 'حلاق', 'ذهب', 'مكتبة',
+            'مغسلة', 'سفريات', 'عقارات', 'طاقة شمسية', 'نادي رياضي', 'مختبر'
           ]
         : [
             'grocery', 'supermarket', 'convenience store', 'shopping mall', 'pharmacy', 'hospital', 'clinic',
             'restaurant', 'cafe', 'bakery', 'hotel', 'mobile phone shop', 'company', 'bank', 'currency exchange',
             'courthouse', 'government office', 'event venue', 'swimming pool', 'school', 'university', 'mosque',
-            'clothing store', 'car repair', 'gas station'
+            'clothing store', 'car repair', 'gas station', 'furniture store', 'barber shop', 'jewelry store',
+            'bookstore', 'laundry', 'travel agency', 'real estate', 'electronics store', 'gym', 'laboratory'
           ];
 
       const mainSpan = hasDrawnCircle

@@ -4635,6 +4635,28 @@
               <button type="button" data-cat-key="court" data-cat-en="Courts" onclick="triggerCategorySearch('محاكم ونيابات', this)" class="cat-pill capsule-pill-chip cursor-pointer">محاكم</button>
               <button type="button" data-cat-key="customs" data-cat-en="Border & Customs" onclick="triggerCategorySearch('منافذ وفرز وجمارك', this)" class="cat-pill capsule-pill-chip cursor-pointer">منافذ وفرز</button>
               <button type="button" data-cat-key="pool" data-cat-en="Swimming Pools & Clubs" onclick="triggerCategorySearch('مسابح ونوادي', this)" class="cat-pill capsule-pill-chip cursor-pointer">مسابح</button>
+              <button type="button" id="btnToggleExtraCats" onclick="const r=document.getElementById('extraCategoryPillsRow'); if(r){ const show=r.classList.toggle('hidden'); this.innerText = show ? '➕ المزيد (+18)' : '➖ إخفاء المزيد'; }" class="capsule-pill-chip cursor-pointer border-emerald-500/45 text-emerald-300 font-bold">➕ المزيد (+18)</button>
+            </div>
+            <!-- Expandable Complete Google Maps Categories Row (+18 Real-World Categories) -->
+            <div id="extraCategoryPillsRow" class="hidden capsule-pill-row pt-0.5" aria-label="بقية فئات خرائط جوجل">
+              <button type="button" data-cat-key="cafe" data-cat-en="Cafes & Coffee" onclick="triggerCategorySearch('كافيهات ومقاهي', this)" class="cat-pill capsule-pill-chip cursor-pointer">كافيهات</button>
+              <button type="button" data-cat-key="bakery" data-cat-en="Bakeries & Sweets" onclick="triggerCategorySearch('مخابز وأفران وحلويات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مخابز وحلويات</button>
+              <button type="button" data-cat-key="clinic" data-cat-en="Clinics & Labs" onclick="triggerCategorySearch('عيادات ومختبرات وأسنان', this)" class="cat-pill capsule-pill-chip cursor-pointer">عيادات ومختبرات</button>
+              <button type="button" data-cat-key="clothing" data-cat-en="Clothing & Fashion" onclick="triggerCategorySearch('محلات ملابس وعبايات وأحذية', this)" class="cat-pill capsule-pill-chip cursor-pointer">ملابس وأزياء</button>
+              <button type="button" data-cat-key="furniture" data-cat-en="Furniture & Home" onclick="triggerCategorySearch('مفروشات وأثاث وسجاد', this)" class="cat-pill capsule-pill-chip cursor-pointer">مفروشات وأثاث</button>
+              <button type="button" data-cat-key="gas_station" data-cat-en="Gas & Fuel Stations" onclick="triggerCategorySearch('محطات بترول ووقود وغاز', this)" class="cat-pill capsule-pill-chip cursor-pointer">محطات وقود</button>
+              <button type="button" data-cat-key="auto_repair" data-cat-en="Auto Repair & Parts" onclick="triggerCategorySearch('ورش صيانة سيارات وبنشر وقطع غيار', this)" class="cat-pill capsule-pill-chip cursor-pointer">ورش سيارات</button>
+              <button type="button" data-cat-key="school" data-cat-en="Schools & Universities" onclick="triggerCategorySearch('مدارس وجامعات ومعاهد', this)" class="cat-pill capsule-pill-chip cursor-pointer">مدارس وجامعات</button>
+              <button type="button" data-cat-key="mosque" data-cat-en="Mosques" onclick="triggerCategorySearch('مساجد وجوامع', this)" class="cat-pill capsule-pill-chip cursor-pointer">مساجد وجوامع</button>
+              <button type="button" data-cat-key="real_estate" data-cat-en="Real Estate" onclick="triggerCategorySearch('مكاتب عقارات وأراضي ومقاولات', this)" class="cat-pill capsule-pill-chip cursor-pointer">عقارات ومقاولات</button>
+              <button type="button" data-cat-key="electronics" data-cat-en="Electronics & Solar" onclick="triggerCategorySearch('إلكترونيات وكمبيوتر وطاقة شمسية', this)" class="cat-pill capsule-pill-chip cursor-pointer">إلكترونيات وطاقة</button>
+              <button type="button" data-cat-key="barber" data-cat-en="Barbers & Salons" onclick="triggerCategorySearch('حلاقين وصالونات تجميل', this)" class="cat-pill capsule-pill-chip cursor-pointer">حلاقة وصالونات</button>
+              <button type="button" data-cat-key="jewelry" data-cat-en="Gold & Jewelry" onclick="triggerCategorySearch('محلات ذهب ومجوهرات', this)" class="cat-pill capsule-pill-chip cursor-pointer">ذهب ومجوهرات</button>
+              <button type="button" data-cat-key="bookstore" data-cat-en="Bookstores & Print" onclick="triggerCategorySearch('مكتبات وقرطاسية ومطابع', this)" class="cat-pill capsule-pill-chip cursor-pointer">مكتبات ومطابع</button>
+              <button type="button" data-cat-key="laundry" data-cat-en="Laundries & Car Wash" onclick="triggerCategorySearch('مغاسل ملابس ومغاسل سيارات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مغاسل</button>
+              <button type="button" data-cat-key="gym" data-cat-en="Gyms & Sports Clubs" onclick="triggerCategorySearch('نوادي رياضية وجيم وملاعب', this)" class="cat-pill capsule-pill-chip cursor-pointer">نوادي وجيم</button>
+              <button type="button" data-cat-key="travel" data-cat-en="Travel & Shipping" onclick="triggerCategorySearch('مكاتب سفريات وسياحة وشحن', this)" class="cat-pill capsule-pill-chip cursor-pointer">سفريات وشحن</button>
+              <button type="button" data-cat-key="lawyer" data-cat-en="Lawyers & Notaries" onclick="triggerCategorySearch('محامين ومكاتب محاماة', this)" class="cat-pill capsule-pill-chip cursor-pointer">محامين</button>
             </div>
 
             <!-- Mobile-Only Collapsible Secondary Options Trigger ("خيارات متقدمة ▾") -->

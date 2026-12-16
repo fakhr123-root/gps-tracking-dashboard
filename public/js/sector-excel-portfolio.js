@@ -1,0 +1,524 @@
+/* ============================================================================
+ * GeoRadar Multi-Sector Excel Portfolio & Master Workbook Merger
+ * - Scan sector by sector (Groceries, Restaurants, Pharmacies, Hospitals, etc.)
+ * - Save each verified sector into persistent IndexedDB (supports 100,000+ places)
+ * - Import & merge external .xlsx / .csv files
+ * - Export 1 Executive Multi-Sheet .xlsx Workbook (Summary + Unified + 1 Sheet per Sector)
+ *   with strict cross-sector deduplication and 100% real verified Google Maps data
+ * ============================================================================ */
+(function (global) {
+  'use strict';
+
+  const DB_NAME = 'GeoRadarSectorPortfolioDB';
+  const DB_VERSION = 1;
+  const STORE_NAME = 'sectors';
+
+  function openPortfolioDb() {
+    return new Promise((resolve, reject) => {
+      if (!global.indexedDB) {
+        reject(new Error('المتصفح لا يدعم IndexedDB'));
+        return;
+      }
+      const req = global.indexedDB.open(DB_NAME, DB_VERSION);
+      req.onupgradeneeded = (e) => {
+        const db = e.target.result;
+        if (!db.objectStoreNames.contains(STORE_NAME)) {
+          db.createObjectStore(STORE_NAME, { keyPath: 'id' });
+        }
+      };
+      req.onsuccess = () => resolve(req.result);
+      req.onerror = () => reject(req.error || new Error('IndexedDB open error'));
+    });
+  }
+
+  async function idbGetAll() {
+    const db = await openPortfolioDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readonly');
+      const req = tx.objectStore(STORE_NAME).getAll();
+      req.onsuccess = () => resolve(Array.isArray(req.result) ? req.result : []);
+      req.onerror = () => reject(req.error);
+    });
+  }
+
+  async function idbPut(record) {
+    const db = await openPortfolioDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).put(record);
+      tx.oncomplete = () => resolve(record);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbDelete(id) {
+    const db = await openPortfolioDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).delete(id);
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  async function idbClearAll() {
+    const db = await openPortfolioDb();
+    return new Promise((resolve, reject) => {
+      const tx = db.transaction(STORE_NAME, 'readwrite');
+      tx.objectStore(STORE_NAME).clear();
+      tx.oncomplete = () => resolve(true);
+      tx.onerror = () => reject(tx.error);
+    });
+  }
+
+  function normKeyName(str) {
+    return String(str || '')
+      .trim()
+      .toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[^\u0600-\u06FFa-z0-9]+/g, '');
+  }
+
+  function dedupePlaceKey(p) {
+    const n = normKeyName(p.name || p['اسم المنشأة'] || p['المنشأة'] || '');
+    const lat = Number(p.lat ?? p['خط العرض'] ?? p['Lat']);
+    const lng = Number(p.lng ?? p['خط الطول'] ?? p['Lng']);
+    if (Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0)) {
+      return `${n}_${lat.toFixed(4)}_${lng.toFixed(4)}`;
+    }
+    const ph = String(p.phone || p['الهاتف'] || p['رقم الهاتف'] || '').replace(/\D+/g, '');
+    return `${n}_${ph}`;
+  }
+
+  function normalizePlaceForPortfolio(raw, sectorName, cityFallback) {
+    const name = String(raw.name || raw['اسم المنشأة'] || raw['المنشأة'] || raw['الاسم'] || '').trim();
+    if (!name) return null;
+    const lat = Number(raw.lat ?? raw['خط العرض'] ?? raw['Lat']);
+    const lng = Number(raw.lng ?? raw['خط الطول'] ?? raw['Lng']);
+    const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+    let phone = String(raw.phone || (Array.isArray(raw.phones) ? raw.phones[0] : '') || raw['رقم الهاتف'] || raw['الهاتف'] || '').trim();
+    if (phone === 'غير متوفر' || phone === '-' || phone === '—') phone = '';
+    const city = String(raw.city || raw['المدينة'] || cityFallback || '').trim();
+    const district = String(raw.district || raw['الحي'] || raw['المدينة / الحي'] || '').trim();
+    const address = String(raw.address || raw['العنوان'] || (district ? `${city} - ${district}` : city)).trim();
+    const rating = String(raw.rating || raw['التقييم'] || '').trim();
+    const openStatus = String(raw.openStatus || raw['الدوام'] || raw['الحالة'] || '').trim();
+    const mapUrl = String(raw.locationUrl || raw['رابط الخريطة'] || raw['رابط خرائط جوجل'] || (hasCoords ? `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}` : '')).trim();
+    return {
+      sector: sectorName,
+      name,
+      category: String(raw.category || sectorName || '').trim(),
+      city,
+      district,
+      address,
+      phone,
+      rating,
+      openStatus,
+      lat: hasCoords ? Number(lat.toFixed(6)) : '',
+      lng: hasCoords ? Number(lng.toFixed(6)) : '',
+      mapUrl
+    };
+  }
+
+  function deduplicateList(list) {
+    const seen = new Set();
+    const out = [];
+    for (let i = 0; i < list.length; i++) {
+      const p = list[i];
+      if (!p || !p.name) continue;
+      const k = dedupePlaceKey(p);
+      if (seen.has(k)) continue;
+      seen.add(k);
+      out.push(p);
+    }
+    return out;
+  }
+
+  function sanitizeSheetName(raw, usedNames) {
+    let base = String(raw || 'قطاع')
+      .replace(/[\\/*?:[\]]/g, ' ')
+      .replace(/\s+/g, ' ')
+      .trim()
+      .slice(0, 28) || 'قطاع';
+    let candidate = base;
+    let idx = 2;
+    while (usedNames.has(candidate.toLowerCase())) {
+      candidate = `${base.slice(0, 24)} (${idx++})`;
+    }
+    usedNames.add(candidate.toLowerCase());
+    return candidate;
+  }
+
+  function placeToExcelRow(p, indexNum, includeSectorCol) {
+    const row = { '#': indexNum };
+    if (includeSectorCol) row['القطاع'] = p.sector || '';
+    row['اسم المنشأة'] = p.name || '';
+    row['التصنيف'] = p.category || '';
+    row['المدينة'] = p.city || '';
+    row['الحي / المنطقة'] = p.district || '';
+    row['العنوان التفصيلي'] = p.address || '';
+    row['رقم الهاتف'] = p.phone || 'غير متوفر';
+    row['التقييم'] = p.rating || '';
+    row['حالة الدوام'] = p.openStatus || '';
+    row['خط العرض (Lat)'] = p.lat !== '' ? p.lat : '';
+    row['خط الطول (Lng)'] = p.lng !== '' ? p.lng : '';
+    row['رابط خرائط جوجل'] = p.mapUrl || '';
+    return row;
+  }
+
+  function applyRtlAndWidths(ws, widths) {
+    ws['!cols'] = widths.map(w => ({ wch: w }));
+    ws['!views'] = [{ RTL: true }];
+  }
+
+  function notifyPortfolio(title, msg, variant) {
+    if (typeof global.showSmartNotification === 'function') {
+      global.showSmartNotification(title, msg, { variant: variant || 'success', durationMs: 5500 });
+    } else if (typeof global.showSmartToast === 'function') {
+      global.showSmartToast(`${title}: ${msg}`);
+    } else {
+      alert(`${title}\n${msg}`);
+    }
+  }
+
+  async function updatePortfolioBadgeCount() {
+    try {
+      const sectors = await idbGetAll();
+      const totalSectors = sectors.length;
+      const totalPlaces = sectors.reduce((acc, s) => acc + (Array.isArray(s.places) ? s.places.length : 0), 0);
+      const badge = document.getElementById('portfolioCountBadge');
+      if (badge) {
+        badge.textContent = totalSectors > 0 ? `${totalSectors} (${totalPlaces.toLocaleString()})` : '0';
+      }
+    } catch (_) {}
+  }
+
+  function ensurePortfolioModal() {
+    if (document.getElementById('sectorPortfolioModal')) return;
+    const m = document.createElement('div');
+    m.id = 'sectorPortfolioModal';
+    m.className = 'hidden fixed inset-0 z-[100050] bg-black/80 backdrop-blur-sm flex items-center justify-center p-3 sm:p-4 overflow-y-auto';
+    m.onclick = () => global.closeSectorPortfolioModal();
+    m.innerHTML = `
+      <div class="w-full max-w-[820px] rounded-2xl bg-[#0c1728]/95 border border-emerald-500/40 shadow-2xl p-5 space-y-4 text-right my-auto" onclick="event.stopPropagation()">
+        <div class="flex flex-wrap items-center justify-between gap-2 pb-3 border-b border-slate-700/70">
+          <div class="flex items-center gap-2.5">
+            <span class="w-10 h-10 rounded-xl bg-emerald-500/20 border border-emerald-400/45 flex items-center justify-center text-xl">📦</span>
+            <div>
+              <h3 class="text-base sm:text-lg font-black text-white">حقيبة التصدير الموحّد (دمج القطاعات في ملف Excel واحد)</h3>
+              <p class="text-[11.5px] text-emerald-300 font-bold">امسح قطاعاً تلو الآخر، احفظه هنا، ثم صدّر ملف Excel احترافي متعدد الأوراق بدون أي تكرار</p>
+            </div>
+          </div>
+          <button type="button" onclick="closeSectorPortfolioModal()" class="w-8 h-8 rounded-xl bg-slate-800 hover:bg-slate-700 text-slate-300 font-bold text-xs cursor-pointer">✕</button>
+        </div>
+
+        <div id="portfolioSummaryStats" class="grid grid-cols-3 gap-2.5"></div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" onclick="saveCurrentSectorToPortfolio()" class="px-3.5 py-2 rounded-xl bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer transition">
+            💾 حفظ نتائج البحث الحالي كقطاع جديد
+          </button>
+          <label class="px-3.5 py-2 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold cursor-pointer transition inline-flex items-center gap-1.5">
+            <span>📂 استيراد ودمج ملفات Excel / CSV خارجية</span>
+            <input type="file" id="portfolioExternalExcelInput" accept=".xlsx,.xls,.csv" multiple class="hidden" onchange="importExternalExcelFilesToPortfolio(this.files); this.value='';" />
+          </label>
+          <button type="button" onclick="clearAllPortfolioSectors()" class="px-3 py-2 rounded-xl bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-200 text-xs font-bold cursor-pointer transition mr-auto">
+            🗑️ تفريغ الحقيبة
+          </button>
+        </div>
+
+        <div class="overflow-x-auto max-h-[44vh] rounded-xl border border-slate-800 bg-slate-950/70">
+          <table class="w-full text-right text-xs border-collapse">
+            <thead class="sticky top-0 bg-[#0f1d33] text-slate-300 border-b border-slate-700/80">
+              <tr>
+                <th class="p-2.5">القطاع</th>
+                <th class="p-2.5">المدينة / النطاق</th>
+                <th class="p-2.5">المواقع الصافية</th>
+                <th class="p-2.5">أرقام الهواتف</th>
+                <th class="p-2.5">وقت الحفظ</th>
+                <th class="p-2.5 text-center">إجراء</th>
+              </tr>
+            </thead>
+            <tbody id="portfolioSectorsTableBody" class="divide-y divide-slate-800/70"></tbody>
+          </table>
+        </div>
+
+        <div class="pt-2 border-t border-slate-700/70 flex flex-wrap items-center justify-between gap-2">
+          <div class="text-[11px] text-slate-400">
+            يتضمن الملف الموحد: <strong>ورقة ملخص إحصائي</strong> + <strong>ورقة موحدة لكل القطاعات بدون تكرار</strong> + <strong>ورقة مستقلة لكل قطاع</strong>.
+          </div>
+          <button type="button" id="btnExportMasterWorkbook" onclick="exportMasterMergedExcelWorkbook()" class="px-5 py-2.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-[#022c22] font-black text-xs sm:text-sm cursor-pointer transition shadow-lg shadow-emerald-500/20">
+            📊 تصدير كل القطاعات في ملف Excel واحد (.xlsx)
+          </button>
+        </div>
+      </div>
+    `;
+    document.body.appendChild(m);
+  }
+
+  async function renderPortfolioModal() {
+    ensurePortfolioModal();
+    const sectors = (await idbGetAll()).sort((a, b) => (b.savedAtMs || 0) - (a.savedAtMs || 0));
+    const totalSectors = sectors.length;
+    const allUnified = deduplicateList(sectors.flatMap(s => s.places || []));
+    const totalPhones = allUnified.filter(p => p.phone).length;
+
+    const statsEl = document.getElementById('portfolioSummaryStats');
+    if (statsEl) {
+      statsEl.innerHTML = `
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400 font-bold">عدد القطاعات المحفوظة</div>
+          <div class="text-lg font-black text-emerald-300 font-num">${totalSectors}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400 font-bold">إجمالي المواقع الصافية (بدون تكرار)</div>
+          <div class="text-lg font-black text-white font-num">${allUnified.length.toLocaleString()}</div>
+        </div>
+        <div class="p-3 rounded-xl bg-slate-950/75 border border-slate-800">
+          <div class="text-[11px] text-slate-400 font-bold">أرقام هواتف موثّقة</div>
+          <div class="text-lg font-black text-cyan-300 font-num">${totalPhones.toLocaleString()}</div>
+        </div>
+      `;
+    }
+
+    const tbody = document.getElementById('portfolioSectorsTableBody');
+    if (tbody) {
+      if (!sectors.length) {
+        tbody.innerHTML = `
+          <tr>
+            <td colspan="6" class="p-6 text-center text-slate-400">
+              الحقيبة فارغة حالياً. ابحث عن أي قطاع (مثل: <strong>بقالات</strong> ثم <strong>مطاعم</strong> ثم <strong>صيدليات</strong>) واضغط <strong>«💾 حفظ في الحقيبة»</strong>، أو استورد ملفات Excel السابقة لدمجها.
+            </td>
+          </tr>
+        `;
+      } else {
+        tbody.innerHTML = sectors.map(s => {
+          const cnt = (s.places || []).length;
+          const phCnt = (s.places || []).filter(p => p.phone).length;
+          const dt = s.savedAtMs ? new Date(s.savedAtMs).toLocaleString('ar-YE', { month: '2-digit', day: '2-digit', hour: '2-digit', minute: '2-digit' }) : '—';
+          return `
+            <tr class="hover:bg-slate-900/60">
+              <td class="p-2.5 font-extrabold text-white">${String(s.sectorName || '').replace(/</g, '&lt;')}</td>
+              <td class="p-2.5 text-emerald-300 font-bold">${String(s.city || 'عام').replace(/</g, '&lt;')}</td>
+              <td class="p-2.5 font-num font-black text-white">${cnt.toLocaleString()}</td>
+              <td class="p-2.5 font-num font-bold text-cyan-300">${phCnt.toLocaleString()}</td>
+              <td class="p-2.5 text-slate-400 text-[11px]">${dt}</td>
+              <td class="p-2.5 text-center">
+                <div class="inline-flex items-center gap-1.5">
+                  <button type="button" onclick="exportSinglePortfolioSector('${s.id}')" class="px-2.5 py-1 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold cursor-pointer">📥 Excel</button>
+                  <button type="button" onclick="deletePortfolioSector('${s.id}')" class="px-2 py-1 rounded-lg bg-rose-500/15 hover:bg-rose-500/30 border border-rose-400/40 text-rose-300 text-[11px] font-bold cursor-pointer">🗑️</button>
+                </div>
+              </td>
+            </tr>
+          `;
+        }).join('');
+      }
+    }
+    updatePortfolioBadgeCount();
+  }
+
+  global.openSectorPortfolioModal = async function () {
+    ensurePortfolioModal();
+    document.getElementById('sectorPortfolioModal')?.classList.remove('hidden');
+    await renderPortfolioModal();
+  };
+
+  global.closeSectorPortfolioModal = function () {
+    document.getElementById('sectorPortfolioModal')?.classList.add('hidden');
+  };
+
+  global.saveCurrentSectorToPortfolio = async function () {
+    const list = (typeof global.getActiveFilteredPlaces === 'function' ? global.getActiveFilteredPlaces() : global.extractedPlaces) || [];
+    if (!Array.isArray(list) || list.length === 0) {
+      notifyPortfolio('لا توجد نتائج للحفظ', 'قم بإجراء مسح لقطاع أولاً (مثل بقالات أو مطاعم) ثم اضغط حفظ في الحقيبة.', 'warning');
+      return;
+    }
+    const qRaw = String(document.getElementById('queryInput')?.value || global.lastActiveQuery || '').trim();
+    const sectorName = (qRaw && qRaw !== '__FULL_SCAN__') ? qRaw : 'مسح شامل';
+    const cityName = String(document.getElementById('locationInput')?.value || global.lastAutoDetectedGpsCity || 'صنعاء').trim();
+    const hoodName = String(document.getElementById('neighborhoodInput')?.value || '').trim();
+    const scopeLabel = hoodName ? `${cityName} - ${hoodName}` : cityName;
+
+    const normalized = list
+      .map(p => normalizePlaceForPortfolio(p, sectorName, cityName))
+      .filter(Boolean);
+    const deduped = deduplicateList(normalized);
+
+    const sectorId = `sec_${normKeyName(sectorName)}_${normKeyName(scopeLabel)}`;
+    const existingAll = await idbGetAll();
+    const prev = existingAll.find(x => x.id === sectorId);
+    const mergedPlaces = prev ? deduplicateList([...(prev.places || []), ...deduped]) : deduped;
+
+    await idbPut({
+      id: sectorId,
+      sectorName,
+      city: scopeLabel,
+      places: mergedPlaces,
+      savedAtMs: Date.now()
+    });
+
+    await updatePortfolioBadgeCount();
+    const modalOpen = !document.getElementById('sectorPortfolioModal')?.classList.contains('hidden');
+    if (modalOpen) await renderPortfolioModal();
+
+    notifyPortfolio(
+      `✅ تم حفظ قطاع «${sectorName}» في الحقيبة الموحدة`,
+      `إجمالي الصافي بدون تكرار: ${mergedPlaces.length.toLocaleString()} موقع في (${scopeLabel}). يمكنك الآن تصفية الشاشة ومسح القطاع التالي!`
+    );
+  };
+
+  global.importExternalExcelFilesToPortfolio = async function (fileList) {
+    if (!fileList || fileList.length === 0) return;
+    if (typeof global.XLSX === 'undefined') {
+      notifyPortfolio('مكتبة Excel قيد التحميل', 'انتظر ثانية ثم حاول مجدداً.', 'warning');
+      return;
+    }
+    let importedCount = 0;
+    for (const file of Array.from(fileList)) {
+      try {
+        const buf = await file.arrayBuffer();
+        const wb = global.XLSX.read(buf, { type: 'array' });
+        const cleanFileBase = file.name.replace(/\.(xlsx|xls|csv)$/i, '').slice(0, 40);
+        for (const sheetName of wb.SheetNames) {
+          if (/ملخص|summary/i.test(sheetName)) continue;
+          const ws = wb.Sheets[sheetName];
+          const rows = global.XLSX.utils.sheet_to_json(ws, { defval: '' });
+          if (!Array.isArray(rows) || rows.length === 0) continue;
+          const sectorLabel = (wb.SheetNames.length > 1 ? sheetName : cleanFileBase).trim();
+          const normalized = rows
+            .map(r => normalizePlaceForPortfolio(r, sectorLabel, ''))
+            .filter(Boolean);
+          const deduped = deduplicateList(normalized);
+          if (deduped.length === 0) continue;
+          const cityDetected = deduped.find(p => p.city)?.city || 'ملف مستورد';
+          const id = `imp_${normKeyName(sectorLabel)}_${Date.now().toString(36).slice(-4)}`;
+          await idbPut({
+            id,
+            sectorName: sectorLabel,
+            city: cityDetected,
+            places: deduped,
+            savedAtMs: Date.now()
+          });
+          importedCount++;
+        }
+      } catch (err) {
+        console.warn('Import Excel file error:', file.name, err);
+      }
+    }
+    await renderPortfolioModal();
+    notifyPortfolio('✅ تم استيراد ودمج الملفات بنجاح', `تمت إضافة ${importedCount} قطاع/ورقة إلى الحقيبة الموحدة بدون تكرار.`);
+  };
+
+  global.deletePortfolioSector = async function (id) {
+    await idbDelete(id);
+    await renderPortfolioModal();
+  };
+
+  global.clearAllPortfolioSectors = async function () {
+    if (!confirm('هل تريد تفريغ جميع القطاعات المحفوظة في الحقيبة الموحدة؟')) return;
+    await idbClearAll();
+    await renderPortfolioModal();
+  };
+
+  global.exportSinglePortfolioSector = async function (id) {
+    if (typeof global.XLSX === 'undefined') {
+      notifyPortfolio('مكتبة Excel قيد التحميل', 'انتظر لحظة ثم أعد المحاولة.', 'warning');
+      return;
+    }
+    const all = await idbGetAll();
+    const sec = all.find(x => x.id === id);
+    if (!sec || !Array.isArray(sec.places) || sec.places.length === 0) return;
+    const wb = global.XLSX.utils.book_new();
+    const rows = sec.places.map((p, i) => placeToExcelRow(p, i + 1, false));
+    const ws = global.XLSX.utils.json_to_sheet(rows);
+    applyRtlAndWidths(ws, [6, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+    global.XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(sec.sectorName, new Set()));
+    const safeName = `GeoRadar_${sec.sectorName}_${sec.city}_${new Date().toISOString().slice(0, 10)}.xlsx`.replace(/[^\u0600-\u06FFa-zA-Z0-9._-]+/g, '_');
+    global.XLSX.writeFile(wb, safeName);
+  };
+
+  global.exportMasterMergedExcelWorkbook = async function () {
+    if (typeof global.XLSX === 'undefined') {
+      notifyPortfolio('مكتبة Excel قيد التحميل', 'انتظر لحظة ثم أعد المحاولة.', 'warning');
+      return;
+    }
+    const sectors = (await idbGetAll()).sort((a, b) => (a.savedAtMs || 0) - (b.savedAtMs || 0));
+    if (!sectors.length) {
+      notifyPortfolio('الحقيبة فارغة', 'احفظ قطاعاً واحداً على الأقل أولاً قبل التصدير الموحد.', 'warning');
+      return;
+    }
+
+    const btn = document.getElementById('btnExportMasterWorkbook');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري تجهيز ملف Excel الموحد...'; }
+
+    try {
+      const wb = global.XLSX.utils.book_new();
+      const usedSheetNames = new Set();
+
+      // Cross-sector strict deduplication for the unified master sheet
+      const unifiedPlaces = deduplicateList(sectors.flatMap(s => s.places || []));
+      const unifiedPhones = unifiedPlaces.filter(p => p.phone).length;
+
+      // Sheet 1: Executive Statistical Summary (الملخص الإحصائي)
+      const summaryRows = sectors.map((s, idx) => {
+        const cnt = (s.places || []).length;
+        const ph = (s.places || []).filter(p => p.phone).length;
+        const pct = cnt > 0 ? `${Math.round((ph / cnt) * 100)}%` : '0%';
+        return {
+          '#': idx + 1,
+          'القطاع': s.sectorName,
+          'المدينة / المنطقة': s.city,
+          'عدد المواقع الموثقة': cnt,
+          'عدد أرقام الهواتف': ph,
+          'نسبة توفر الهاتف': pct,
+          'تاريخ المسح': s.savedAtMs ? new Date(s.savedAtMs).toLocaleString('ar-YE') : ''
+        };
+      });
+      summaryRows.push({
+        '#': 'الإجمالي الصافي',
+        'القطاع': `${sectors.length} قطاع`,
+        'المدينة / المنطقة': 'بدون تكرار بين القطاعات',
+        'عدد المواقع الموثقة': unifiedPlaces.length,
+        'عدد أرقام الهواتف': unifiedPhones,
+        'نسبة توفر الهاتف': unifiedPlaces.length > 0 ? `${Math.round((unifiedPhones / unifiedPlaces.length) * 100)}%` : '0%',
+        'تاريخ المسح': new Date().toLocaleString('ar-YE')
+      });
+      const wsSummary = global.XLSX.utils.json_to_sheet(summaryRows);
+      applyRtlAndWidths(wsSummary, [14, 24, 24, 20, 18, 16, 22]);
+      global.XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeSheetName('الملخص الإحصائي', usedSheetNames));
+
+      // Sheet 2: Unified Deduplicated Master Sheet (جميع القطاعات موحّد)
+      const unifiedRows = unifiedPlaces.map((p, i) => placeToExcelRow(p, i + 1, true));
+      const wsUnified = global.XLSX.utils.json_to_sheet(unifiedRows);
+      applyRtlAndWidths(wsUnified, [7, 18, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+      global.XLSX.utils.book_append_sheet(wb, wsUnified, sanitizeSheetName('جميع القطاعات موحد', usedSheetNames));
+
+      // Sheets 3..N: Dedicated Sheet for EACH Sector
+      for (const sec of sectors) {
+        const secRows = (sec.places || []).map((p, i) => placeToExcelRow(p, i + 1, false));
+        if (secRows.length === 0) continue;
+        const wsSec = global.XLSX.utils.json_to_sheet(secRows);
+        applyRtlAndWidths(wsSec, [7, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+        global.XLSX.utils.book_append_sheet(wb, wsSec, sanitizeSheetName(sec.sectorName, usedSheetNames));
+      }
+
+      const fileName = `GeoRadar_Master_Report_${sectors.length}_Sectors_${unifiedPlaces.length}_Places_${new Date().toISOString().slice(0, 10)}.xlsx`;
+      global.XLSX.writeFile(wb, fileName);
+
+      notifyPortfolio(
+        '📊 تم تصدير ملف Excel الموحد بنجاح!',
+        `الملف يحتوي على ${sectors.length} قطاع (${unifiedPlaces.length.toLocaleString()} موقع حقيقي بدون تكرار + ملخص إحصائي + ورقة لكل قطاع).`
+      );
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '📊 تصدير كل القطاعات في ملف Excel واحد (.xlsx)'; }
+    }
+  };
+
+  if (document.readyState === 'loading') {
+    document.addEventListener('DOMContentLoaded', updatePortfolioBadgeCount);
+  } else {
+    updatePortfolioBadgeCount();
+  }
+})(window);

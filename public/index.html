@@ -323,6 +323,8 @@
   <script defer src="https://cdnjs.cloudflare.com/ajax/libs/xlsx/0.18.5/xlsx.full.min.js"></script>
   <!-- Unified Professional Excel Export Formatter (RTL, Auto-Fit, Hyperlinks) -->
   <script defer src="./js/excel-export-helper.js"></script>
+  <!-- Multi-Sector Excel Portfolio & Master Workbook Merger -->
+  <script defer src="./js/sector-excel-portfolio.js?v=1"></script>
   <!-- Canvas Confetti -->
   <script defer src="https://cdn.jsdelivr.net/npm/canvas-confetti@1.6.0/dist/confetti.browser.min.js"></script>
 
@@ -5030,6 +5032,27 @@
               >
                 <i data-lucide="file-spreadsheet" class="w-3.5 h-3.5 shrink-0"></i>
                 <span>تصدير Excel</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="saveCurrentSectorToPortfolio()"
+                title="حفظ نتائج هذا القطاع في الحقيبة الموحدة لدمج جميع القطاعات لاحقاً في ملف Excel واحد"
+                class="min-h-[34px] px-3 py-1.5 rounded-lg bg-cyan-500/15 hover:bg-cyan-500/30 border border-cyan-400/45 text-cyan-200 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+              >
+                <span>💾</span>
+                <span>حفظ للحقيبة</span>
+              </button>
+
+              <button
+                type="button"
+                onclick="openSectorPortfolioModal()"
+                title="فتح حقيبة القطاعات ودمجها جميعاً في ملف Excel واحد متعدد الأوراق"
+                class="min-h-[34px] px-3 py-1.5 rounded-lg bg-amber-500/15 hover:bg-amber-500/30 border border-amber-400/45 text-amber-200 text-xs font-extrabold inline-flex items-center justify-center gap-1.5 cursor-pointer transition whitespace-nowrap shrink-0"
+              >
+                <span>📦</span>
+                <span>الحقيبة الموحدة</span>
+                <span id="portfolioCountBadge" class="px-1.5 py-0.5 rounded-full bg-amber-400/25 text-amber-100 text-[10px] font-black font-num">0</span>
               </button>
 
               <button

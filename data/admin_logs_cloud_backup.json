@@ -703,8 +703,8 @@
         }
       ],
       "ip": "82.114.181.70",
-      "connectionStatus": "live",
-      "liveStatus": "live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "lastLat": 15.34023512277466,
       "lastLon": 44.19186380910894,

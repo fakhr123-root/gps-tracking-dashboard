@@ -2225,7 +2225,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     // just because its long name mentions another keyword (e.g. "مهندس نيابة ومحكمة المرور" or "أمام الصيدلية الخضراء")!
     const PRIMARY_CAT_CONFLICTS = [
       { id: 'auto', qRx: /(ورشه|صيانه\s*سيار|سمكره|بنشر|ميكانيك|قطع\s*غيار|سيار|مغسله\s*سيار|car|auto|mechanic|repair)/i, catRx: /(ورشه\s*اصلاح\s*سيار|اصلاح\s*سيار|ميكانيك|سمكره|بنشر|قطع\s*غيار\s*سيار|معرض\s*سيار|auto\s*repair|car\s*repair|mechanic)/i },
-      { id: 'food', qRx: /(مطعم|مطاعم|كافي|مقه|بوفي|مخبز|حلويات|شواي|restaur|cafe|bakery|food)/i, catRx: /(مطعم|مقهي|كافيه|مخبز|متجر\s*حلويات|وجبات\s*سريعه|restaurant|cafe|bakery|fast\s*food)/i },
+      { id: 'restaurant', qRx: /(مطعم|مطاعم|مطبخ|بوفي|شواي|مندي|بروست|شاورم|بيتزا|برجر|وجبات|restaur|fast\s*food|grill|pizza|burger)/i, catRx: /(مطعم|وجبات\s*سريعه|restaurant|fast\s*food)/i },
+      { id: 'cafe', qRx: /(كافي|كوفي|مقه|قهو|محمص|شاي|عصائر|cafe|coffee|tea|juice)/i, catRx: /(مقهي|كافيه|مقهى|محمصه\s*قهوه|cafe|coffee\s*shop)/i },
+      { id: 'bakery', qRx: /(مخبز|مخابز|فرن|افران|حلوي|كيك|معجن|فطائر|bakery|pastry|sweet)/i, catRx: /(مخبز|متجر\s*حلويات|bakery|pastry)/i },
       { id: 'pharmacy', qRx: /(صيدل|فارما|دواء|ادوي|pharm|drug)/i, catRx: /(صيدليه|صيدليات|pharmacy|drugstore)/i },
       { id: 'grocery', qRx: /(بقال|تموين|سوبر|ماركت|غذائ|دكان|groc|supermarket)/i, catRx: /(متجر\s*بقاله|سوبرماركت|سوبر\s*ماركت|ميني\s*ماركت|grocery|supermarket|convenience)/i },
       { id: 'medical', qRx: /(مستشف|عياد|طبي|مختبر|اسنان|دكتور|hosp|clinic|medic|dent)/i, catRx: /(مستشفي|عياده|مركز\s*طبي|مختبر|طبيب|اسنان|hospital|clinic|dentist|doctor)/i },
@@ -2400,17 +2402,49 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       return hasAny(combinedText, medKeywords);
     }
 
-    // Domain 5: Restaurants, Cafes, Bakeries & Fast Food (مطعم، كافيه، بوفية، مندي، بروست)
-    if (q.includes('مطعم') || q.includes('مطاعم') || q.includes('وجبات') || q.includes('بروست') || q.includes('مطبخ') || q.includes('مندي') || q.includes('بوفيه') || q.includes('شاورما') || q.includes('كافيه') || q.includes('مقهي')) {
+    // Domain 5A: Cafes, Coffee Shops & Roasteries ONLY (كافيهات، مقاهي، كوفي شوب، محمصة قهوة — strictly excludes Restaurants & Bakeries!)
+    if ((q.includes('كافيه') || q.includes('كافي') || q.includes('مقهي') || q.includes('مقاهي') || q.includes('كوفي') || q.includes('قهوه') || q.includes('محمصه') || q.includes('cafe') || q.includes('coffee')) && !q.includes('مطعم') && !q.includes('مطاعم')) {
+      const cafeStrongNameTokens = ['كافيه', 'كوفي', 'مقهي', 'مقهى', 'مقاهي', 'قهوه', 'محمصه', 'اسبريسو', 'لاتيه', 'موكا', 'شاي', 'بون', 'بن ', 'cafe', 'coffee', 'espresso', 'roaster', 'tea house', 'lounge'];
+      const nonCafeFoodAndOtherNoise = [
+        'مطعم', 'مطاعم', 'مطبخ', 'مطابخ', 'مندي', 'مظبي', 'حنيذ', 'بروست', 'شوايه', 'شاورما', 'فوال', 'بوفيه', 'مشويات', 'اسماك', 'بحري', 'مضغوط', 'سلتة', 'سلته', 'فحسه', 'عصيد', 'برجر', 'بيتزا', 'فروج', 'مطبق', 'مخبز', 'مخابز', 'افران', 'فرن',
+        'قات', 'محكمه', 'صيدليه', 'مستشفي', 'عياده', 'دكتور', 'عبايات', 'ملابس', 'ورشه', 'بنشر', 'انترنت', 'مفروشات', 'ادويه', 'بقاله', 'تموينات', 'سوبرماركت', 'سوبر ماركت', 'معهد', 'مدرسه', 'شركه', 'شركة', 'مؤسسه', 'محامي', 'فندق', 'حلاق', 'صالون'
+      ];
+      if (hasAny(nName, nonCafeFoodAndOtherNoise) && !hasAny(nName, cafeStrongNameTokens)) {
+        return false;
+      }
+      if (primaryCat && /(مطعم|وجبات\s*سريعه|مخبز|restaurant|fast\s*food|bakery)/i.test(primaryCat) && !hasAny(nName, cafeStrongNameTokens)) {
+        return false;
+      }
+      const cafeKeywords = [
+        'كافيه', 'كافيهات', 'كوفي', 'كوفي شوب', 'مقهي', 'مقهى', 'مقاهي', 'قهوه', 'محمصه', 'اسبريسو', 'لاتيه', 'موكا', 'كابتشينو', 'شاي', 'عصائر', 'لاونج', 'بون',
+        'cafe', 'coffee', 'coffee shop', 'espresso', 'roastery', 'tea', 'juice bar', 'lounge'
+      ];
+      if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), cafeKeywords);
+      return hasAny(combinedText, cafeKeywords);
+    }
+
+    // Domain 5B: Bakeries, Pastry & Sweets ONLY (مخابز، أفران، حلويات، كيك، معجنات — excludes Restaurants & Cafes)
+    if ((q.includes('مخبز') || q.includes('مخابز') || q.includes('فرن') || q.includes('افران') || q.includes('حلويات') || q.includes('كيك') || q.includes('معجنات') || q.includes('bakery') || q.includes('pastry')) && !q.includes('مطعم') && !q.includes('مطاعم')) {
+      const bakeryStrongTokens = ['مخبز', 'مخابز', 'فرن', 'افران', 'حلويات', 'كيك', 'تورته', 'معجنات', 'فطائر', 'بقلاوه', 'كنافه', 'بسبوسه', 'معمول', 'bakery', 'pastry', 'sweets', 'cake', 'patisserie'];
+      const nonBakeryNoise = ['مطعم', 'مطاعم', 'مطبخ', 'مندي', 'بروست', 'شاورما', 'فوال', 'بقاله', 'تموينات', 'صيدليه', 'مستشفي', 'ورشه', 'ملابس', 'فندق', 'شركه'];
+      if (hasAny(nName, nonBakeryNoise) && !hasAny(nName, bakeryStrongTokens)) {
+        return false;
+      }
+      if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), bakeryStrongTokens);
+      return hasAny(combinedText, bakeryStrongTokens);
+    }
+
+    // Domain 5C: Restaurants & Fast Food ONLY (مطعم، مطاعم، بوفية، مندي، بروست، شاورما)
+    if (q.includes('مطعم') || q.includes('مطاعم') || q.includes('وجبات') || q.includes('بروست') || q.includes('مطبخ') || q.includes('مندي') || q.includes('بوفيه') || q.includes('شاورما') || q.includes('restaurant') || q.includes('fast food')) {
       const unrelatedFoodNoise = ['قات', 'محكمه', 'صيدليه', 'مستشفي', 'عياده', 'دكتور', 'عبايات', 'ملابس', 'ورشه', 'بنشر', 'اماديوس نت', 'انترنت', 'مفروشات', 'ادويه', 'بقاله', 'تموينات', 'معهد', 'مدرسه', 'شركه', 'شركة', 'مؤسسه', 'محامي'];
-      if (hasAny(nName, unrelatedFoodNoise) && !hasAny(nName, ['مطعم', 'مطاعم', 'مطبخ', 'كافيه', 'مقهي', 'بوفيه', 'شاورما', 'بروست', 'مندي', 'كافتيريا'])) {
+      if (hasAny(nName, unrelatedFoodNoise) && !hasAny(nName, ['مطعم', 'مطاعم', 'مطبخ', 'بوفيه', 'شاورما', 'بروست', 'مندي', 'كافتيريا'])) {
         return false;
       }
       const foodKeywords = [
         'مطعم', 'مطاعم', 'مطبخ', 'مطابخ', 'مندي', 'مظبي', 'حنيذ', 'بروست', 'شوايه',
         'شاورما', 'فطائر', 'بيتزا', 'برجر', 'وجبات', 'ماكولات', 'مأكولات', 'كافتيريا',
-        'كافيه', 'مقهي', 'مقهى', 'قهوه', 'فوال', 'بوفيه', 'مشويات', 'اسماك', 'بحري', 'عصائر', 'بطاطا', 'عصيد',
-        'restaurant', 'cafe', 'coffee', 'fast food', 'grill', 'pizza', 'burger', 'kitchen', 'diner', 'bistro'
+        'فوال', 'بوفيه', 'مشويات', 'اسماك', 'بحري', 'بطاطا', 'عصيد', 'سلتة', 'سلته', 'فحسه',
+        'restaurant', 'fast food', 'grill', 'pizza', 'burger', 'kitchen', 'diner', 'bistro'
       ];
       if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), foodKeywords);
       return hasAny(combinedText, foodKeywords);
@@ -3870,7 +3904,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       const qL = normAr(stdQuery);
       if (/صيدل|فارما|دواء|ادوي|pharm|drug/.test(qL)) fastIndexPreFilterRx = /صيدل|فارما|دواء|أدوي|ادوي|pharm|drug|chem/i;
       else if (/بقال|تموين|سوبر|ماركت|غذائ|دكان|groc|supermarket/.test(qL)) fastIndexPreFilterRx = /بقال|تموين|سوبر|ماركت|غذائ|دكان|كشك|ارزاق|أرزاق|groc|market|convenience/i;
-      else if (/مطعم|مطاعم|كافي|مقه|بوفي|مخبز|restaur|cafe|bakery/.test(qL)) fastIndexPreFilterRx = /مطعم|مطاعم|كافي|كوفي|مقه|بوفي|مخبز|شواي|مندي|مضغوط|حلويات|restaur|cafe|coffee|bakery/i;
+      else if (/كافي|كوفي|مقه|قهو|محمص|cafe|coffee|espresso|roast/.test(qL) && !/مطعم|مطاعم/.test(qL)) fastIndexPreFilterRx = /كافي|كوفي|مقه|قهو|محمص|اسبريسو|لاونج|شاي|عصائر|cafe|coffee|espresso|roast|lounge/i;
+      else if (/مخبز|مخابز|فرن|أفران|افران|حلوي|كيك|معجن|bakery|pastry|sweet/.test(qL) && !/مطعم|مطاعم/.test(qL)) fastIndexPreFilterRx = /مخبز|مخابز|فرن|أفران|افران|حلوي|حلويات|كيك|معجن|فطائر|بقلاو|كناف|bakery|pastry|sweet|cake/i;
+      else if (/مطعم|مطاعم|بوفي|شواي|مندي|بروست|شاورم|بيتزا|برجر|restaur|fast\s*food|grill/.test(qL)) fastIndexPreFilterRx = /مطعم|مطاعم|مطبخ|بوفي|شواي|مندي|مضغوط|مظبي|حنيذ|بروست|شاورم|بيتزا|برجر|وجبات|فوال|مشويات|restaur|grill|pizza|burger|kitchen|diner/i;
       else if (/مستشف|عياد|طبي|مختبر|اسنان|أسنان|hosp|clinic|medic|dent/.test(qL)) fastIndexPreFilterRx = /مستشف|عياد|طب|مختبر|أشع|اشع|أسنان|اسنان|دكتور|hosp|clinic|medic|dent|lab/i;
       else if (/فندق|فنادق|منتجع|شقق|hotel|resort/.test(qL)) fastIndexPreFilterRx = /فندق|فنادق|منتجع|شقق|أجنح|اجنح|استراح|hotel|resort|apart/i;
       else if (/بنك|بنوك|مصرف|صراف|تحويل|bank|exchang/.test(qL)) fastIndexPreFilterRx = /بنك|بنوك|مصرف|صراف|تحويل|كريمي|النجم|امتياز|bank|exchang|atm/i;

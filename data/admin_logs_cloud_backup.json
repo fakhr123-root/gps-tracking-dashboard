@@ -10,7 +10,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T19:25:59.913Z",
-      "updatedAt": "2026-12-16T19:47:17.694Z",
+      "updatedAt": 1797450437694,
       "lat": 15.340210945523086,
       "lng": 44.19177976277132,
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
@@ -1272,18 +1272,6 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:47:14.228Z"
-        },
-        {
-          "lat": 15.340211,
-          "lng": 44.19178,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 102,
-          "status": "background_live",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T19:47:16.944Z",
-          "lastConfirmedAt": "2026-12-16T19:47:17.694Z"
         }
       ],
       "ip": "82.114.181.70",
@@ -1424,7 +1412,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T19:36:58.185Z",
-      "lastSeen": 1797450437694,
+      "lastSeen": "2026-12-16T19:47:17.694Z",
       "pageViews": 4,
       "loginCount": 4,
       "searchesCount": 14,
@@ -1599,8 +1587,8 @@
       "isBanned": false,
       "localIp": "",
       "asn": "AS30873",
-      "connectionStatus": "background_live",
-      "liveStatus": "background_live",
+      "connectionStatus": "online",
+      "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
       "lastHeartbeatAt": "2026-12-16T19:47:17.694Z",
@@ -2861,18 +2849,6 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T19:47:14.228Z",
-          "lastConfirmedAt": "2026-12-16T19:47:15.284Z"
-        },
-        {
-          "lat": 15.340211,
-          "lng": 44.19178,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 102,
-          "status": "background_live",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T19:47:16.944Z",
           "lastConfirmedAt": "2026-12-16T19:47:17.694Z"
         }
       ],

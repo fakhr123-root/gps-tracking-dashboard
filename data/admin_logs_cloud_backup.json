@@ -10,7 +10,7 @@
       "searchQuota": 999999,
       "suspended": false,
       "createdAt": "2026-12-16T21:26:54.354Z",
-      "updatedAt": "2026-12-16T21:28:28.852Z",
+      "updatedAt": "2026-12-16T21:29:10.282Z",
       "lat": 15.340137,
       "lng": 44.191831,
       "lastLat": 15.340137,
@@ -32,7 +32,7 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:27:26.450Z",
-          "lastConfirmedAt": "2026-12-16T21:28:28.852Z"
+          "lastConfirmedAt": "2026-12-16T21:29:10.282Z"
         }
       ],
       "loginHistory": [
@@ -61,9 +61,9 @@
       "liveStatus": "gps_off",
       "gpsEnabled": false,
       "gpsClosedAt": "2026-12-16T21:27:25.862Z",
-      "lastHeartbeatAt": "2026-12-16T21:28:28.852Z",
-      "lastSeen": 1797456508852,
-      "lastSeenMs": 1797456508852,
+      "lastHeartbeatAt": "2026-12-16T21:29:10.282Z",
+      "lastSeen": 1797456550282,
+      "lastSeenMs": 1797456550282,
       "ip": "82.114.181.70",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "batteryLevel": 99,
@@ -769,7 +769,7 @@
       "locationSource": "GPS",
       "device": "لابتوب / كمبيوتر (Windows 10/11) • Chrome (1536x864)",
       "firstSeen": "2026-12-16T21:26:54.354Z",
-      "lastSeen": 1797456508852,
+      "lastSeen": 1797456550282,
       "pageViews": 1,
       "loginCount": 1,
       "searchesCount": 0,
@@ -810,7 +810,7 @@
           "distanceMeters": 0,
           "speedKmh": 0,
           "timestamp": "2026-12-16T21:27:26.450Z",
-          "lastConfirmedAt": "2026-12-16T21:28:28.852Z"
+          "lastConfirmedAt": "2026-12-16T21:29:10.282Z"
         }
       ],
       "status": "gps_off",
@@ -820,8 +820,8 @@
       "liveStatus": "gps_off",
       "gpsEnabled": false,
       "gpsClosedAt": "2026-12-16T21:27:25.862Z",
-      "lastHeartbeatAt": "2026-12-16T21:28:28.852Z",
-      "lastSeenMs": 1797456508852,
+      "lastHeartbeatAt": "2026-12-16T21:29:10.282Z",
+      "lastSeenMs": 1797456550282,
       "batteryLevel": 99,
       "batteryCharging": true,
       "networkType": "4G"

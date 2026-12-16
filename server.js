@@ -4024,7 +4024,8 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         sendEvent('place', item);
       } else {
         seedBatchBuffer.push(item);
-        if (seedBatchBuffer.length >= 300) {
+        // Keep SSE frames small (~15KB / 35 places) so mobile networks & Render proxies NEVER drop giant 180KB frames!
+        if (seedBatchBuffer.length >= 35) {
           sendEvent('places_batch', seedBatchBuffer);
           seedBatchBuffer = [];
           await new Promise(r => setImmediate(r));

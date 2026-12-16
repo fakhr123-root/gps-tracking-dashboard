@@ -126,17 +126,17 @@
     },
     "2": {
       "username": "@2",
-      "passwordHash": "$2b$10$8CrjJE644839EoAP8FnCx.Lhyziq24iFHkr7YIwY7X1qO9PWqdZYu",
+      "passwordHash": "$2b$10$6G7V9cir/SQHVL0cM54BCuDma2Xw8BFiJPaUKypu/4VK8.Nzo3YtW",
       "hasLoggedIn": true,
       "searchQuota": 1000,
       "isBanned": false,
       "suspended": false,
       "createdAt": "2026-12-16T20:54:09.380Z",
-      "updatedAt": "2026-12-16T21:36:02.021Z",
-      "lat": 15.3403056,
-      "lng": 44.1922878,
-      "lastLat": 15.3403056,
-      "lastLon": 44.1922878,
+      "updatedAt": "2026-12-16T22:09:08.050Z",
+      "lat": 15.3402228,
+      "lng": 44.192114,
+      "lastLat": 15.3402228,
+      "lastLon": 44.192114,
       "city": "صنعاء",
       "country": "اليمن",
       "region": "شارع بغداد",
@@ -595,32 +595,7 @@
           "status": "online",
           "distanceMeters": 1,
           "speedKmh": 0,
-          "timestamp": "2026-12-16T21:34:10.148Z",
-          "lastConfirmedAt": "2026-12-16T21:34:13.456Z"
-        },
-        {
-          "lat": 15.340128,
-          "lng": 44.19186,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 6,
-          "status": "gps_off",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T21:34:18.007Z",
-          "lastConfirmedAt": "2026-12-16T21:34:18.051Z"
-        },
-        {
-          "lat": 15.340128,
-          "lng": 44.19186,
-          "city": "صنعاء",
-          "region": "شارع بغداد",
-          "accuracy": 6,
-          "status": "online",
-          "distanceMeters": 0,
-          "speedKmh": 0,
-          "timestamp": "2026-12-16T21:34:18.186Z",
-          "lastConfirmedAt": "2026-12-16T21:34:43.356Z"
+          "timestamp": "2026-12-16T21:34:10.148Z"
         },
         {
           "lat": 15.340231,
@@ -631,8 +606,7 @@
           "status": "online",
           "distanceMeters": 29,
           "speedKmh": 3.8,
-          "timestamp": "2026-12-16T21:34:45.950Z",
-          "lastConfirmedAt": "2026-12-16T21:35:38.250Z"
+          "timestamp": "2026-12-16T21:34:45.950Z"
         },
         {
           "lat": 15.340282,
@@ -643,11 +617,52 @@
           "status": "online",
           "distanceMeters": 12,
           "speedKmh": 0.8,
-          "timestamp": "2026-12-16T21:35:38.347Z",
-          "lastConfirmedAt": "2026-12-16T21:36:02.021Z"
+          "timestamp": "2026-12-16T21:35:38.347Z"
+        },
+        {
+          "lat": 15.340306,
+          "lng": 44.192288,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 5,
+          "status": "online",
+          "distanceMeters": 9,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T22:08:25.121Z",
+          "lastConfirmedAt": "2026-12-16T22:08:29.155Z"
+        },
+        {
+          "lat": 15.340239,
+          "lng": 44.192121,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 13,
+          "status": "online",
+          "distanceMeters": 19,
+          "speedKmh": 13.1,
+          "timestamp": "2026-12-16T22:08:30.471Z",
+          "lastConfirmedAt": "2026-12-16T22:09:08.050Z"
         }
       ],
       "loginHistory": [
+        {
+          "id": "lh_1797458906648_6329",
+          "loginAt": "2026-12-16T22:08:26.648Z",
+          "loginAtMs": 1797458906648,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١٠:٠٨:٢٦ م",
+          "lat": 15.340306,
+          "lng": 44.192288,
+          "accuracy": 5,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "gpsConfirmedAt": "2026-12-16T22:08:29.145Z"
+        },
         {
           "id": "lh_1797456850946_6297",
           "loginAt": "2026-12-16T21:34:10.946Z",
@@ -853,15 +868,15 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T21:36:02.021Z",
-      "lastSeen": 1797456962021,
-      "lastSeenMs": 1797456962021,
-      "batteryLevel": 38,
+      "lastHeartbeatAt": "2026-12-16T22:09:08.050Z",
+      "lastSeen": 1797458948050,
+      "lastSeenMs": 1797458948050,
+      "batteryLevel": 50,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
       "ip": "82.114.181.70",
       "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
-      "lastLoginAt": "2026-12-16T21:34:10.946Z"
+      "lastLoginAt": "2026-12-16T22:08:26.648Z"
     }
   },
   "visitors": [
@@ -881,8 +896,8 @@
       "region": "شارع بغداد",
       "locationName": "صنعاء - شارع بغداد",
       "isp": "يمن نت للاتصالات (YemenNet)",
-      "lat": 15.3403056,
-      "lng": 44.1922878,
+      "lat": 15.3402228,
+      "lng": 44.192114,
       "accuracy": 5,
       "locationSource": "GPS",
       "status": "online",
@@ -892,18 +907,26 @@
       "liveStatus": "online",
       "gpsEnabled": true,
       "gpsClosedAt": null,
-      "lastHeartbeatAt": "2026-12-16T21:36:02.021Z",
-      "batteryLevel": 38,
+      "lastHeartbeatAt": "2026-12-16T22:09:08.050Z",
+      "batteryLevel": 50,
       "batteryCharging": true,
       "networkType": "Wi-Fi (4G)",
       "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
       "firstSeen": "2026-12-16T20:54:09.380Z",
-      "lastSeen": 1797456962021,
-      "lastSeenMs": 1797456962021,
-      "pageViews": 13,
-      "loginCount": 13,
-      "searchesCount": 10,
+      "lastSeen": 1797458948050,
+      "lastSeenMs": 1797458948050,
+      "pageViews": 14,
+      "loginCount": 14,
+      "searchesCount": 11,
       "sessionSearches": [
+        {
+          "id": "srch_1797458936056_5370",
+          "query": "مخابز",
+          "targetLocation": "صنعاء",
+          "targetNeighborhood": "كامل المدينة",
+          "resultsCount": 0,
+          "timestamp": "2026-12-16T22:08:57.350Z"
+        },
         {
           "id": "srch_1797456062931_1162",
           "query": "مخابز",
@@ -1717,9 +1740,50 @@
           "speedKmh": 0.8,
           "timestamp": "2026-12-16T21:35:38.347Z",
           "lastConfirmedAt": "2026-12-16T21:36:02.021Z"
+        },
+        {
+          "lat": 15.340306,
+          "lng": 44.192288,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 5,
+          "status": "online",
+          "distanceMeters": 9,
+          "speedKmh": 0,
+          "timestamp": "2026-12-16T22:08:25.121Z",
+          "lastConfirmedAt": "2026-12-16T22:08:29.155Z"
+        },
+        {
+          "lat": 15.340239,
+          "lng": 44.192121,
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "accuracy": 13,
+          "status": "online",
+          "distanceMeters": 19,
+          "speedKmh": 13.1,
+          "timestamp": "2026-12-16T22:08:30.471Z",
+          "lastConfirmedAt": "2026-12-16T22:09:08.050Z"
         }
       ],
       "previousLogs": [
+        {
+          "archivedAt": "2026-12-16T22:08:26.648Z",
+          "previousLastSeen": 1797458905150,
+          "visitorName": "@2",
+          "username": "@2",
+          "accountPassword": "",
+          "ip": "82.114.181.70",
+          "localIp": "192.168.60.77",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "locationName": "صنعاء - شارع بغداد",
+          "lat": 15.3403056,
+          "lng": 44.1922878,
+          "locationSource": "GPS",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)"
+        },
         {
           "archivedAt": "2026-12-16T21:34:10.946Z",
           "previousLastSeen": 1797456850653,
@@ -1927,6 +1991,24 @@
       ],
       "loginHistory": [
         {
+          "id": "lh_1797458906648_6329",
+          "loginAt": "2026-12-16T22:08:26.648Z",
+          "loginAtMs": 1797458906648,
+          "loginAtDisplay": "١٦‏/١٢‏/٢٠٢٦، ١٠:٠٨:٢٦ م",
+          "lat": 15.340306,
+          "lng": 44.192288,
+          "accuracy": 5,
+          "source": "GPS",
+          "city": "صنعاء",
+          "region": "شارع بغداد",
+          "country": "اليمن",
+          "locationName": "صنعاء - شارع بغداد",
+          "ip": "82.114.181.70",
+          "device": "هاتف شاومي / ريدمي (Xiaomi Redmi Note 13 5G - Android 15) • Chrome (393x873)",
+          "isp": "يمن نت للاتصالات (YemenNet)",
+          "gpsConfirmedAt": "2026-12-16T22:08:29.145Z"
+        },
+        {
           "id": "lh_1797456850946_6297",
           "loginAt": "2026-12-16T21:34:10.946Z",
           "loginAtMs": 1797456850946,
@@ -2106,8 +2188,8 @@
           "isp": "يمن نت للاتصالات (YemenNet)"
         }
       ],
-      "lastLat": 15.3403056,
-      "lastLon": 44.1922878,
+      "lastLat": 15.3402228,
+      "lastLon": 44.192114,
       "lastLocationName": "صنعاء - شارع بغداد",
       "gpsAccuracy": 5,
       "source": "GPS",
@@ -2323,6 +2405,21 @@
     }
   ],
   "searches": [
+    {
+      "id": "srch_1797458936056_5370",
+      "visitorId": "user_2",
+      "visitorName": "@2",
+      "username": "@2",
+      "ip": "82.114.181.70",
+      "visitorLocation": "صنعاء - شارع بغداد",
+      "query": "مخابز",
+      "targetLocation": "صنعاء",
+      "targetNeighborhood": "كامل المدينة",
+      "radius": 35,
+      "resultsCount": 0,
+      "cachedResults": [],
+      "timestamp": "2026-12-16T22:08:57.350Z"
+    },
     {
       "id": "srch_1797456062931_1162",
       "visitorId": "user_2",

@@ -1958,7 +1958,17 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const q = normAr(rawQ);
     const terms = new Set([rawQ]);
 
-    if (q.includes('بقال') || q.includes('تموين') || q.includes('سوبر') || q.includes('ماركت') || q.includes('غذائي') || q.includes('دكان') || q.includes('grocery') || q.includes('supermarket') || q.includes('convenience')) {
+    if ((q.includes('شرك') || q.includes('تجار') || q.includes('جمله')) && (q.includes('غذائي') || q.includes('تموين'))) {
+      [
+        'شركة مواد غذائية', 'تاجر مواد غذائية', 'جملة مواد غذائية', 'مؤسسة مواد غذائية',
+        'مستودع مواد غذائية', 'توزيع مواد غذائية', 'استيراد مواد غذائية', 'مورد مواد غذائية', 'food wholesale'
+      ].forEach(t => terms.add(t));
+    } else if ((q.includes('شرك') || q.includes('مستودع')) && (q.includes('ادوي') || q.includes('دواء') || q.includes('فارما'))) {
+      [
+        'شركة أدوية', 'مستودع أدوية', 'مخازن أدوية', 'توزيع أدوية', 'شركة مستلزمات طبية',
+        'للتجارة الدوائية', 'فارما للأدوية', 'pharmaceutical company'
+      ].forEach(t => terms.add(t));
+    } else if (q.includes('بقال') || q.includes('تموين') || q.includes('سوبر') || q.includes('ماركت') || q.includes('غذائي') || q.includes('دكان') || q.includes('grocery') || q.includes('supermarket') || q.includes('convenience')) {
       [
         'بقالة', 'تموينات', 'سوبر ماركت', 'مواد غذائية', 'ميني ماركت', 'دكان', 'grocery', 'supermarket',
         'هايبر ماركت', 'تاجر مواد غذائية', 'جملة مواد غذائية',
@@ -2277,6 +2287,22 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       return hasAny(combinedText, legalKeywords);
     }
 
+    // Domain 2A: Food Wholesale Companies & Food Supply Merchants (شركات التموينات الغذائية وتجار الجملة — separated from retail groceries & general companies!)
+    if ((q.includes('شرك') || q.includes('تجار') || q.includes('جمله')) && (q.includes('غذائي') || q.includes('تموين'))) {
+      const wholesaleFoodKeywords = [
+        'شركه مواد غذائيه', 'مؤسسه مواد غذائيه', 'تاجر مواد غذائيه', 'جمله مواد غذائيه', 'بقال جمله',
+        'مورد المنتجات الغذائيه', 'وسيط المواد الغذائيه', 'مستودع مواد غذائيه', 'توزيع مواد غذائيه',
+        'للمواد الغذائيه', 'تجاره المواد الغذائيه', 'استيراد المواد الغذائيه', 'تموينات جمله',
+        'wholesale', 'food distributor', 'food supplier', 'food trading'
+      ];
+      const foodWholesaleCombined = combinedText;
+      if (hasAny(foodWholesaleCombined, wholesaleFoodKeywords)) return true;
+      if (hasAny(nName, ['شركه', 'مؤسسه', 'مجموعه', 'مستودع', 'تجار', 'جمله', 'توزيع']) && hasAny(foodWholesaleCombined, ['غذائي', 'اغذيه', 'تموين', 'food', 'grocery'])) {
+        return true;
+      }
+      return false;
+    }
+
     // Domain 2: Groceries, Supermarkets, Mini-Markets, Food Merchants & Wholesalers (بقالة، تموينات، سوبر ماركت، مواد غذائية، تجار الجملة)
     if (q.includes('بقال') || q.includes('تموين') || q.includes('سوبر') || q.includes('ماركت') || q.includes('غذائي') || q.includes('دكان') || q.includes('grocery') || q.includes('supermarket')) {
       const explicitGroceryName = [
@@ -2324,6 +2350,20 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       ];
       if (startsWithDirectionalLandmark) return hasAny(catsJoined, groceryKeywords);
       return hasExplicitGroceryCat || hasAny(combinedText, groceryKeywords);
+    }
+
+    // Domain 3A: Pharmaceutical Companies & Medicine Warehouses ONLY (شركات ومستودعات الأدوية — separated from retail pharmacies!)
+    if ((q.includes('شرك') || q.includes('مستودع')) && (q.includes('ادوي') || q.includes('دواء') || q.includes('فارما'))) {
+      const pharmaCoKeywords = [
+        'شركه ادويه', 'شركات ادويه', 'مستودع ادويه', 'مستودعات ادويه', 'مخزن ادويه', 'مخازن ادويه',
+        'توزيع ادويه', 'للتجاره الدوائيه', 'للمستلزمات الطبيه', 'مستلزمات طبيه', 'معدات طبيه',
+        'فارما للادويه', 'استيراد الادويه', 'pharmaceutical', 'pharma', 'medical supplies', 'drug distributor'
+      ];
+      if (hasAny(combinedText, pharmaCoKeywords)) return true;
+      if (hasAny(nName, ['شركه', 'مؤسسه', 'مستودع', 'مخازن', 'مخزن']) && hasAny(combinedText, ['ادويه', 'دواء', 'دوائيه', 'فارما', 'طبيه'])) {
+        return true;
+      }
+      return false;
     }
 
     // Domain 3: Pharmacies & Drugstores ONLY (صيدلية، دواء، فارما - excludes hospitals, clinics & general companies!)
@@ -2539,16 +2579,29 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       return hasAny(combinedText, phoneKeywords);
     }
 
-    // Domain 11: Banks, Exchange & Money Transfer (بنك، صرافة، مصرف، تحويلات)
-    if (q.includes('بنك') || q.includes('بنوك') || q.includes('صراف') || q.includes('تحويل') || q.includes('مصرف')) {
-      const unrelatedBankNoise = ['قات', 'بقاله', 'تموينات', 'سوبرماركت', 'مطعم', 'عبايات', 'ورشه', 'بنشر', 'صيدليه', 'استيراد وتصدير', 'مفروشات', 'معهد', 'مستشفي', 'عياده'];
-      if (hasAny(nName, unrelatedBankNoise) && !hasAny(nName, ['بنك', 'مصرف', 'صرافه', 'صرافة'])) return false;
-      const bankKeywords = [
-        'بنك', 'بنوك', 'مصرف', 'صرافه', 'صرافة', 'صراف', 'تحويلات', 'مالي', 'كريمي',
-        'كاك بنك', 'atm', 'bank', 'exchange', 'money transfer'
+    // Domain 11A: Currency Exchange & Money Transfer Companies ONLY (شركات الصرافة والتحويلات — separated from Banks & Commercial Companies!)
+    if ((q.includes('صراف') || q.includes('تحويل')) && !q.includes('بنك') && !q.includes('مصرف')) {
+      const unrelatedExNoise = ['قات', 'بقاله', 'تموينات', 'سوبرماركت', 'مطعم', 'عبايات', 'ورشه', 'بنشر', 'صيدليه', 'مفروشات', 'معهد', 'مستشفي', 'عياده'];
+      if (hasAny(nName, unrelatedExNoise) && !hasAny(nName, ['صرافه', 'صرافة', 'صراف', 'تحويلات'])) return false;
+      const exchangeOnlyKeywords = [
+        'صرافه', 'صرافة', 'صراف', 'للصرافه', 'للصرافة', 'تحويلات', 'للتحويلات',
+        'النجم', 'الامتياز', 'سويد', 'الحزمي', 'البسيري', 'العمقي', 'الاكوع',
+        'exchange', 'currency exchange', 'money transfer', 'remittance'
       ];
-      if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), bankKeywords);
-      return hasAny(combinedText, bankKeywords);
+      if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), exchangeOnlyKeywords);
+      return hasAny(combinedText, exchangeOnlyKeywords);
+    }
+
+    // Domain 11B: Banks ONLY (بنوك ومصارف — separated from small exchange booths!)
+    if (q.includes('بنك') || q.includes('بنوك') || q.includes('مصرف')) {
+      const unrelatedBankNoise = ['قات', 'بقاله', 'تموينات', 'سوبرماركت', 'مطعم', 'عبايات', 'ورشه', 'بنشر', 'صيدليه', 'استيراد وتصدير', 'مفروشات', 'معهد', 'مستشفي', 'عياده'];
+      if (hasAny(nName, unrelatedBankNoise) && !hasAny(nName, ['بنك', 'مصرف'])) return false;
+      const bankOnlyKeywords = [
+        'بنك', 'بنوك', 'مصرف', 'مصارف', 'كاك بنك', 'التضامن', 'سبا الاسلامي', 'البنك التجاري',
+        'البنك الاهلي', 'بنك اليمن', 'الكريمي', 'atm', 'bank', 'banking'
+      ];
+      if (startsWithDirectionalLandmark) return hasAny(catsNorm.join(' '), bankOnlyKeywords);
+      return hasAny(combinedText, bankOnlyKeywords);
     }
 
     // Domain 12: Swimming Pools & Spas (مسبح، مسابح، حمام بخار)

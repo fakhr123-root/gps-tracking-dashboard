@@ -5077,9 +5077,184 @@ function loadAdminLogs() {
 }
 
 const AUTO_BACKUP_LOCAL_FILE = path.join(__dirname, 'data', 'admin_logs_auto_backup.json');
+const SUPABASE_LOCAL_CONFIG_FILE = path.join(__dirname, 'supabase_config.json');
 let __cloudBackupTimer = null;
 let __cloudBackupInFlight = false;
 let __cloudBackupPendingData = null;
+let __supabaseSyncTimer = null;
+let __supabaseSyncInFlight = false;
+let __supabasePendingData = null;
+
+function getSupabaseCentralConfig() {
+  let url = String(process.env.SUPABASE_URL || '').trim().replace(/\/+$/, '');
+  let key = String(process.env.SUPABASE_SERVICE_ROLE_KEY || process.env.SUPABASE_KEY || process.env.SUPABASE_ANON_KEY || '').trim();
+  if ((!url || !key) && fs.existsSync(SUPABASE_LOCAL_CONFIG_FILE)) {
+    try {
+      const cfg = JSON.parse(fs.readFileSync(SUPABASE_LOCAL_CONFIG_FILE, 'utf8'));
+      if (!url && cfg.url) url = String(cfg.url).trim().replace(/\/+$/, '');
+      if (!key && (cfg.serviceRoleKey || cfg.anonKey || cfg.key)) {
+        key = String(cfg.serviceRoleKey || cfg.anonKey || cfg.key).trim();
+      }
+    } catch (_) {}
+  }
+  return (url && key) ? { url, key } : null;
+}
+
+function mergeCentralAdminStates(local, remote) {
+  if (!remote || typeof remote !== 'object') return local;
+  const mergedAccounts = { ...(remote.savedAccounts || {}), ...(local.savedAccounts || {}) };
+  // Prefer newer login/update per account
+  for (const [k, rAcc] of Object.entries(remote.savedAccounts || {})) {
+    const lAcc = local.savedAccounts && local.savedAccounts[k];
+    if (!lAcc) {
+      mergedAccounts[k] = rAcc;
+    } else {
+      const rTs = Date.parse(rAcc.lastLoginAt || rAcc.updatedAt || rAcc.createdAt || 0) || 0;
+      const lTs = Date.parse(lAcc.lastLoginAt || lAcc.updatedAt || lAcc.createdAt || 0) || 0;
+      mergedAccounts[k] = rTs > lTs ? { ...lAcc, ...rAcc } : { ...rAcc, ...lAcc };
+    }
+  }
+  const visMap = new Map();
+  for (const v of [...(remote.visitors || []), ...(local.visitors || [])]) {
+    if (!v || typeof v !== 'object') continue;
+    const vk = String(v.id || v.username || '');
+    if (!vk) continue;
+    const prev = visMap.get(vk);
+    if (!prev) {
+      visMap.set(vk, v);
+    } else {
+      const pTs = Date.parse(prev.lastSeen || prev.firstSeen || 0) || 0;
+      const cTs = Date.parse(v.lastSeen || v.firstSeen || 0) || 0;
+      visMap.set(vk, cTs >= pTs ? { ...prev, ...v } : { ...v, ...prev });
+    }
+  }
+  const srchMap = new Map();
+  for (const s of [...(remote.searches || []), ...(local.searches || [])]) {
+    if (!s || typeof s !== 'object') continue;
+    const sk = String(s.id || `${s.timestamp || ''}_${s.query || ''}`);
+    if (!sk) continue;
+    const prev = srchMap.get(sk);
+    if (!prev || Number(s.resultsCount || 0) >= Number(prev.resultsCount || 0)) {
+      srchMap.set(sk, s);
+    }
+  }
+  const mergedSearches = Array.from(srchMap.values())
+    .sort((a, b) => (Date.parse(b.timestamp || 0) || 0) - (Date.parse(a.timestamp || 0) || 0))
+    .slice(0, 600);
+
+  const merged = {
+    ...local,
+    adminPassword: local.adminPassword || remote.adminPassword || 'admin',
+    savedAccounts: mergedAccounts,
+    visitors: Array.from(visMap.values()).slice(0, 800),
+    searches: mergedSearches,
+    deletedVisitorKeys: { ...(remote.deletedVisitorKeys || {}), ...(local.deletedVisitorKeys || {}) },
+    deletedSearchIds: Array.from(new Set([...(remote.deletedSearchIds || []), ...(local.deletedSearchIds || [])])).slice(-500),
+    clearedAllVisitorsAt: Math.max(Number(local.clearedAllVisitorsAt) || 0, Number(remote.clearedAllVisitorsAt) || 0),
+    clearedAllSearchesAt: Math.max(Number(local.clearedAllSearchesAt) || 0, Number(remote.clearedAllSearchesAt) || 0),
+    adminSettings: { ...(remote.adminSettings || {}), ...(local.adminSettings || {}) }
+  };
+  ensurePrimaryAdminAccount(merged);
+  return merged;
+}
+
+async function pullCentralStateFromSupabase(opts = {}) {
+  const cfg = getSupabaseCentralConfig();
+  if (!cfg) return false;
+  try {
+    const filter = opts.onlyAccounts ? '?id=eq.accounts&select=id,payload' : '?select=id,payload';
+    const res = await fetch(`${cfg.url}/rest/v1/georadar_central_state${filter}`, {
+      headers: {
+        'apikey': cfg.key,
+        'Authorization': `Bearer ${cfg.key}`,
+        'Accept': 'application/json'
+      }
+    });
+    if (!res.ok) return false;
+    const rows = await res.json();
+    if (!Array.isArray(rows) || rows.length === 0) return false;
+    const remote = {};
+    for (const r of rows) {
+      if (!r || !r.id || !r.payload) continue;
+      if (r.id === 'accounts' && typeof r.payload === 'object') remote.savedAccounts = r.payload;
+      else if (r.id === 'visitors' && Array.isArray(r.payload)) remote.visitors = r.payload;
+      else if (r.id === 'searches' && Array.isArray(r.payload)) remote.searches = r.payload;
+      else if (r.id === 'meta' && typeof r.payload === 'object') Object.assign(remote, r.payload);
+    }
+    const local = loadAdminLogs();
+    const merged = mergeCentralAdminStates(local, remote);
+    fs.writeFileSync(LOGS_FILE, JSON.stringify(merged, null, 2), 'utf8');
+    return true;
+  } catch (err) {
+    console.warn('[SupabaseCentral] Pull skipped:', err.message);
+    return false;
+  }
+}
+
+async function pushCentralStateToSupabase(data) {
+  const cfg = getSupabaseCentralConfig();
+  if (!cfg || !data || __supabaseSyncInFlight) return false;
+  __supabaseSyncInFlight = true;
+  try {
+    const nowIso = new Date().toISOString();
+    // Keep searches payload compact (strip huge cachedResults arrays for cloud speed)
+    const compactSearches = (Array.isArray(data.searches) ? data.searches : []).slice(0, 400).map((s) => {
+      if (!s || typeof s !== 'object') return s;
+      const copy = { ...s };
+      if (Array.isArray(copy.cachedResults) && copy.cachedResults.length > 25) {
+        copy.cachedResults = copy.cachedResults.slice(0, 25);
+      }
+      return copy;
+    });
+    const rows = [
+      { id: 'accounts', payload: data.savedAccounts || {}, updated_at: nowIso },
+      { id: 'visitors', payload: (Array.isArray(data.visitors) ? data.visitors : []).slice(0, 600), updated_at: nowIso },
+      { id: 'searches', payload: compactSearches, updated_at: nowIso },
+      {
+        id: 'meta',
+        payload: {
+          adminPassword: data.adminPassword || 'admin',
+          deletedVisitorKeys: data.deletedVisitorKeys || {},
+          deletedSearchIds: (data.deletedSearchIds || []).slice(-400),
+          clearedAllVisitorsAt: Number(data.clearedAllVisitorsAt) || 0,
+          clearedAllSearchesAt: Number(data.clearedAllSearchesAt) || 0,
+          adminSettings: data.adminSettings || {}
+        },
+        updated_at: nowIso
+      }
+    ];
+    const res = await fetch(`${cfg.url}/rest/v1/georadar_central_state?on_conflict=id`, {
+      method: 'POST',
+      headers: {
+        'apikey': cfg.key,
+        'Authorization': `Bearer ${cfg.key}`,
+        'Content-Type': 'application/json',
+        'Prefer': 'resolution=merge-duplicates,return=minimal'
+      },
+      body: JSON.stringify(rows)
+    });
+    if (res.ok) {
+      return true;
+    } else {
+      console.warn(`[SupabaseCentral] Upsert failed (${res.status})`);
+    }
+  } catch (err) {
+    console.warn('[SupabaseCentral] Push skipped:', err.message);
+  } finally {
+    __supabaseSyncInFlight = false;
+  }
+  return false;
+}
+
+function scheduleSupabaseCentralSync(data) {
+  __supabasePendingData = data;
+  if (!getSupabaseCentralConfig()) return;
+  if (__supabaseSyncTimer) clearTimeout(__supabaseSyncTimer);
+  __supabaseSyncTimer = setTimeout(() => {
+    __supabaseSyncTimer = null;
+    if (__supabasePendingData) pushCentralStateToSupabase(__supabasePendingData);
+  }, 1500);
+}
 
 async function flushCloudBackupToGitHub(data) {
   const token = String(process.env.GITHUB_BACKUP_TOKEN || process.env.GITHUB_TOKEN || '').trim();
@@ -5233,17 +5408,30 @@ function saveAdminLogs(data) {
       fs.writeFileSync(AUTO_BACKUP_LOCAL_FILE, serialized, 'utf8');
     } catch (_) {}
     scheduleCloudBackupSync(data);
+    scheduleSupabaseCentralSync(data);
   } catch (e) {
     console.error('Error saving admin logs:', e.message);
   }
 }
 
-setTimeout(() => { restoreCloudBackupOnBoot(); }, 1500);
+setTimeout(async () => {
+  const pulledSupa = await pullCentralStateFromSupabase();
+  if (pulledSupa) {
+    console.log('[SupabaseCentral] Initial central cloud state synced successfully!');
+  }
+  await restoreCloudBackupOnBoot();
+  if (getSupabaseCentralConfig()) {
+    setInterval(() => { pullCentralStateFromSupabase(); }, 15000);
+  }
+}, 1200);
 for (const sig of ['SIGTERM', 'SIGINT']) {
   process.on(sig, async () => {
     try {
       const latest = loadAdminLogs();
-      await flushCloudBackupToGitHub(latest);
+      await Promise.allSettled([
+        pushCentralStateToSupabase(latest),
+        flushCloudBackupToGitHub(latest)
+      ]);
     } catch (_) {}
     process.exit(0);
   });
@@ -6738,6 +6926,10 @@ function syncSavedAccountsMap(logs) {
 }
 
 async function recordVisitor(info) {
+  const authModePre = String(info?.authMode || '').trim();
+  if ((authModePre === 'login' || authModePre === 'register') && getSupabaseCentralConfig()) {
+    await pullCentralStateFromSupabase({ onlyAccounts: true });
+  }
   const logs = loadAdminLogs();
   const now = new Date().toISOString();
   syncSavedAccountsMap(logs);

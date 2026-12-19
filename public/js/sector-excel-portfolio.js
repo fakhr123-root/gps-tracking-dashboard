@@ -581,8 +581,31 @@
 
   let __lastAutoSplitGroups = [];
 
+  function getLiveResultsForAutoSplit() {
+    try {
+      if (typeof extractedPlaces !== 'undefined' && Array.isArray(extractedPlaces) && extractedPlaces.length > 0) {
+        return extractedPlaces;
+      }
+    } catch (_) {}
+    if (typeof global.getActiveFilteredPlaces === 'function') {
+      const filtered = global.getActiveFilteredPlaces();
+      if (Array.isArray(filtered) && filtered.length > 0) return filtered;
+    }
+    if (Array.isArray(global.extractedPlaces) && global.extractedPlaces.length > 0) {
+      return global.extractedPlaces;
+    }
+    return [];
+  }
+
+  function getCurrentCityLabel() {
+    const cityName = String(document.getElementById('locationInput')?.value || global.lastAutoDetectedGpsCity || '').trim();
+    const hoodName = String(document.getElementById('neighborhoodInput')?.value || '').trim();
+    if (cityName && hoodName) return `${cityName} - ${hoodName}`;
+    return cityName || 'المدينة';
+  }
+
   function computeAutoSplitGroupsFromLiveResults() {
-    const places = Array.isArray(global.extractedPlaces) ? global.extractedPlaces : [];
+    const places = getLiveResultsForAutoSplit();
     const cityFallback = getCurrentCityLabel();
     const map = new Map();
     for (let i = 0; i < places.length; i++) {
@@ -656,7 +679,7 @@
   };
 
   global.openAutoSplitBySectorModal = function () {
-    const rawPlaces = Array.isArray(global.extractedPlaces) ? global.extractedPlaces : [];
+    const rawPlaces = getLiveResultsForAutoSplit();
     if (rawPlaces.length === 0) {
       notifyPortfolio('لا توجد نتائج لتقسيمها', 'قم بالمسح الشامل أولاً ثم اضغط «تقسيم Excel» لتقسيم القطاعات تلقائياً.', 'warning');
       return;

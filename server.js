@@ -1,5 +1,12 @@
 const http = require('http');
 const zlib = require('zlib');
+
+process.on('uncaughtException', (err) => {
+  console.warn('[ServerGuard] Prevented crash on uncaughtException:', err && err.code ? `${err.code}: ${err.message}` : err);
+});
+process.on('unhandledRejection', (reason) => {
+  console.warn('[ServerGuard] Handled unhandledRejection:', reason && reason.message ? reason.message : reason);
+});
 const url = require('url');
 const fs = require('fs');
 const path = require('path');
@@ -9574,16 +9581,21 @@ const server = http.createServer(async (req, res) => {
     const searchSampleCache = [];
     let isClientAborted = false;
     const keepAliveTimer = setInterval(() => {
-      if (!isClientAborted) {
+      if (!isClientAborted && !res.writableEnded && !res.destroyed) {
         try {
           res.write(': keepalive\n\n');
         } catch (e) {}
+      } else {
+        clearInterval(keepAliveTimer);
       }
     }, 5000);
-    req.on('close', () => {
+    const markAborted = () => {
       isClientAborted = true;
       clearInterval(keepAliveTimer);
-    });
+    };
+    req.on('close', markAborted);
+    res.on('close', markAborted);
+    res.on('error', markAborted);
     // Field normalizer for streamed places: cleans whitespace/coords/phones while NEVER fabricating missing data
     function normalizeExtractedPlaceFields(rawPlace) {
       if (!rawPlace || typeof rawPlace !== 'object') return rawPlace;
@@ -9612,7 +9624,7 @@ const server = http.createServer(async (req, res) => {
     const sessionSentPlaces = [];
     const sessionSentPlaceIds = new Set();
     const sendEvent = (event, data) => {
-      if (isClientAborted) return;
+      if (isClientAborted || res.writableEnded || res.destroyed) return;
       let payload = data;
       if (event === 'place' && data && typeof data === 'object') {
         payload = normalizeExtractedPlaceFields(data);

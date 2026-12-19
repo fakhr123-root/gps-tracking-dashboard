@@ -99,7 +99,7 @@
     const lng = Number(raw.lng ?? raw['خط الطول'] ?? raw['Lng']);
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
     let phone = String(raw.phone || (Array.isArray(raw.phones) ? raw.phones[0] : '') || raw['رقم الهاتف'] || raw['الهاتف'] || '').trim();
-    if (phone === 'غير متوفر' || phone === '-' || phone === '—') phone = '';
+    if (!/\d{6,}/.test(phone)) phone = '';
     const city = String(raw.city || raw['المدينة'] || cityFallback || '').trim();
     const district = String(raw.district || raw['الحي'] || raw['المدينة / الحي'] || '').trim();
     const address = String(raw.address || raw['العنوان'] || (district ? `${city} - ${district}` : city)).trim();
@@ -123,14 +123,55 @@
   }
 
   function deduplicateList(list) {
-    const seen = new Set();
+    const seenExact = new Set();
+    const seenNamePhone = new Set();
+    const spatialBuckets = new Map(); // ~55m grid (0.0005 deg) for O(1) duplicate suppression
     const out = [];
+
     for (let i = 0; i < list.length; i++) {
       const p = list[i];
       if (!p || !p.name) continue;
+      const nKey = normKeyName(p.name);
+      if (!nKey) continue;
+
       const k = dedupePlaceKey(p);
-      if (seen.has(k)) continue;
-      seen.add(k);
+      if (seenExact.has(k)) continue;
+
+      const cleanPh = String(p.phone || '').replace(/\D+/g, '');
+      const npKey = cleanPh.length >= 7 ? `${nKey}_${cleanPh}` : '';
+      if (npKey && seenNamePhone.has(npKey)) continue;
+
+      const lat = Number(p.lat);
+      const lng = Number(p.lng);
+      const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
+      let isSpatialDup = false;
+      if (hasCoords) {
+        const bLat = Math.floor(lat / 0.0005);
+        const bLng = Math.floor(lng / 0.0005);
+        for (let dLat = -1; dLat <= 1 && !isSpatialDup; dLat++) {
+          for (let dLng = -1; dLng <= 1 && !isSpatialDup; dLng++) {
+            const bucket = spatialBuckets.get(`${bLat + dLat}_${bLng + dLng}`);
+            if (!bucket) continue;
+            for (let j = 0; j < bucket.length; j++) {
+              const ex = bucket[j];
+              if (ex.nKey === nKey && Math.abs(ex.lat - lat) <= 0.0012 && Math.abs(ex.lng - lng) <= 0.0012) {
+                // Keep phone if new entry has phone and existing doesn't
+                if (cleanPh.length >= 7 && !ex.ref.phone) ex.ref.phone = p.phone;
+                isSpatialDup = true;
+                break;
+              }
+            }
+          }
+        }
+        if (isSpatialDup) continue;
+        const bk = `${bLat}_${bLng}`;
+        let arr = spatialBuckets.get(bk);
+        if (!arr) { arr = []; spatialBuckets.set(bk, arr); }
+        arr.push({ nKey, lat, lng, ref: p });
+      }
+
+      seenExact.add(k);
+      if (npKey) seenNamePhone.add(npKey);
       out.push(p);
     }
     return out;
@@ -549,7 +590,12 @@
     { name: 'مكتبات ومطابع', icon: '📚', rx: /(مكتبه|مكتبات|قرطاسيه|مطبعه|مطابع|تصوير|دعايه|اعلان|bookstore|stationery|print)/i },
     { name: 'صالات ومسابح ونوادي', icon: '🏟️', rx: /(صاله\s*افراح|قاعه|مسبح|مسابح|نادي|جيم|ملعب|حديقه|منتزه|hall|wedding|pool|gym|club|park)/i },
     { name: 'سفريات وشحن', icon: '✈️', rx: /(سفريات|سياحه|طيران|نقل|فرزه|شحن|توصيل|travel|cargo|shipping|transport)/i },
-    { name: 'مغاسل', icon: '🧺', rx: /(مغسله|مغاسل|غسيل|كي\s*ملابس|laundry|dry\s*clean)/i }
+    { name: 'مغاسل', icon: '🧺', rx: /(مغسله|مغاسل|غسيل|كي\s*ملابس|laundry|dry\s*clean)/i },
+    { name: 'ملاحم وخضار ومياه', icon: '🥩', rx: /(ملحمه|ملاحم|جزار|لحوم|دواجن|اسماك|خضار|فواكه|بهارات|مكسرات|تحليه\s*مياه|مياه\s*معدنيه|سبيل|butcher|meat|produce|spices|water)/i },
+    { name: 'زراعة وبيطرة وعسل', icon: '🌿', rx: /(زراعي|زراعه|مزرعه|مشتل|بذور|مبيدات|بيطري|بيطره|عسل|مناحل|مواشي|اعلاف|agriculture|farm|veterinary|honey|nursery)/i },
+    { name: 'حدادة وألمنيوم ونجارة', icon: '🛠️', rx: /(حداده|حداد|المنيوم|الومنيوم|لحام|مخرطه|نجاره|نجار|زجاج|مرايا|مطابخ\s*المنيوم|welding|aluminum|carpenter|glass|metalwork)/i },
+    { name: 'متاجر ومحلات عامة', icon: '🛍️', rx: /(محل|محلات|متجر|متاجر|مركز|معرض|توكيل|وكاله|مستلزمات|تجهيزات|هدايا|العاب|ادوات\s*منزليه|اواني|store|shop|retail|gifts|home\s*goods)/i },
+    { name: 'معالم وأحياء ومواقع عامة', icon: '🗺️', rx: /(حاره|حي\s|شارع|جوله|دوار|مقبره|قريه|منطقه|موقف|برج|عماره|مبني|دار\s|قلعه|حصن|سوق\s*القات|مقوات|قات|landmark|neighborhood|plaza|square|cemetery|village)/i }
   ];
 
   function normClassifyText(str) {
@@ -604,24 +650,35 @@
     return cityName || 'المدينة';
   }
 
+  let __lastAutoSplitRemovedDups = 0;
+
   function computeAutoSplitGroupsFromLiveResults() {
-    const places = getLiveResultsForAutoSplit();
+    const rawPlaces = getLiveResultsForAutoSplit();
     const cityFallback = getCurrentCityLabel();
-    const map = new Map();
-    for (let i = 0; i < places.length; i++) {
-      const raw = places[i];
+    // 1. Classify & normalize all items first, then run GLOBAL strict deduplication so NO place appears twice in ANY sector!
+    const allNormalized = [];
+    for (let i = 0; i < rawPlaces.length; i++) {
+      const raw = rawPlaces[i];
       const sec = classifyPlaceIntoSector(raw);
       const norm = normalizePlaceForPortfolio(raw, sec.name, cityFallback);
       if (!norm) continue;
-      let bucket = map.get(sec.name);
+      norm._secIcon = sec.icon;
+      allNormalized.push(norm);
+    }
+    const strictlyUnique = deduplicateList(allNormalized);
+    __lastAutoSplitRemovedDups = Math.max(0, allNormalized.length - strictlyUnique.length);
+
+    const map = new Map();
+    for (let i = 0; i < strictlyUnique.length; i++) {
+      const norm = strictlyUnique[i];
+      let bucket = map.get(norm.sector);
       if (!bucket) {
-        bucket = { sectorName: sec.name, icon: sec.icon, city: cityFallback, places: [] };
-        map.set(sec.name, bucket);
+        bucket = { sectorName: norm.sector, icon: norm._secIcon || '📍', city: cityFallback, places: [] };
+        map.set(norm.sector, bucket);
       }
       bucket.places.push(norm);
     }
     const groups = Array.from(map.values())
-      .map(g => ({ ...g, places: deduplicateList(g.places) }))
       .filter(g => g.places.length > 0)
       .sort((a, b) => {
         if (a.sectorName === 'أنشطة أخرى') return 1;
@@ -691,7 +748,8 @@
     const modal = ensureAutoSplitModalDom();
     const sub = document.getElementById('autoSplitSubtitle');
     if (sub) {
-      sub.textContent = `تم تقسيم ${totalPlaces.toLocaleString()} موقع (${totalPhones.toLocaleString()} رقم هاتف) تلقائياً إلى ${groups.length} قطاع منفصل في (${getCurrentCityLabel()})`;
+      const dupNote = __lastAutoSplitRemovedDups > 0 ? ` • تم حذف ${__lastAutoSplitRemovedDups.toLocaleString()} مكرر` : ' • صافي 100% بدون أي تكرار';
+      sub.textContent = `تم تقسيم ${totalPlaces.toLocaleString()} موقع (${totalPhones.toLocaleString()} رقم هاتف حقيقي) إلى ${groups.length} قطاع منفصل في (${getCurrentCityLabel()})${dupNote}`;
     }
     const listEl = document.getElementById('autoSplitGroupsList');
     if (listEl) {
@@ -706,13 +764,51 @@
                 <span class="text-cyan-300">${phCount.toLocaleString()} هاتف</span>
               </div>
             </div>
-            <button type="button" onclick="exportSingleAutoSplitGroup(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold cursor-pointer shrink-0">Excel</button>
+            <div class="inline-flex items-center gap-1.5 shrink-0">
+              <button type="button" onclick="previewAutoSplitGroup(${idx})" class="px-2 py-1.5 rounded-lg bg-slate-700/70 hover:bg-slate-600 border border-white/15 text-slate-200 text-[11px] font-bold cursor-pointer">👁️ عرض</button>
+              <button type="button" onclick="exportSingleAutoSplitGroup(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold cursor-pointer">Excel</button>
+            </div>
           </div>
         `;
       }).join('');
     }
     modal.classList.remove('hidden');
     modal.classList.add('flex');
+  };
+
+  global.previewAutoSplitGroup = function (idx) {
+    const g = __lastAutoSplitGroups[idx];
+    const listEl = document.getElementById('autoSplitGroupsList');
+    if (!g || !listEl) return;
+    const sample = g.places.slice(0, 120);
+    listEl.className = 'p-4 sm:p-5 overflow-y-auto flex-1 space-y-2';
+    listEl.innerHTML = `
+      <div class="flex items-center justify-between gap-2 pb-2 border-b border-white/10">
+        <div class="text-xs sm:text-sm font-black text-white">${g.icon} ${g.sectorName} — عرض أول ${sample.length} من ${g.places.length.toLocaleString()} موقع</div>
+        <div class="inline-flex items-center gap-1.5">
+          <button type="button" onclick="exportSingleAutoSplitGroup(${idx})" class="px-2.5 py-1 rounded-lg bg-emerald-500 text-black text-xs font-black cursor-pointer">📥 تحميل Excel</button>
+          <button type="button" onclick="restoreAutoSplitGridView()" class="px-2.5 py-1 rounded-lg bg-white/10 hover:bg-white/20 text-white text-xs font-bold cursor-pointer">↩️ رجوع للقطاعات</button>
+        </div>
+      </div>
+      <div class="space-y-1.5">
+        ${sample.map((p, i) => `
+          <div class="rounded-lg bg-slate-900/75 border border-white/10 px-3 py-2 flex items-center justify-between gap-2 text-xs">
+            <div class="min-w-0">
+              <span class="text-slate-400 font-num ml-1.5">${i + 1}.</span>
+              <span class="font-bold text-white">${p.name}</span>
+              <span class="text-[11px] text-slate-400 mr-2">(${p.category || p.district || ''})</span>
+            </div>
+            <span class="text-[11px] text-cyan-300 font-num shrink-0">${p.phone || '—'}</span>
+          </div>
+        `).join('')}
+      </div>
+    `;
+  };
+
+  global.restoreAutoSplitGridView = function () {
+    const listEl = document.getElementById('autoSplitGroupsList');
+    if (listEl) listEl.className = 'p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5';
+    global.openAutoSplitBySectorModal();
   };
 
   global.exportSingleAutoSplitGroup = function (idx) {

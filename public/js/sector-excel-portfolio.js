@@ -516,6 +516,298 @@
     }
   };
 
+  // ============================================================================
+  // AUTO-SPLIT COMPREHENSIVE SCAN BY SECTOR -> MULTI-SHEET EXCEL WORKBOOK
+  // Splits mixed results (Groceries, Pharmacies, Restaurants, Cafes, Mosques...)
+  // into dedicated sheets in 1 Excel file (just like the Unified Portfolio!)
+  // ============================================================================
+  const AUTO_SPLIT_SECTOR_RULES = [
+    { name: 'صيدليات', icon: '💊', rx: /(صيدل|فارما|drugstore|pharmacy|chemist)/i, veto: /(شركه ادويه|للادويه|مستودع ادويه|توزيع ادويه)/i },
+    { name: 'شركات أدوية', icon: '🧪', rx: /(شركه ادويه|للادويه|مستودع ادويه|مخزن ادويه|توزيع ادويه|pharma\s*company|drug\s*wholesale)/i },
+    { name: 'مستشفيات وعيادات', icon: '🏥', rx: /(مستشف|عياد|مركز\s*طبي|مجمع\s*طبي|مستوصف|مختبر|اشع|اسنان|دكتور|طبيب|hospital|clinic|medical|dentist|doctor|laboratory)/i },
+    { name: 'بقالات وسوبرماركت', icon: '🛒', rx: /(بقال|تموين|سوبر\s*ماركت|سوبرماركت|ميني\s*ماركت|هايبر|دكان|مواد\s*غذائ|ارزاق|grocery|supermarket|convenience|mini\s*market)/i },
+    { name: 'كافيهات ومقاهي', icon: '☕', rx: /(كافيه|كوفي|مقهي|مقاهي|قهوه|محمصه|اسبريسو|لاونج|cafe|coffee|espresso|roast|tea\s*house)/i },
+    { name: 'مخابز وحلويات', icon: '🥐', rx: /(مخبز|مخابز|فرن|افران|حلويات|كيك|تورته|معجنات|فطائر|بقلاوه|كنافه|bakery|pastry|sweets|cake)/i },
+    { name: 'مطاعم', icon: '🍽️', rx: /(مطعم|مطاعم|مطبخ|مطابخ|مندي|مضغوط|مظبي|حنيذ|بروست|شوايه|شاورما|بيتزا|برجر|وجبات|بوفيه|فوال|مشويات|كافتيريا|restaurant|fast\s*food|grill|pizza|burger|diner)/i },
+    { name: 'شركات صرافة', icon: '💱', rx: /(صرافه|صراف|تحويلات|كريمي|النجم|امتياز|سويد|القطيبي|بن\s*دول|الحزمي|exchange|currency|remittance|money\s*transfer)/i },
+    { name: 'بنوك ومصارف', icon: '🏦', rx: /(بنك|بنوك|مصرف|مصارف|صراف\s*الي|bank|atm)/i },
+    { name: 'مساجد وجوامع', icon: '🕌', rx: /(مسجد|مساجد|جامع|جوامع|مصلي|mosque)/i },
+    { name: 'مدارس وجامعات', icon: '🎓', rx: /(مدرسه|مدارس|جامعه|جامعات|كليه|معهد|اكاديميه|روضه|تحفيظ|school|university|college|institute|academy)/i },
+    { name: 'فنادق وشقق', icon: '🏨', rx: /(فندق|فنادق|شقق\s*مفروشه|اجنحه|منتجع|استراحه|لوكنده|hotel|motel|resort|lodging|apartments)/i },
+    { name: 'محطات وقود', icon: '⛽', rx: /(محطه\s*وقود|محطه\s*بترول|بترول|بنزين|ديزل|محروقات|غاز|gas\s*station|fuel|petrol)/i },
+    { name: 'سيارات وورش', icon: '🔧', rx: /(ورشه|ميكانيك|سمكره|بنشر|قطع\s*غيار|معرض\s*سيار|تاجير\s*سيار|مغسله\s*سيار|كهرباء\s*سيار|تغيير\s*زيت|car\s*repair|auto|mechanic|tire|car\s*wash)/i },
+    { name: 'مولات وأسواق', icon: '🏬', rx: /(مول|سوق|مركز\s*تجاري|سنتر|بلازا|mall|shopping\s*center|plaza|market)/i },
+    { name: 'ملابس وأزياء', icon: '👕', rx: /(ملابس|ازياء|عبايات|اقمشه|احذيه|شنط|خياط|بوتيك|clothing|fashion|apparel|shoes|tailor|boutique)/i },
+    { name: 'جوالات وإلكترونيات', icon: '📱', rx: /(جوال|تلفون|موبايل|هواتف|الكترونيات|كمبيوتر|لابتوب|طاقه\s*شمسيه|بطاريات|كهربائيات|mobile|phone|electronics|computer|solar)/i },
+    { name: 'شركات ومصانع', icon: '🏢', rx: /(شركه|شركات|مؤسسه|مصنع|مصانع|مجموعه|استيراد|تصدير|تجاره\s*عامه|جمله|company|corp|factory|trading|enterprise|wholesale)/i },
+    { name: 'محاكم ونيابات', icon: '⚖️', rx: /(محكمه|محاكم|نيابه|نيابات|قضاء|محامي|محاماه|امين\s*شرعي|court|lawyer|legal)/i },
+    { name: 'جهات حكومية', icon: '🏛️', rx: /(وزاره|مصلحه|اداره|مديريه|امانه|بلديه|شرطه|قسم\s*شرطه|سفاره|هيئه|بريد|government|ministry|police|embassy|municipality)/i },
+    { name: 'عقارات ومقاولات', icon: '🏗️', rx: /(عقار|عقارات|مقاولات|مكتب\s*هندسي|مواد\s*بناء|حديد|اسمنت|دهانات|سباكه|real\s*estate|construction|hardware|building)/i },
+    { name: 'حلاقة وصالونات', icon: '✂️', rx: /(حلاق|حلاقه|صالون|كوافير|تجميل|مشغل|عطور|بخور|barber|salon|beauty|perfume)/i },
+    { name: 'ذهب ومجوهرات', icon: '💍', rx: /(ذهب|مجوهرات|صائغ|ساعات|نظارات|بصريات|jewelry|gold|watches|optics)/i },
+    { name: 'مفروشات وأثاث', icon: '🛋️', rx: /(مفروشات|اثاث|سجاد|ستائر|نجاره|مراتب|furniture|carpet|curtains)/i },
+    { name: 'مكتبات ومطابع', icon: '📚', rx: /(مكتبه|مكتبات|قرطاسيه|مطبعه|مطابع|تصوير|دعايه|اعلان|bookstore|stationery|print)/i },
+    { name: 'صالات ومسابح ونوادي', icon: '🏟️', rx: /(صاله\s*افراح|قاعه|مسبح|مسابح|نادي|جيم|ملعب|حديقه|منتزه|hall|wedding|pool|gym|club|park)/i },
+    { name: 'سفريات وشحن', icon: '✈️', rx: /(سفريات|سياحه|طيران|نقل|فرزه|شحن|توصيل|travel|cargo|shipping|transport)/i },
+    { name: 'مغاسل', icon: '🧺', rx: /(مغسله|مغاسل|غسيل|كي\s*ملابس|laundry|dry\s*clean)/i }
+  ];
+
+  function normClassifyText(str) {
+    return String(str || '')
+      .toLowerCase()
+      .replace(/[أإآ]/g, 'ا')
+      .replace(/ة/g, 'ه')
+      .replace(/ى/g, 'ي')
+      .replace(/[\u064B-\u065F]/g, '')
+      .trim();
+  }
+
+  function classifyPlaceIntoSector(place) {
+    const combined = normClassifyText(
+      [
+        place?.name || '',
+        place?.category || '',
+        Array.isArray(place?.types) ? place.types.join(' ') : ''
+      ].join(' ')
+    );
+    for (let i = 0; i < AUTO_SPLIT_SECTOR_RULES.length; i++) {
+      const r = AUTO_SPLIT_SECTOR_RULES[i];
+      if (r.rx.test(combined) && (!r.veto || !r.veto.test(combined))) {
+        return { name: r.name, icon: r.icon };
+      }
+    }
+    return { name: 'أنشطة أخرى', icon: '📍' };
+  }
+
+  let __lastAutoSplitGroups = [];
+
+  function computeAutoSplitGroupsFromLiveResults() {
+    const places = Array.isArray(global.extractedPlaces) ? global.extractedPlaces : [];
+    const cityFallback = getCurrentCityLabel();
+    const map = new Map();
+    for (let i = 0; i < places.length; i++) {
+      const raw = places[i];
+      const sec = classifyPlaceIntoSector(raw);
+      const norm = normalizePlaceForPortfolio(raw, sec.name, cityFallback);
+      if (!norm) continue;
+      let bucket = map.get(sec.name);
+      if (!bucket) {
+        bucket = { sectorName: sec.name, icon: sec.icon, city: cityFallback, places: [] };
+        map.set(sec.name, bucket);
+      }
+      bucket.places.push(norm);
+    }
+    const groups = Array.from(map.values())
+      .map(g => ({ ...g, places: deduplicateList(g.places) }))
+      .filter(g => g.places.length > 0)
+      .sort((a, b) => {
+        if (a.sectorName === 'أنشطة أخرى') return 1;
+        if (b.sectorName === 'أنشطة أخرى') return -1;
+        return b.places.length - a.places.length;
+      });
+    __lastAutoSplitGroups = groups;
+    return groups;
+  }
+
+  function ensureAutoSplitModalDom() {
+    let modal = document.getElementById('autoSplitSectorModal');
+    if (modal) return modal;
+    modal = document.createElement('div');
+    modal.id = 'autoSplitSectorModal';
+    modal.className = 'fixed inset-0 z-[9999] hidden items-center justify-center bg-black/75 backdrop-blur-sm p-3 sm:p-5';
+    modal.innerHTML = `
+      <div class="w-full max-w-3xl max-h-[90vh] flex flex-col rounded-2xl bg-[#07111a] border border-violet-400/35 shadow-2xl overflow-hidden text-right" dir="rtl">
+        <div class="px-5 py-4 border-b border-white/10 flex items-center justify-between gap-3 bg-gradient-to-l from-violet-950/60 to-slate-950/80">
+          <div>
+            <h3 class="text-base sm:text-lg font-black text-white flex items-center gap-2">
+              <span>📂</span>
+              <span>التقسيم التلقائي للقطاعات وتصدير Excel</span>
+            </h3>
+            <p id="autoSplitSubtitle" class="text-[11px] sm:text-xs text-slate-300 mt-0.5">تقسيم نتائج المسح تلقائياً إلى أوراق منفصلة (بقالات لحال، صيدليات لحال، مطاعم لحال...)</p>
+          </div>
+          <button type="button" onclick="closeAutoSplitBySectorModal()" class="w-8 h-8 rounded-lg bg-white/10 hover:bg-white/20 text-white font-bold flex items-center justify-center cursor-pointer">✕</button>
+        </div>
+
+        <div class="px-5 py-3 border-b border-white/10 flex flex-wrap items-center gap-2 bg-slate-900/60">
+          <button type="button" id="btnExportAutoSplitWorkbook" onclick="exportAutoSplitExcelWorkbook()" class="flex-1 min-w-[210px] py-2.5 px-4 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs sm:text-sm font-black cursor-pointer transition shadow-lg">
+            📊 تصدير كل التقسيمات في ملف Excel واحد (.xlsx)
+          </button>
+          <button type="button" id="btnSaveAutoSplitToPortfolio" onclick="saveAutoSplitSectorsToPortfolio()" class="py-2.5 px-3.5 rounded-xl bg-amber-500/20 hover:bg-amber-500/35 border border-amber-400/45 text-amber-200 text-xs font-extrabold cursor-pointer transition">
+            📦 حفظ كل التقسيمات في الحقيبة الموحدة
+          </button>
+        </div>
+
+        <div id="autoSplitGroupsList" class="p-4 sm:p-5 overflow-y-auto flex-1 grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+      </div>
+    `;
+    modal.addEventListener('click', (e) => {
+      if (e.target === modal) global.closeAutoSplitBySectorModal();
+    });
+    document.body.appendChild(modal);
+    return modal;
+  }
+
+  global.closeAutoSplitBySectorModal = function () {
+    const modal = document.getElementById('autoSplitSectorModal');
+    if (modal) {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+  };
+
+  global.openAutoSplitBySectorModal = function () {
+    const rawPlaces = Array.isArray(global.extractedPlaces) ? global.extractedPlaces : [];
+    if (rawPlaces.length === 0) {
+      notifyPortfolio('لا توجد نتائج لتقسيمها', 'قم بالمسح الشامل أولاً ثم اضغط «تقسيم Excel» لتقسيم القطاعات تلقائياً.', 'warning');
+      return;
+    }
+    const groups = computeAutoSplitGroupsFromLiveResults();
+    const totalPlaces = groups.reduce((s, g) => s + g.places.length, 0);
+    const totalPhones = groups.reduce((s, g) => s + g.places.filter(p => p.phone).length, 0);
+
+    const modal = ensureAutoSplitModalDom();
+    const sub = document.getElementById('autoSplitSubtitle');
+    if (sub) {
+      sub.textContent = `تم تقسيم ${totalPlaces.toLocaleString()} موقع (${totalPhones.toLocaleString()} رقم هاتف) تلقائياً إلى ${groups.length} قطاع منفصل في (${getCurrentCityLabel()})`;
+    }
+    const listEl = document.getElementById('autoSplitGroupsList');
+    if (listEl) {
+      listEl.innerHTML = groups.map((g, idx) => {
+        const phCount = g.places.filter(p => p.phone).length;
+        return `
+          <div class="rounded-xl bg-slate-900/80 border border-white/10 p-3 flex items-center justify-between gap-2">
+            <div class="min-w-0">
+              <div class="text-xs sm:text-sm font-black text-white truncate">${g.icon} ${g.sectorName}</div>
+              <div class="text-[11px] text-slate-400 mt-0.5 flex flex-wrap gap-2">
+                <span class="text-emerald-300 font-bold">${g.places.length.toLocaleString()} موقع</span>
+                <span class="text-cyan-300">${phCount.toLocaleString()} هاتف</span>
+              </div>
+            </div>
+            <button type="button" onclick="exportSingleAutoSplitGroup(${idx})" class="px-2.5 py-1.5 rounded-lg bg-emerald-500/20 hover:bg-emerald-500/35 border border-emerald-400/40 text-emerald-200 text-[11px] font-bold cursor-pointer shrink-0">Excel</button>
+          </div>
+        `;
+      }).join('');
+    }
+    modal.classList.remove('hidden');
+    modal.classList.add('flex');
+  };
+
+  global.exportSingleAutoSplitGroup = function (idx) {
+    if (typeof global.XLSX === 'undefined') {
+      notifyPortfolio('مكتبة Excel قيد التحميل', 'انتظر لحظة ثم أعد المحاولة.', 'warning');
+      return;
+    }
+    const g = __lastAutoSplitGroups[idx];
+    if (!g || !g.places || g.places.length === 0) return;
+    const wb = global.XLSX.utils.book_new();
+    const rows = g.places.map((p, i) => placeToExcelRow(p, i + 1, false));
+    const ws = global.XLSX.utils.json_to_sheet(rows);
+    applyRtlAndWidths(ws, [7, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+    global.XLSX.utils.book_append_sheet(wb, ws, sanitizeSheetName(g.sectorName, new Set()));
+    const safeName = `GeoRadar_${g.sectorName}_${g.city}_${g.places.length}_${new Date().toISOString().slice(0, 10)}.xlsx`.replace(/[^\u0600-\u06FFa-zA-Z0-9._-]+/g, '_');
+    global.XLSX.writeFile(wb, safeName);
+  };
+
+  global.exportAutoSplitExcelWorkbook = function () {
+    if (typeof global.XLSX === 'undefined') {
+      notifyPortfolio('مكتبة Excel قيد التحميل', 'انتظر لحظة ثم أعد المحاولة.', 'warning');
+      return;
+    }
+    const groups = __lastAutoSplitGroups.length ? __lastAutoSplitGroups : computeAutoSplitGroupsFromLiveResults();
+    if (!groups.length) return;
+
+    const btn = document.getElementById('btnExportAutoSplitWorkbook');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري تقسيم وبناء ملف Excel...'; }
+    try {
+      const wb = global.XLSX.utils.book_new();
+      const usedSheetNames = new Set();
+      const cityLabel = getCurrentCityLabel();
+      const allUnified = deduplicateList(groups.flatMap(g => g.places));
+      const totalPhones = allUnified.filter(p => p.phone).length;
+
+      // Sheet 1: Statistical Summary
+      const summaryRows = groups.map((g, idx) => {
+        const cnt = g.places.length;
+        const ph = g.places.filter(p => p.phone).length;
+        return {
+          '#': idx + 1,
+          'القطاع': g.sectorName,
+          'المدينة / المنطقة': cityLabel,
+          'عدد المواقع الموثقة': cnt,
+          'عدد أرقام الهواتف': ph,
+          'نسبة توفر الهاتف': cnt > 0 ? `${Math.round((ph / cnt) * 100)}%` : '0%',
+          'تاريخ المسح': new Date().toLocaleString('ar-YE')
+        };
+      });
+      summaryRows.push({
+        '#': 'الإجمالي الصافي',
+        'القطاع': `${groups.length} قطاع مقسّم`,
+        'المدينة / المنطقة': cityLabel,
+        'عدد المواقع الموثقة': allUnified.length,
+        'عدد أرقام الهواتف': totalPhones,
+        'نسبة توفر الهاتف': allUnified.length > 0 ? `${Math.round((totalPhones / allUnified.length) * 100)}%` : '0%',
+        'تاريخ المسح': new Date().toLocaleString('ar-YE')
+      });
+      const wsSummary = global.XLSX.utils.json_to_sheet(summaryRows);
+      applyRtlAndWidths(wsSummary, [14, 24, 24, 20, 18, 16, 22]);
+      global.XLSX.utils.book_append_sheet(wb, wsSummary, sanitizeSheetName('الملخص الإحصائي', usedSheetNames));
+
+      // Sheet 2: Unified Deduplicated Master Sheet
+      const unifiedRows = allUnified.map((p, i) => placeToExcelRow(p, i + 1, true));
+      const wsUnified = global.XLSX.utils.json_to_sheet(unifiedRows);
+      applyRtlAndWidths(wsUnified, [7, 18, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+      global.XLSX.utils.book_append_sheet(wb, wsUnified, sanitizeSheetName('جميع القطاعات موحد', usedSheetNames));
+
+      // Sheets 3..N: 1 Dedicated Sheet per Split Sector
+      for (const g of groups) {
+        const secRows = g.places.map((p, i) => placeToExcelRow(p, i + 1, false));
+        if (!secRows.length) continue;
+        const wsSec = global.XLSX.utils.json_to_sheet(secRows);
+        applyRtlAndWidths(wsSec, [7, 32, 18, 16, 22, 34, 18, 8, 12, 13, 13, 42]);
+        global.XLSX.utils.book_append_sheet(wb, wsSec, sanitizeSheetName(g.sectorName, usedSheetNames));
+      }
+
+      const fileName = `GeoRadar_Split_${cityLabel}_${groups.length}_Sectors_${allUnified.length}_Places_${new Date().toISOString().slice(0, 10)}.xlsx`.replace(/[^\u0600-\u06FFa-zA-Z0-9._-]+/g, '_');
+      global.XLSX.writeFile(wb, fileName);
+
+      notifyPortfolio(
+        '📊 تم تصدير ملف Excel المقسّم بنجاح!',
+        `تم تقسيم ${allUnified.length.toLocaleString()} موقع إلى ${groups.length} قطاع (ملخص إحصائي + ورقة موحدة + ورقة مستقلة لكل قطاع).`
+      );
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '📊 تصدير كل التقسيمات في ملف Excel واحد (.xlsx)'; }
+    }
+  };
+
+  global.saveAutoSplitSectorsToPortfolio = async function () {
+    const groups = __lastAutoSplitGroups.length ? __lastAutoSplitGroups : computeAutoSplitGroupsFromLiveResults();
+    if (!groups.length) return;
+    const btn = document.getElementById('btnSaveAutoSplitToPortfolio');
+    if (btn) { btn.disabled = true; btn.textContent = '⏳ جاري الحفظ في الحقيبة...'; }
+    try {
+      const existingAll = await idbGetAll();
+      for (const g of groups) {
+        const id = `sec_${normKeyName(g.sectorName)}_${normKeyName(g.city)}`;
+        const prev = existingAll.find(x => x.id === id);
+        const mergedPlaces = deduplicateList([...(prev?.places || []), ...g.places]);
+        await idbPut({
+          id,
+          sectorName: g.sectorName,
+          city: g.city,
+          places: mergedPlaces,
+          savedAtMs: Date.now()
+        });
+      }
+      await updatePortfolioBadgeCount();
+      notifyPortfolio(
+        '📦 تم حفظ كل التقسيمات في الحقيبة الموحدة!',
+        `تمت إضافة ${groups.length} قطاع مقسّم إلى الحقيبة الموحدة بدون تكرار.`
+      );
+    } finally {
+      if (btn) { btn.disabled = false; btn.textContent = '📦 حفظ كل التقسيمات في الحقيبة الموحدة'; }
+    }
+  };
+
   if (document.readyState === 'loading') {
     document.addEventListener('DOMContentLoaded', updatePortfolioBadgeCount);
   } else {

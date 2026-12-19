@@ -5158,34 +5158,66 @@ function scheduleCloudBackupSync(data) {
 
 async function restoreCloudBackupOnBoot() {
   const token = String(process.env.GITHUB_BACKUP_TOKEN || process.env.GITHUB_TOKEN || '').trim();
-  if (!token) return;
   try {
     const repo = String(process.env.GITHUB_BACKUP_REPO || 'fakhr123-root/gps-tracking-dashboard').trim();
     const branch = String(process.env.GITHUB_BACKUP_BRANCH || 'backup-data').trim();
-    const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/admin_logs_cloud_backup.json?ref=${encodeURIComponent(branch)}`, {
-      headers: {
-        'Authorization': `Bearer ${token}`,
-        'Accept': 'application/vnd.github+json',
-        'User-Agent': 'GeoRadar-AutoBackup/1.0'
+    let cloudData = null;
+
+    if (token) {
+      const res = await fetch(`https://api.github.com/repos/${repo}/contents/data/admin_logs_cloud_backup.json?ref=${encodeURIComponent(branch)}`, {
+        headers: {
+          'Authorization': `Bearer ${token}`,
+          'Accept': 'application/vnd.github+json',
+          'User-Agent': 'GeoRadar-AutoBackup/1.0'
+        }
+      });
+      if (res.ok) {
+        const meta = await res.json();
+        if (meta && meta.content) {
+          cloudData = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8'));
+        }
       }
-    });
-    if (!res.ok) return;
-    const meta = await res.json();
-    if (!meta || !meta.content) return;
-    const cloudData = JSON.parse(Buffer.from(meta.content, 'base64').toString('utf8'));
+    }
+
+    // Fallback: public raw read from unified GitHub backup-data branch so ANY host (local, Tunnel, Render) shares the exact same accounts!
+    if (!cloudData) {
+      const rawUrl = `https://raw.githubusercontent.com/${repo}/${encodeURIComponent(branch)}/data/admin_logs_cloud_backup.json?t=${Date.now()}`;
+      const rawRes = await fetch(rawUrl, { headers: { 'User-Agent': 'GeoRadar-AutoBackup/1.0' } });
+      if (rawRes.ok) {
+        cloudData = await rawRes.json();
+      }
+    }
+
+    if (!cloudData || typeof cloudData !== 'object') return;
     const local = loadAdminLogs();
+    const mergedAccounts = { ...(cloudData.savedAccounts || {}), ...(local.savedAccounts || {}) };
+    const seenVis = new Set();
+    const mergedVisitors = [...(local.visitors || []), ...(cloudData.visitors || [])].filter((v) => {
+      const k = String(v?.id || v?.username || '');
+      if (!k || seenVis.has(k)) return false;
+      seenVis.add(k);
+      return true;
+    });
+    const seenSrch = new Set();
+    const mergedSearches = [...(local.searches || []), ...(cloudData.searches || [])].filter((s) => {
+      const k = String(s?.id || '');
+      if (!k || seenSrch.has(k)) return false;
+      seenSrch.add(k);
+      return true;
+    });
+
     const cloudAccCount = Object.keys(cloudData.savedAccounts || {}).length;
     const localAccCount = Object.keys(local.savedAccounts || {}).length;
-    if (cloudAccCount > localAccCount || (cloudData.visitors || []).length > (local.visitors || []).length || (cloudData.searches || []).length > (local.searches || []).length) {
+    if (Object.keys(mergedAccounts).length > localAccCount || mergedVisitors.length > (local.visitors || []).length || mergedSearches.length > (local.searches || []).length) {
       const merged = {
         ...local,
-        savedAccounts: { ...(cloudData.savedAccounts || {}), ...(local.savedAccounts || {}) },
-        visitors: [...(local.visitors || []), ...(cloudData.visitors || [])],
-        searches: [...(local.searches || []), ...(cloudData.searches || [])]
+        savedAccounts: mergedAccounts,
+        visitors: mergedVisitors,
+        searches: mergedSearches
       };
       ensurePrimaryAdminAccount(merged);
       fs.writeFileSync(LOGS_FILE, JSON.stringify(merged, null, 2), 'utf8');
-      console.log(`[AutoBackup] Restored ${cloudAccCount} accounts & ${(cloudData.searches || []).length} searches from GitHub cloud backup!`);
+      console.log(`[AutoBackup] Unified cloud sync restored ${cloudAccCount} accounts & ${(cloudData.searches || []).length} searches from GitHub (${branch})!`);
     }
   } catch (err) {
     console.warn('[AutoBackup] Boot restore check skipped:', err.message);

@@ -7738,6 +7738,10 @@
         clearTimeout(progressHideTimer);
         progressHideTimer = null;
       }
+      if (typeof window.__primaryTailIdleTimer !== 'undefined' && window.__primaryTailIdleTimer) {
+        clearTimeout(window.__primaryTailIdleTimer);
+        window.__primaryTailIdleTimer = null;
+      }
       if (typeof stopAutoPhoneFetchWorker === 'function') {
         stopAutoPhoneFetchWorker();
       }
@@ -7747,6 +7751,10 @@
       autoPhoneFetchQueue.length = 0;
       autoPhoneFetchQueuedIds.clear();
       autoPhoneFetchSessionToken++;
+      if (typeof window.__primaryTailIdleTimer !== 'undefined' && window.__primaryTailIdleTimer) {
+        clearTimeout(window.__primaryTailIdleTimer);
+        window.__primaryTailIdleTimer = null;
+      }
       if (typeof stopAutoPhoneFetchWorker === 'function') {
         stopAutoPhoneFetchWorker();
       }
@@ -9193,6 +9201,12 @@
 
       const executeHeavySearchStartup = () => {
       try {
+      const mySearchRunId = (window.__activeSearchRunId = (window.__activeSearchRunId || 0) + 1);
+      const isStaleSearchRun = () => (window.__activeSearchRunId || 0) !== mySearchRunId;
+      if (window.__primaryTailIdleTimer) {
+        clearTimeout(window.__primaryTailIdleTimer);
+        window.__primaryTailIdleTimer = null;
+      }
       if (window.__scanAutoRetryTimer) {
         clearTimeout(window.__scanAutoRetryTimer);
         window.__scanAutoRetryTimer = null;
@@ -9588,7 +9602,7 @@
       }
 
       function handleSearchDoneEvent() {
-        if (isSearchDoneHandled) return;
+        if (isStaleSearchRun() || isSearchDoneHandled) return;
         isSearchDoneHandled = true;
         try {
           // 1. Drain any remaining buffered background batches synchronously so extractedPlaces has 100% of results
@@ -9728,26 +9742,25 @@
       window.__lastScanErrorMessage = '';
       let primaryPhaseSettled = false;
       let adaptiveSubCellPhaseStarted = false;
-      let primaryTailIdleTimer = null;
       quickGridAborted = false;
       const myAdaptiveRunToken = window.__quickGridRunToken || 0;
-      const isAdaptivePhaseAborted = () => quickGridAborted || (window.__quickGridRunToken || 0) !== myAdaptiveRunToken;
+      const isAdaptivePhaseAborted = () => isStaleSearchRun() || quickGridAborted || (window.__quickGridRunToken || 0) !== myAdaptiveRunToken;
 
       function clearPrimaryTailIdleWatchdog() {
-        if (primaryTailIdleTimer) {
-          clearTimeout(primaryTailIdleTimer);
-          primaryTailIdleTimer = null;
+        if (window.__primaryTailIdleTimer) {
+          clearTimeout(window.__primaryTailIdleTimer);
+          window.__primaryTailIdleTimer = null;
         }
       }
 
       function bumpPrimaryTailIdleWatchdog() {
         clearPrimaryTailIdleWatchdog();
-        if (isSearchDoneHandled || primaryPhaseSettled || isScanPaused) return;
+        if (isStaleSearchRun() || isSearchDoneHandled || primaryPhaseSettled || isScanPaused) return;
         // If Phase 1 already delivered places and then stalls for 28s on a hung tail request, advance cleanly to adaptive sub-cell splitting
         if (extractedPlaces.length > 0) {
-          primaryTailIdleTimer = setTimeout(() => {
-            primaryTailIdleTimer = null;
-            if (!isSearchDoneHandled && !primaryPhaseSettled && !isScanPaused) {
+          window.__primaryTailIdleTimer = setTimeout(() => {
+            window.__primaryTailIdleTimer = null;
+            if (!isStaleSearchRun() && !isSearchDoneHandled && !primaryPhaseSettled && !isScanPaused) {
               console.warn('[SearchPipeline] Primary stream tail idle > 28s; transitioning to adaptive sub-cell phase.');
               if (currentEventSource) {
                 try { currentEventSource.close(); } catch (_) {}
@@ -10008,7 +10021,7 @@
       }
 
       function onPrimaryPhaseSettled() {
-        if (primaryPhaseSettled || isSearchDoneHandled) return;
+        if (isStaleSearchRun() || primaryPhaseSettled || isSearchDoneHandled) return;
         primaryPhaseSettled = true;
         clearPrimaryTailIdleWatchdog();
         if (currentEventSource) {
@@ -10024,7 +10037,7 @@
       }
 
       function connectPrimaryScanStream(isRetry = false) {
-        if (isSearchDoneHandled) return;
+        if (isStaleSearchRun() || isSearchDoneHandled) return;
         if (window.__scanAutoRetryTimer) {
           clearTimeout(window.__scanAutoRetryTimer);
           window.__scanAutoRetryTimer = null;
@@ -10039,15 +10052,17 @@
         if (isRetry) {
           reqParams.set('resumeCheckpoint', 'true');
         }
-        currentEventSource = new EventSource(`/api/search?${reqParams.toString()}`);
+        const localEs = new EventSource(`/api/search?${reqParams.toString()}`);
+        currentEventSource = localEs;
 
-        currentEventSource.addEventListener('status', (event) => {
-          if (isLoginModalVisible()) return;
+        localEs.addEventListener('status', (event) => {
+          if (isStaleSearchRun() || isLoginModalVisible()) return;
           const data = JSON.parse(event.data);
           statusMessage.innerText = formatModeAwareStatusBanner(data.message);
         });
 
-        currentEventSource.addEventListener('scan_error', (event) => {
+        localEs.addEventListener('scan_error', (event) => {
+          if (isStaleSearchRun()) return;
           try {
             const data = JSON.parse(event.data || '{}');
             window.__lastScanErrorMessage = data.message || data.error || 'تعذر الاتصال بمحرك البحث مؤقتاً.';
@@ -10057,7 +10072,8 @@
         });
 
         // Direct SSE default message stream handler for {"type": "progress", "percent": X} and {"type": "done"}
-        currentEventSource.onmessage = (event) => {
+        localEs.onmessage = (event) => {
+          if (isStaleSearchRun()) { try { localEs.close(); } catch (_) {} return; }
           try {
             const data = JSON.parse(event.data);
             if (!data || typeof data !== 'object') return;
@@ -10084,32 +10100,35 @@
           } catch (e) {}
         };
 
-        currentEventSource.addEventListener('progress', (event) => {
+        localEs.addEventListener('progress', (event) => {
+          if (isStaleSearchRun()) return;
           try {
             scheduleThrottledProgressUi(JSON.parse(event.data));
           } catch (e) {}
         });
 
-        currentEventSource.addEventListener('quadtree_progress', (event) => {
+        localEs.addEventListener('quadtree_progress', (event) => {
+          if (isStaleSearchRun()) return;
           try {
             scheduleThrottledProgressUi(JSON.parse(event.data));
           } catch (e) {}
         });
 
-        currentEventSource.addEventListener('done', () => {
+        localEs.addEventListener('done', () => {
+          if (isStaleSearchRun()) { try { localEs.close(); } catch (_) {} return; }
           onPrimaryPhaseSettled();
         });
 
-        currentEventSource.addEventListener('center', (event) => {
-          if (isLoginModalVisible()) return;
+        localEs.addEventListener('center', (event) => {
+          if (isStaleSearchRun() || isLoginModalVisible()) return;
           const data = JSON.parse(event.data);
           if (leafletMap && !drawnCircleState && (!drawnPolygonCoords || drawnPolygonCoords.length === 0)) {
             if (!window.__userManuallyZoomedOrPannedMap) { window.__programmaticMapMove = true; leafletMap.setView([data.lat, data.lng], 12); setTimeout(() => { window.__programmaticMapMove = false; }, 350); }
           }
         });
 
-        currentEventSource.addEventListener('place', (event) => {
-          if (isLoginModalVisible()) return;
+        localEs.addEventListener('place', (event) => {
+          if (isStaleSearchRun() || isLoginModalVisible()) return;
           scanAutoRetryCount = 0;
           bumpPrimaryTailIdleWatchdog();
           const place = JSON.parse(event.data);
@@ -10123,8 +10142,8 @@
           }
         });
 
-        currentEventSource.addEventListener('places_batch', (event) => {
-          if (isLoginModalVisible()) return;
+        localEs.addEventListener('places_batch', (event) => {
+          if (isStaleSearchRun() || isLoginModalVisible()) return;
           scanAutoRetryCount = 0;
           bumpPrimaryTailIdleWatchdog();
           const batch = JSON.parse(event.data);
@@ -10138,7 +10157,8 @@
           applyDynamicPageCounter(fetchedPagesCount + 1);
         });
 
-        currentEventSource.addEventListener('banned', (event) => {
+        localEs.addEventListener('banned', (event) => {
+          if (isStaleSearchRun()) return;
           let banMsg = 'تم إيقاف حسابك.';
           try {
             const data = JSON.parse(event.data);
@@ -10149,16 +10169,15 @@
           handleBannedAccountKickout(banMsg);
         });
 
-        currentEventSource.addEventListener('complete', () => {
+        localEs.addEventListener('complete', () => {
+          if (isStaleSearchRun()) { try { localEs.close(); } catch (_) {} return; }
           onPrimaryPhaseSettled();
         });
 
-        currentEventSource.addEventListener('error', (errEv) => {
-          if (isSearchDoneHandled) return;
-          if (currentEventSource) {
-            try { currentEventSource.close(); } catch (_) {}
-            currentEventSource = null;
-          }
+        localEs.addEventListener('error', (errEv) => {
+          try { localEs.close(); } catch (_) {}
+          if (currentEventSource === localEs) currentEventSource = null;
+          if (isStaleSearchRun() || isSearchDoneHandled) return;
           // Smart automatic backoff retry on transient server sleep/restart or brief network drops (preserving all collected results)
           if (!isScanPaused && scanAutoRetryCount < MAX_SCAN_AUTO_RETRIES) {
             const delayMs = SCAN_RETRY_DELAYS_MS[scanAutoRetryCount] || 5000;
@@ -12097,7 +12116,12 @@
 
     window.clearScreenAndFreeMemory = function() {
       try {
-        // 1. Cleanly abort ANY running SSE stream, sector streams, adaptive sub-cell phase, and timers
+        // 1. Invalidate any previous search run closure so NO stale timer/callback can ever abort a future search
+        window.__activeSearchRunId = (window.__activeSearchRunId || 0) + 1;
+        if (window.__primaryTailIdleTimer) {
+          clearTimeout(window.__primaryTailIdleTimer);
+          window.__primaryTailIdleTimer = null;
+        }
         isScanPaused = false;
         window.__activeComprehensiveScanOptions = null;
         if (typeof currentEventSource !== 'undefined' && currentEventSource) {

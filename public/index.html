@@ -11252,6 +11252,9 @@
         const labelSpan = searchBtn.querySelector('span:not([data-scan-spinner])');
         if (labelSpan) labelSpan.innerText = 'بحث سريع';
       }
+      if (typeof syncPrimarySearchActionButton === 'function') {
+        syncPrimarySearchActionButton();
+      }
     }
 
     // Build Clean, Fast Bento Card & Row with Inline SVGs (Zero DOM Reflow Lag on Mobile)
@@ -12094,16 +12097,36 @@
 
     window.clearScreenAndFreeMemory = function() {
       try {
-        if (typeof activeEventSource !== 'undefined' && activeEventSource) {
-          try { activeEventSource.close(); } catch (_) {}
-          activeEventSource = null;
+        // 1. Cleanly abort ANY running SSE stream, sector streams, adaptive sub-cell phase, and timers
+        isScanPaused = false;
+        window.__activeComprehensiveScanOptions = null;
+        if (typeof currentEventSource !== 'undefined' && currentEventSource) {
+          try { currentEventSource.close(); } catch (_) {}
+          currentEventSource = null;
+        }
+        if (typeof closeAllQuickSearchSectorStreams === 'function') {
+          try { closeAllQuickSearchSectorStreams(); } catch (_) {}
         }
         if (typeof activeScanAbortController !== 'undefined' && activeScanAbortController) {
           try { activeScanAbortController.abort(); } catch (_) {}
           activeScanAbortController = null;
         }
+        // 2. Re-enable ALL search buttons (searchBtn, btnStartComprehensiveScan, etc.) and stop spinners
+        if (typeof finishSearch === 'function') {
+          try { finishSearch(); } catch (_) {}
+        }
         clearAllResults(true);
+        // 3. Reset active query & category pill state so the next search starts immediately without refreshing
         window.__selectedMapScanQuery = '';
+        window.__activeQuickCategoryBtn = null;
+        window.__activeQuickCategoryArabic = '';
+        lastActiveQuery = '';
+        const qInput = document.getElementById('queryInput');
+        if (qInput) qInput.value = '';
+        document.querySelectorAll('.cat-pill.active').forEach((b) => b.classList.remove('active'));
+        if (typeof syncPrimarySearchActionButton === 'function') {
+          syncPrimarySearchActionButton();
+        }
         const mapIn = document.getElementById('mapCustomQueryInput');
         if (mapIn) mapIn.value = '';
         const mapBadge = document.getElementById('mapFilterResultCountBadge');
@@ -12128,9 +12151,9 @@
         const pRatio = document.getElementById('progressRatio');
         if (pRatio) pRatio.innerText = '✅ صافي بدون تكرار: 0 موقع';
         if (typeof showSmartToast === 'function') {
-          showSmartToast('✨ تم تصفية الشاشة وحذف النتائج السابقة بالكامل');
+          showSmartToast('✨ تم تصفية الشاشة بنجاح — يمكنك بدء بحث جديد فوراً');
         } else if (typeof showToast === 'function') {
-          showToast('✨ تم تصفية الشاشة وحذف النتائج السابقة بالكامل');
+          showToast('✨ تم تصفية الشاشة بنجاح — يمكنك بدء بحث جديد فوراً');
         }
       } catch (_) {}
     };

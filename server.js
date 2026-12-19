@@ -1548,6 +1548,21 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
   // Helper to immediately format and stream a Google Maps place record without waiting for all pages
   const emitGooglePlaceImmediate = (p, cleanName, pLat, pLng, categoryHint = '') => {
     if (isAborted()) return;
+    // Universal Strict Geographic Boundary Guard (all governorates, cities & countries worldwide):
+    // Prevents IP-biased results from other cities (e.g. Sana'a leaking into Taiz or Riyadh leaking into Jeddah!)
+    const isCountryLevelScope = Boolean(isCountrySearch || (typeof requestedScopeMode !== 'undefined' && requestedScopeMode === 'country'));
+    const maxAllowedCityKm = Math.min(Math.max(Number(maxOriginRadiusKm) || 45, 25), 75);
+    if (!isCountryLevelScope && !hasDrawnZone) {
+      const distFromTargetCityKm = calcDistanceKm(center.lat, center.lng, pLat, pLng);
+      if (distFromTargetCityKm > maxAllowedCityKm) return;
+      if (center.countryCode === 'YE' && typeof resolveTrueYemenCity === 'function') {
+        const trueGov = resolveTrueYemenCity(pLat, pLng, center.city);
+        if (trueGov && normAr(trueGov) !== normAr(center.city)) return;
+      }
+    }
+    const resolvedEmitCity = (center.countryCode === 'YE' && typeof resolveTrueYemenCity === 'function')
+      ? (resolveTrueYemenCity(pLat, pLng, center.city) || center.city)
+      : center.city;
     const phoneData = extractGoogleMapsPlacePhones(p);
     const hoursInfo = extractGoogleMapsHours(p, cleanName, categoryHint || stdQuery || 'نشاط تجاري', fetchedCount);
     const hoodMatch = resolveLocalNeighborhood(pLat, pLng);
@@ -1593,7 +1608,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       name: cleanName,
       category: primaryCategory,
       types: gCats.length > 0 ? gCats : (primaryCategory ? [primaryCategory] : []),
-      city: center.city,
+      city: resolvedEmitCity,
       district: actualDistrict,
       phone: phoneData.phone,
       phones: phoneData.phones,
@@ -4492,7 +4507,10 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         }
 
         const pagePlaces = [];
-        const effectiveMaxOriginKm = (isFullAreaScan && !hasDrawnZone && !cleanNeighborhood) ? 2800 : maxOriginRadiusKm;
+        const isCountryWideLive = Boolean(isCountrySearch || (typeof requestedScopeMode !== 'undefined' && requestedScopeMode === 'country'));
+        const effectiveMaxOriginKm = (isCountryWideLive && !hasDrawnZone && !cleanNeighborhood)
+          ? 2800
+          : Math.min(Math.max(Number(maxOriginRadiusKm) || 45, 25), 75);
         for (const entry of entries) {
           const p = entry?.[14];
           if (!Array.isArray(p) || !p[11]) continue;

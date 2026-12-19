@@ -1,3 +1,13 @@
+---
+title: GeoRadar Live
+emoji: 📡
+colorFrom: green
+colorTo: blue
+sdk: docker
+app_port: 7860
+pinned: false
+---
+
 # GeoRadar — مستخرج خرائط جوجل والبحث الجغرافي
 
 **GeoRadar** أداة احترافية للبحث الجغرافي واستخراج بيانات الأماكن والأنشطة التجارية وأرقام الهواتف والإحداثيات الدقيقة من خرائط جوجل وOpenStreetMap، مع إزالة التكرار والتصدير المباشر إلى **Excel** و**CSV** و**VCF**.

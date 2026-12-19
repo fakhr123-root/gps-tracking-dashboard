@@ -10211,9 +10211,11 @@ server.listen(PORT, () => {
   });
 
   // Self Keep-Alive every 5 minutes to prevent cloud container from sleeping and resetting memory
-  const keepAliveUrl = process.env.RENDER_EXTERNAL_URL
-    ? `${process.env.RENDER_EXTERNAL_URL}/api/health`
-    : `https://gps-tracking-dashboard-sctg.onrender.com/api/health`;
+  const keepAliveUrl = process.env.SPACE_HOST
+    ? `https://${process.env.SPACE_HOST}/api/health`
+    : (process.env.RENDER_EXTERNAL_URL
+      ? `${process.env.RENDER_EXTERNAL_URL}/api/health`
+      : `http://127.0.0.1:${PORT}/api/health`);
 
   setInterval(() => {
     fetchWithTimeout(keepAliveUrl, { timeout: 5000 }).catch(() => {});

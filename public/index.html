@@ -10764,6 +10764,20 @@
         toggleResultsViewMode(false);
       }
 
+      // Fast-path during live large scans (> 400 items): if initial page is already rendered and no active filter is set,
+      // skip re-filtering & re-sorting 10,000+ items every 600ms to keep the browser 100% responsive (zero "Page Unresponsive"!)
+      const hasActiveFilters = Boolean(
+        inResultsSearchQuery || filterOnlyPhone || filterOnlyOpen || filterHighRating || filterVerifiedMap ||
+        (activeCategorySummaryFilter && activeCategorySummaryFilter !== 'all') ||
+        (resultsLetterFilter && resultsLetterFilter !== 'all')
+      );
+      if (!forceFinalRender && extractedPlaces.length > 400 && visibleRenderCount >= INITIAL_PAGE_SIZE && !hasActiveFilters) {
+        updateSentinelVisibility(visibleRenderCount < extractedPlaces.length || currentPageStartIndex > 0);
+        if (!sentinelObserver && extractedPlaces.length > visibleRenderCount) initInfiniteScrollObserver();
+        updateStats(false);
+        return;
+      }
+
       const filtered = getActiveFilteredPlaces();
 
       // Ensure the initial page of cards is always populated from the true extractedPlaces array
@@ -10789,7 +10803,7 @@
       }
 
       // Always flush the true extractedPlaces.length to header counters & category filter chips
-      updateStats();
+      updateStats(forceFinalRender);
     }
 
     // =========================================================================
@@ -10826,13 +10840,14 @@
         }
       }
 
+      const isLargeLiveSet = Array.isArray(extractedPlaces) && extractedPlaces.length > 2000;
       if (tier === 'fast') {
         return {
           tier: 'fast',
           effType: effType || '4g',
-          domFlushMs: 600,
-          chunkSliceSize: 350,
-          chunkSliceDelayMs: 6,
+          domFlushMs: isLargeLiveSet ? 1400 : 600,
+          chunkSliceSize: isLargeLiveSet ? 120 : 250,
+          chunkSliceDelayMs: isLargeLiveSet ? 22 : 10,
           phoneBatchSize: 14,
           phoneIntervalMs: 650,
           labelAr: userScanSpeedMode === 'auto' ? `تلقائي (${(effType || '4G').toUpperCase()} • سريع)` : 'سريع'
@@ -11436,7 +11451,8 @@
       }
     }
 
-    function updateStats() {
+    let __lastHeavyStatsFullPassMs = 0;
+    function updateStats(forceFullPass = false) {
       if (isLoginModalVisible()) return;
       const total = extractedPlaces.length;
       const totalEl = document.getElementById('statTotal');
@@ -11458,30 +11474,43 @@
       const phonesEl = document.getElementById('statPhones');
       if (phonesEl) phonesEl.innerText = liveExtractedPhonesTotal.toLocaleString();
 
+      const nowMs = Date.now();
+      const shouldRunHeavyPass = Boolean(
+        forceFullPass ||
+        !currentEventSource ||
+        total <= 500 ||
+        (nowMs - __lastHeavyStatsFullPassMs >= 4000)
+      );
+      if (shouldRunHeavyPass) {
+        __lastHeavyStatsFullPassMs = nowMs;
+      }
+
       // Keep Google vs OSM live counters synced dynamically from actual extractedPlaces across both Quick Search & Comprehensive Scan
         if (total > 0) {
-          let gLive = 0;
-          let oLive = 0;
-          for (let i = 0; i < extractedPlaces.length; i++) {
-            const item = extractedPlaces[i];
-            const src = String(item?.source || '').toLowerCase();
-            if (item?.osmId || item?.osm_id || src.includes('osm') || src.includes('overpass') || src.includes('photon') || src.includes('nominatim') || src.includes('openstreetmap')) {
-              oLive++;
-            } else {
-              gLive++;
+          if (shouldRunHeavyPass) {
+            let gLive = 0;
+            let oLive = 0;
+            for (let i = 0; i < extractedPlaces.length; i++) {
+              const item = extractedPlaces[i];
+              const src = String(item?.source || '').toLowerCase();
+              if (item?.osmId || item?.osm_id || src.includes('osm') || src.includes('overpass') || src.includes('photon') || src.includes('nominatim') || src.includes('openstreetmap')) {
+                oLive++;
+              } else {
+                gLive++;
+              }
             }
+            const gFmt = gLive.toLocaleString();
+            const oFmt = oLive.toLocaleString();
+            const dualTxt = `🌐 Google: ${gFmt} | 🗺️ OSM: ${oFmt}`;
+            const tDual = document.getElementById('telemetryDualEngineBadge');
+            if (tDual) tDual.innerText = dualTxt;
+            const pDual = document.getElementById('progressDualEngineBadge');
+            if (pDual) pDual.innerText = dualTxt;
+            const dqG = document.getElementById('dqGoogleCount');
+            if (dqG) dqG.innerText = gFmt;
+            const dqO = document.getElementById('dqOsmCount');
+            if (dqO) dqO.innerText = oFmt;
           }
-          const gFmt = gLive.toLocaleString();
-          const oFmt = oLive.toLocaleString();
-          const dualTxt = `🌐 Google: ${gFmt} | 🗺️ OSM: ${oFmt}`;
-          const tDual = document.getElementById('telemetryDualEngineBadge');
-          if (tDual) tDual.innerText = dualTxt;
-          const pDual = document.getElementById('progressDualEngineBadge');
-          if (pDual) pDual.innerText = dualTxt;
-          const dqG = document.getElementById('dqGoogleCount');
-          if (dqG) dqG.innerText = gFmt;
-          const dqO = document.getElementById('dqOsmCount');
-          if (dqO) dqO.innerText = oFmt;
         } else {
           const zeroDualTxt = '🌐 Google: 0 | 🗺️ OSM: 0';
           const tDual = document.getElementById('telemetryDualEngineBadge');
@@ -11507,7 +11536,9 @@
           dqBar.classList.add('hidden');
         }
       }
-      renderCategorySummaryFilterBar();
+      if (shouldRunHeavyPass) {
+        renderCategorySummaryFilterBar();
+      }
     }
 
     function copySingleCoords(lat, lng, name) {

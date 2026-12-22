@@ -1545,22 +1545,116 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       : `📡 جارٍ المسح الشامل بدءاً من الأقرب لموقعك أولاً ثم بقية أحياء وحارات [${center.city} - ${center.district}] لاستخراج كل: (${stdQuery})...`
   });
 
+  // Hoisted Yemen governorate centers & strict city isolation helpers (available to ALL live Google, OSM, QuadTree & Index workers!)
+  const YEMEN_GOV_CENTERS = [
+    { city: 'صنعاء', lat: 15.3538, lng: 44.2058, maxR: 30 },
+    { city: 'عدن', lat: 12.8250, lng: 44.9950, maxR: 22 },
+    { city: 'تعز', lat: 13.5789, lng: 44.0178, maxR: 28 },
+    { city: 'إب', lat: 13.9756, lng: 44.1744, maxR: 26 },
+    { city: 'الحديدة', lat: 14.7979, lng: 42.9530, maxR: 35 },
+    { city: 'المكلا', lat: 14.5425, lng: 49.1242, maxR: 35 },
+    { city: 'سيئون', lat: 15.9430, lng: 48.7870, maxR: 35 },
+    { city: 'ذمار', lat: 14.5426, lng: 44.4051, maxR: 28 },
+    { city: 'مأرب', lat: 15.4620, lng: 45.3250, maxR: 38 },
+    { city: 'عمران', lat: 15.6594, lng: 43.9439, maxR: 28 },
+    { city: 'حجة', lat: 15.6944, lng: 43.6050, maxR: 32 },
+    { city: 'صعدة', lat: 16.9402, lng: 43.7639, maxR: 35 },
+    { city: 'البيضاء', lat: 14.1650, lng: 45.1500, maxR: 38 },
+    { city: 'شبوة', lat: 14.5370, lng: 46.8310, maxR: 45 },
+    { city: 'لحج', lat: 13.0560, lng: 44.8810, maxR: 26 },
+    { city: 'أبين', lat: 13.1680, lng: 45.3410, maxR: 32 },
+    { city: 'الضالع', lat: 13.6960, lng: 44.7310, maxR: 26 },
+    { city: 'المهرة', lat: 16.2080, lng: 52.1760, maxR: 50 },
+    { city: 'المحويت', lat: 15.4700, lng: 43.5450, maxR: 26 },
+    { city: 'سقطرى', lat: 12.6500, lng: 54.0180, maxR: 50 }
+  ];
+
+  const resolveTrueYemenCity = (pLat, pLng, hintCity = '', hintAddr = '') => {
+    // Fast O(1) bounding-box fast-paths for tightly adjacent Yemeni governorates
+    if (pLat >= 15.14 && pLat <= 15.60 && pLng >= 44.02 && pLng <= 44.42) return 'صنعاء';
+    if (pLat >= 13.76 && pLat <= 14.28 && pLng >= 43.92 && pLng <= 44.46) return 'إب';
+    if (pLat >= 13.18 && pLat < 13.76 && pLng >= 43.25 && pLng <= 44.38) return 'تعز';
+    if (pLat >= 12.70 && pLat <= 12.935 && pLng >= 44.70 && pLng <= 45.12) return 'عدن';
+    if (pLat > 12.935 && pLat <= 13.35 && pLng >= 44.70 && pLng <= 45.10) return 'لحج';
+    let bestCity = hintCity || '';
+    let bestD2 = Infinity;
+    for (let gi = 0; gi < YEMEN_GOV_CENTERS.length; gi++) {
+      const g = YEMEN_GOV_CENTERS[gi];
+      const dLa = pLat - g.lat;
+      const dLn = pLng - g.lng;
+      const d2 = dLa * dLa + dLn * dLn;
+      if (d2 < bestD2) {
+        bestD2 = d2;
+        bestCity = g.city;
+      }
+    }
+    return bestCity;
+  };
+
+  // Precomputed cross-city address veto patterns for Yemen governorates (prevents neighboring city addresses leaking in!)
+  const targetCityNormGlobal = normAr(center.city);
+  const CROSS_CITY_ADDR_RULES = [
+    { city: 'صنعاء', rx: /(صنعاء|sanaa|sana'a)/i },
+    { city: 'عدن', rx: /(^|[\s،,\-])(عدن|aden)($|[\s،,\-])/i },
+    { city: 'تعز', rx: /(تعز|الحوبان|التربه|التربة|taiz|ta'izz)/i },
+    { city: 'إب', rx: /(^|[\s،,\-])(اب|إب|جبله|جبلة|العدين|ibb)($|[\s،,\-])/i },
+    { city: 'ذمار', rx: /(ذمار|معبر|رداع|dhamar)/i },
+    { city: 'الضالع', rx: /(الضالع|ضالع|دمت|قعطبه|قعطبة|dhale|dali)/i },
+    { city: 'الحديدة', rx: /(الحديده|الحديدة|hodeidah|hudaydah)/i },
+    { city: 'البيضاء', rx: /(البيضاء|البيضا|bayda)/i },
+    { city: 'لحج', rx: /(^|[\s،,\-])(لحج|lahj|lahij)($|[\s،,\-])/i },
+    { city: 'عمران', rx: /(عمران|amran)/i },
+    { city: 'حجة', rx: /(حجه|حجة|hajjah)/i },
+    { city: 'مأرب', rx: /(مارب|مأرب|marib)/i },
+    { city: 'المكلا', rx: /(المكلا|حضرموت|mukalla|hadhramaut)/i },
+    { city: 'شبوة', rx: /(شبوه|شبوة|عتق|shabwah)/i }
+  ];
+
+  const isPlaceStrictlyInsideTargetCity = (pLat, pLng, rawAddr = '', rawDistrict = '') => {
+    const isCountryLevelScope = Boolean(isCountrySearch || (typeof requestedScopeMode !== 'undefined' && requestedScopeMode === 'country'));
+    if (isCountryLevelScope || hasDrawnZone) return true;
+
+    // 1. Official administrative polygon check (strict worldwide boundary — zero spillover!)
+    if (center.adminPolygon) {
+      if (!isPointStrictlyInsidePolygon(pLat, pLng, center.adminPolygon)) return false;
+    } else if (Array.isArray(center.boundingBox) && center.boundingBox.length === 4) {
+      // 2. Official Nominatim bounding box [south, north, west, east]
+      const [sLat, nLat, wLng, eLng] = center.boundingBox;
+      if (pLat < sLat || pLat > nLat || pLng < wLng || pLng > eLng) return false;
+    } else {
+      // 3. Tight fallback radius for cities without polygon/bbox (max 32km)
+      const strictFallbackKm = Math.min(Math.max(Number(rKm) || 25, 10), 32);
+      if (calcDistanceKm(center.lat, center.lng, pLat, pLng) > strictFallbackKm) return false;
+    }
+
+    // 4. Hard Yemen governorate coordinate isolation
+    if (center.countryCode === 'YE') {
+      const trueGov = resolveTrueYemenCity(pLat, pLng, center.city);
+      if (trueGov && normAr(trueGov) !== targetCityNormGlobal) return false;
+    }
+
+    // 5. Cross-city address veto: if the formatted address explicitly names a DIFFERENT governorate/city and NOT our target city, reject it!
+    const addrNorm = normAr(`${rawAddr || ''} ${rawDistrict || ''}`);
+    if (addrNorm && targetCityNormGlobal) {
+      const mentionsTarget = addrNorm.includes(targetCityNormGlobal);
+      if (!mentionsTarget) {
+        for (let ri = 0; ri < CROSS_CITY_ADDR_RULES.length; ri++) {
+          const rule = CROSS_CITY_ADDR_RULES[ri];
+          if (normAr(rule.city) === targetCityNormGlobal) continue;
+          if (rule.rx.test(addrNorm)) return false;
+        }
+      }
+    }
+    return true;
+  };
+
   // Helper to immediately format and stream a Google Maps place record without waiting for all pages
   const emitGooglePlaceImmediate = (p, cleanName, pLat, pLng, categoryHint = '') => {
     if (isAborted()) return;
-    // Universal Strict Geographic Boundary Guard (all governorates, cities & countries worldwide):
-    // Prevents IP-biased results from other cities (e.g. Sana'a leaking into Taiz or Riyadh leaking into Jeddah!)
-    const isCountryLevelScope = Boolean(isCountrySearch || (typeof requestedScopeMode !== 'undefined' && requestedScopeMode === 'country'));
-    const maxAllowedCityKm = Math.min(Math.max(Number(maxOriginRadiusKm) || 45, 25), 75);
-    if (!isCountryLevelScope && !hasDrawnZone) {
-      const distFromTargetCityKm = calcDistanceKm(center.lat, center.lng, pLat, pLng);
-      if (distFromTargetCityKm > maxAllowedCityKm) return;
-      if (center.countryCode === 'YE' && typeof resolveTrueYemenCity === 'function') {
-        const trueGov = resolveTrueYemenCity(pLat, pLng, center.city);
-        if (trueGov && normAr(trueGov) !== normAr(center.city)) return;
-      }
-    }
-    const resolvedEmitCity = (center.countryCode === 'YE' && typeof resolveTrueYemenCity === 'function')
+    const rawFormattedAddrPre = String(p[39] || p[18] || '').trim();
+    const gDistrictPre = String(p[82]?.[0] || p[82]?.[1] || '').trim();
+    if (!isPlaceStrictlyInsideTargetCity(pLat, pLng, rawFormattedAddrPre, gDistrictPre)) return;
+    const resolvedEmitCity = (center.countryCode === 'YE')
       ? (resolveTrueYemenCity(pLat, pLng, center.city) || center.city)
       : center.city;
     const phoneData = extractGoogleMapsPlacePhones(p);
@@ -2864,6 +2958,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     if (activePolygonGeoJson && !isPointStrictlyInsidePolygon(pLat, pLng, activePolygonGeoJson)) {
       return false;
     }
+    if (!isPlaceStrictlyInsideTargetCity(pLat, pLng, streetName, tags['addr:city'] || '')) {
+      return false;
+    }
 
     if (hasDrawnCircle) {
       const dKm = calcDistanceKm(center.lat, center.lng, pLat, pLng);
@@ -3836,64 +3933,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     } catch (e) {}
   })();
 
-  // Strictly resolve the true Yemeni city/governorate of a coordinate so neighboring governorates (like Taiz & Ibb, or Aden & Lahj) NEVER mix when searching a single city!
-  const YEMEN_GOV_CENTERS = [
-    { city: 'صنعاء', lat: 15.3538, lng: 44.2058, maxR: 36 },
-    { city: 'عدن', lat: 12.8250, lng: 44.9950, maxR: 24 },
-    { city: 'تعز', lat: 13.5789, lng: 44.0178, maxR: 32 },
-    { city: 'إب', lat: 13.9756, lng: 44.1744, maxR: 34 },
-    { city: 'الحديدة', lat: 14.7979, lng: 42.9530, maxR: 42 },
-    { city: 'المكلا', lat: 14.5425, lng: 49.1242, maxR: 45 },
-    { city: 'سيئون', lat: 15.9430, lng: 48.7870, maxR: 45 },
-    { city: 'ذمار', lat: 14.5426, lng: 44.4051, maxR: 35 },
-    { city: 'مأرب', lat: 15.4620, lng: 45.3250, maxR: 45 },
-    { city: 'عمران', lat: 15.6594, lng: 43.9439, maxR: 32 },
-    { city: 'حجة', lat: 15.6944, lng: 43.6050, maxR: 38 },
-    { city: 'صعدة', lat: 16.9402, lng: 43.7639, maxR: 42 },
-    { city: 'البيضاء', lat: 14.1650, lng: 45.1500, maxR: 50 },
-    { city: 'شبوة', lat: 14.5370, lng: 46.8310, maxR: 55 },
-    { city: 'لحج', lat: 13.0560, lng: 44.8810, maxR: 28 },
-    { city: 'أبين', lat: 13.1680, lng: 45.3410, maxR: 38 },
-    { city: 'الضالع', lat: 13.6960, lng: 44.7310, maxR: 32 },
-    { city: 'المهرة', lat: 16.2080, lng: 52.1760, maxR: 60 },
-    { city: 'المحويت', lat: 15.4700, lng: 43.5450, maxR: 30 },
-    { city: 'سقطرى', lat: 12.6500, lng: 54.0180, maxR: 55 }
-  ];
-
-  const resolveTrueYemenCity = (pLat, pLng, hintCity = '', hintAddr = '') => {
-    // Ultra-fast O(1) bounding-box fast-path for Greater Sana'a (eliminates ~1.8M trig calls on 95k index!)
-    if (pLat >= 15.12 && pLat <= 15.62 && pLng >= 44.00 && pLng <= 44.45) {
-      return 'صنعاء';
-    }
-    // Hard geographic boundary between Taiz and Ibb (Al-Qa'idah / Jiblah / Ibb starts north of lat 13.725)
-    if (pLat >= 13.725 && pLat <= 14.36 && pLng >= 43.90 && pLng <= 44.52) {
-      return 'إب';
-    }
-    if (pLat >= 13.15 && pLat < 13.725 && pLng >= 43.20 && pLng <= 44.45) {
-      return 'تعز';
-    }
-    // Hard geographic boundary between Aden and Lahj
-    if (pLat >= 12.70 && pLat <= 12.935 && pLng >= 44.70 && pLng <= 45.12) {
-      return 'عدن';
-    }
-    if (pLat > 12.935 && pLat <= 13.35 && pLng >= 44.70 && pLng <= 45.10) {
-      return 'لحج';
-    }
-    // Fast squared-degree nearest governorate (20x faster than Haversine, identical nearest city)
-    let bestCity = hintCity || '';
-    let bestD2 = Infinity;
-    for (let gi = 0; gi < YEMEN_GOV_CENTERS.length; gi++) {
-      const g = YEMEN_GOV_CENTERS[gi];
-      const dLa = pLat - g.lat;
-      const dLn = pLng - g.lng;
-      const d2 = dLa * dLa + dLn * dLn;
-      if (d2 < bestD2) {
-        bestD2 = d2;
-        bestCity = g.city;
-      }
-    }
-    return bestCity;
-  };
+  // (YEMEN_GOV_CENTERS & resolveTrueYemenCity are hoisted above emitGooglePlaceImmediate for universal coverage)
 
   // 0. INSTANT REAL-TIME WAVE (Seamless Global Index Bypass: instantly skips SANAA_REAL_INDEX when searching outside Sanaa/Yemen!)
   const distToSanaaKm = calcDistanceKm(center.lat, center.lng, 15.3538, 44.2058);
@@ -3994,19 +4034,10 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         ? resolveTrueYemenCity(pLat, pLng, entry.ci || entry.city || '', entryAddress)
         : (entry.ci || entry.city || center.city);
 
-      // Strict City Isolation: when searching a specific activity in a single city (e.g. صيدليات في تعز), isolate to that city
+      // Strict City Isolation: isolate 100% strictly to the target city/governorate (ZERO spillover from neighboring areas!)
       if (!isCountrySearch && !isYemenWideComprehensive && !hasDrawnZone) {
+        if (!isPlaceStrictlyInsideTargetCity(pLat, pLng, entryAddress, entryDistrict)) continue;
         if (normAr(trueCity) !== targetCityNorm) continue;
-        if (center.adminPolygon && !isPointStrictlyInsidePolygon(pLat, pLng, center.adminPolygon) && distFromOrigin > 18) {
-          continue;
-        }
-        // Also block places whose district or address explicitly names another city
-        if (targetCityNorm === taizNorm && /\b(اب|إب|جبله|جبلة|يريم|القاعده|القاعدة)\b/.test(`${cleanName} ${entryDistrict} ${entryAddress}`)) {
-          continue;
-        }
-        if (targetCityNorm === ibbNorm && /\b(تعز|الحوبان|التربه|التربة)\b/.test(`${cleanName} ${entryDistrict} ${entryAddress}`)) {
-          continue;
-        }
       }
 
       const distFromUser = calcDistanceKm(refLat, refLng, pLat, pLng);

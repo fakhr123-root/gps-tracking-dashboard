@@ -1566,8 +1566,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     { city: 'الضالع', lat: 13.6960, lng: 44.7310, maxR: 26 },
     { city: 'المهرة', lat: 16.2080, lng: 52.1760, maxR: 50 },
     { city: 'المحويت', lat: 15.4700, lng: 43.5450, maxR: 26 },
+    { city: 'ريمة', lat: 14.6820, lng: 43.7110, maxR: 32 },
+    { city: 'الجوف', lat: 16.5830, lng: 45.5150, maxR: 55 },
     { city: 'سقطرى', lat: 12.6500, lng: 54.0180, maxR: 50 }
   ];
+  const KNOWN_YEMEN_GOV_NORMS = new Set(YEMEN_GOV_CENTERS.map(g => normAr(g.city)));
 
   const resolveTrueYemenCity = (pLat, pLng, hintCity = '', hintAddr = '') => {
     // Fast O(1) bounding-box fast-paths for tightly adjacent Yemeni governorates
@@ -1627,8 +1630,8 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       if (calcDistanceKm(center.lat, center.lng, pLat, pLng) > strictFallbackKm) return false;
     }
 
-    // 4. Hard Yemen governorate coordinate isolation
-    if (center.countryCode === 'YE') {
+    // 4. Hard Yemen governorate coordinate isolation (ONLY when target city itself is a known governorate name — never blocks sub-cities/towns like رداع، يريم، باجل، زبيد، الجبين!)
+    if (center.countryCode === 'YE' && KNOWN_YEMEN_GOV_NORMS.has(targetCityNormGlobal)) {
       const trueGov = resolveTrueYemenCity(pLat, pLng, center.city);
       if (trueGov && normAr(trueGov) !== targetCityNormGlobal) return false;
     }
@@ -4037,7 +4040,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       // Strict City Isolation: isolate 100% strictly to the target city/governorate (ZERO spillover from neighboring areas!)
       if (!isCountrySearch && !isYemenWideComprehensive && !hasDrawnZone) {
         if (!isPlaceStrictlyInsideTargetCity(pLat, pLng, entryAddress, entryDistrict)) continue;
-        if (normAr(trueCity) !== targetCityNorm) continue;
+        if (KNOWN_YEMEN_GOV_NORMS.has(targetCityNorm) && normAr(trueCity) !== targetCityNorm) continue;
       }
 
       const distFromUser = calcDistanceKm(refLat, refLng, pLat, pLng);

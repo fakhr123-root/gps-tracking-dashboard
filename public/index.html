@@ -4620,48 +4620,18 @@
               </button>
             </div>
 
-            <!-- Clean Single-Word Google Maps Category Pills (Short & Exact) -->
+            <!-- Clean 10 Distinct Non-Overlapping Primary Category Pills -->
             <div class="capsule-pill-row" aria-label="القطاعات الرئيسية">
               <button type="button" data-cat-key="grocery" data-cat-en="Grocery" onclick="triggerCategorySearch('بقالة', this)" class="cat-pill capsule-pill-chip cursor-pointer">بقالات</button>
-              <button type="button" data-cat-key="pharmacy" data-cat-en="Pharmacy" onclick="triggerCategorySearch('صيدليات', this)" class="cat-pill capsule-pill-chip cursor-pointer">صيدليات</button>
               <button type="button" data-cat-key="restaurant" data-cat-en="Restaurant" onclick="triggerCategorySearch('مطاعم', this)" class="cat-pill capsule-pill-chip cursor-pointer">مطاعم</button>
+              <button type="button" data-cat-key="pharmacy" data-cat-en="Pharmacy" onclick="triggerCategorySearch('صيدليات', this)" class="cat-pill capsule-pill-chip cursor-pointer">صيدليات</button>
+              <button type="button" data-cat-key="hospital" data-cat-en="Hospitals" onclick="triggerCategorySearch('مستشفيات وعيادات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مستشفيات</button>
               <button type="button" data-cat-key="company" data-cat-en="Companies" onclick="triggerCategorySearch('شركات', this)" class="cat-pill capsule-pill-chip cursor-pointer">شركات</button>
               <button type="button" data-cat-key="exchange" data-cat-en="Exchange" onclick="triggerCategorySearch('شركات الصرافة', this)" class="cat-pill capsule-pill-chip cursor-pointer">صرافة</button>
               <button type="button" data-cat-key="bank" data-cat-en="Banks" onclick="triggerCategorySearch('بنوك', this)" class="cat-pill capsule-pill-chip cursor-pointer">بنوك</button>
-              <button type="button" data-cat-key="hospital" data-cat-en="Hospitals" onclick="triggerCategorySearch('مستشفيات وعيادات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مستشفيات</button>
               <button type="button" data-cat-key="hotel" data-cat-en="Hotels" onclick="triggerCategorySearch('فنادق', this)" class="cat-pill capsule-pill-chip cursor-pointer">فنادق</button>
-              <button type="button" data-cat-key="mall" data-cat-en="Malls" onclick="triggerCategorySearch('مولات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مولات</button>
-              <button type="button" data-cat-key="phone_shop" data-cat-en="Phones" onclick="triggerCategorySearch('جوالات', this)" class="cat-pill capsule-pill-chip cursor-pointer">جوالات</button>
               <button type="button" data-cat-key="court" data-cat-en="Courts" onclick="triggerCategorySearch('محاكم ونيابات', this)" class="cat-pill capsule-pill-chip cursor-pointer">محاكم</button>
-              <button type="button" data-cat-key="government" data-cat-en="Government" onclick="triggerCategorySearch('جهات حكومية', this)" class="cat-pill capsule-pill-chip cursor-pointer">حكومية</button>
-              <button type="button" id="btnToggleExtraCats" onclick="const r=document.getElementById('extraCategoryPillsRow'); if(r){ const show=r.classList.toggle('hidden'); this.innerText = show ? '➕ المزيد (+22)' : '➖ إخفاء'; }" class="capsule-pill-chip cursor-pointer border-emerald-500/45 text-emerald-300 font-bold">➕ المزيد (+22)</button>
-            </div>
-            <!-- Expandable Single-Word Google Maps Categories (+22 Exact Sectors) -->
-            <div id="extraCategoryPillsRow" class="hidden capsule-pill-row pt-0.5" aria-label="بقية قطاعات خرائط جوجل">
-              <button type="button" data-cat-key="food_wholesale" data-cat-en="Food Wholesale" onclick="triggerCategorySearch('شركات وتجار الجملة الغذائية', this)" class="cat-pill capsule-pill-chip cursor-pointer">جملة غذائية</button>
-              <button type="button" data-cat-key="pharma_company" data-cat-en="Pharma" onclick="triggerCategorySearch('شركات ومستودعات الأدوية', this)" class="cat-pill capsule-pill-chip cursor-pointer">أدوية</button>
-              <button type="button" data-cat-key="cafe" data-cat-en="Cafes" onclick="triggerCategorySearch('كافيهات', this)" class="cat-pill capsule-pill-chip cursor-pointer">كافيهات</button>
-              <button type="button" data-cat-key="bakery" data-cat-en="Bakeries" onclick="triggerCategorySearch('مخابز', this)" class="cat-pill capsule-pill-chip cursor-pointer">مخابز</button>
-              <button type="button" data-cat-key="clinic" data-cat-en="Clinics" onclick="triggerCategorySearch('عيادات', this)" class="cat-pill capsule-pill-chip cursor-pointer">عيادات</button>
-              <button type="button" data-cat-key="electronics" data-cat-en="Electronics" onclick="triggerCategorySearch('إلكترونيات', this)" class="cat-pill capsule-pill-chip cursor-pointer">إلكترونيات</button>
-              <button type="button" data-cat-key="clothing" data-cat-en="Clothing" onclick="triggerCategorySearch('ملابس', this)" class="cat-pill capsule-pill-chip cursor-pointer">ملابس</button>
-              <button type="button" data-cat-key="jewelry" data-cat-en="Gold" onclick="triggerCategorySearch('ذهب', this)" class="cat-pill capsule-pill-chip cursor-pointer">ذهب</button>
-              <button type="button" data-cat-key="perfume" data-cat-en="Perfumes" onclick="triggerCategorySearch('عطور', this)" class="cat-pill capsule-pill-chip cursor-pointer">عطور</button>
-              <button type="button" data-cat-key="furniture" data-cat-en="Furniture" onclick="triggerCategorySearch('مفروشات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مفروشات</button>
-              <button type="button" data-cat-key="bookstore" data-cat-en="Bookstores" onclick="triggerCategorySearch('مكتبات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مكتبات</button>
-              <button type="button" data-cat-key="auto_repair" data-cat-en="Workshops" onclick="triggerCategorySearch('ورش سيارات', this)" class="cat-pill capsule-pill-chip cursor-pointer">ورش</button>
-              <button type="button" data-cat-key="gas_station" data-cat-en="Fuel" onclick="triggerCategorySearch('محطات وقود', this)" class="cat-pill capsule-pill-chip cursor-pointer">وقود</button>
-              <button type="button" data-cat-key="travel" data-cat-en="Travel" onclick="triggerCategorySearch('سفريات', this)" class="cat-pill capsule-pill-chip cursor-pointer">سفريات</button>
-              <button type="button" data-cat-key="customs" data-cat-en="Ports" onclick="triggerCategorySearch('منافذ وفرز', this)" class="cat-pill capsule-pill-chip cursor-pointer">منافذ</button>
-              <button type="button" data-cat-key="real_estate" data-cat-en="Real Estate" onclick="triggerCategorySearch('عقارات', this)" class="cat-pill capsule-pill-chip cursor-pointer">عقارات</button>
-              <button type="button" data-cat-key="lawyer" data-cat-en="Lawyers" onclick="triggerCategorySearch('محامين', this)" class="cat-pill capsule-pill-chip cursor-pointer">محامين</button>
-              <button type="button" data-cat-key="education" data-cat-en="Schools" onclick="triggerCategorySearch('مدارس وجامعات', this)" class="cat-pill capsule-pill-chip cursor-pointer">مدارس</button>
-              <button type="button" data-cat-key="mosque" data-cat-en="Mosques" onclick="triggerCategorySearch('مساجد', this)" class="cat-pill capsule-pill-chip cursor-pointer">مساجد</button>
-              <button type="button" data-cat-key="hall" data-cat-en="Halls" onclick="triggerCategorySearch('صالات', this)" class="cat-pill capsule-pill-chip cursor-pointer">صالات</button>
-              <button type="button" data-cat-key="pool" data-cat-en="Pools" onclick="triggerCategorySearch('مسابح', this)" class="cat-pill capsule-pill-chip cursor-pointer">مسابح</button>
-              <button type="button" data-cat-key="gym" data-cat-en="Gyms" onclick="triggerCategorySearch('نوادي رياضية', this)" class="cat-pill capsule-pill-chip cursor-pointer">نوادي</button>
-              <button type="button" data-cat-key="barber" data-cat-en="Barbers" onclick="triggerCategorySearch('حلاقين', this)" class="cat-pill capsule-pill-chip cursor-pointer">حلاقة</button>
-              <button type="button" data-cat-key="laundry" data-cat-en="Laundries" onclick="triggerCategorySearch('مغاسل', this)" class="cat-pill capsule-pill-chip cursor-pointer">مغاسل</button>
+              <button type="button" data-cat-key="government" data-cat-en="Government" onclick="triggerCategorySearch('جهات حكومية', this)" class="cat-pill capsule-pill-chip cursor-pointer">جهات حكومية</button>
             </div>
 
             <!-- Mobile-Only Collapsible Secondary Options Trigger ("خيارات متقدمة ▾") -->

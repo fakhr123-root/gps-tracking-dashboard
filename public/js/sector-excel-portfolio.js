@@ -99,7 +99,10 @@
     const lng = Number(raw.lng ?? raw['خط الطول'] ?? raw['Lng']);
     const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
     let phone = String(raw.phone || (Array.isArray(raw.phones) ? raw.phones[0] : '') || raw['رقم الهاتف'] || raw['الهاتف'] || '').trim();
-    if (!/\d{6,}/.test(phone)) phone = '';
+    if (phone.replace(/\D+/g, '').length < 6) {
+      const altPh = Array.isArray(raw.phones) ? String(raw.phones.find(x => String(x || '').replace(/\D+/g, '').length >= 6) || '').trim() : '';
+      phone = altPh;
+    }
     const city = String(raw.city || raw['المدينة'] || cityFallback || '').trim();
     const district = String(raw.district || raw['الحي'] || raw['المدينة / الحي'] || '').trim();
     const address = String(raw.address || raw['العنوان'] || (district ? `${city} - ${district}` : city)).trim();

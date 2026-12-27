@@ -1567,7 +1567,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     { city: 'المهرة', lat: 16.2080, lng: 52.1760, maxR: 50 },
     { city: 'المحويت', lat: 15.4700, lng: 43.5450, maxR: 26 },
     { city: 'ريمة', lat: 14.6820, lng: 43.7110, maxR: 32 },
-    { city: 'الجوف', lat: 16.5830, lng: 45.5150, maxR: 55 },
+    { city: 'الجوف', lat: 16.1642, lng: 44.7769, maxR: 65 },
     { city: 'سقطرى', lat: 12.6500, lng: 54.0180, maxR: 50 }
   ];
   const KNOWN_YEMEN_GOV_NORMS = new Set(YEMEN_GOV_CENTERS.map(g => normAr(g.city)));

@@ -11455,11 +11455,13 @@
       if (phonesEl) phonesEl.innerText = liveExtractedPhonesTotal.toLocaleString();
 
       const nowMs = Date.now();
+      const isUltraLargeStream = Boolean(currentEventSource && total > 8000);
       const shouldRunHeavyPass = Boolean(
         forceFullPass ||
         !currentEventSource ||
         total <= 500 ||
-        (nowMs - __lastHeavyStatsFullPassMs >= 4000)
+        (!isUltraLargeStream && (nowMs - __lastHeavyStatsFullPassMs >= 4000)) ||
+        (isUltraLargeStream && (nowMs - __lastHeavyStatsFullPassMs >= 15000))
       );
       if (shouldRunHeavyPass) {
         __lastHeavyStatsFullPassMs = nowMs;
@@ -11467,7 +11469,7 @@
 
       // Keep Google vs OSM live counters synced dynamically from actual extractedPlaces across both Quick Search & Comprehensive Scan
         if (total > 0) {
-          if (shouldRunHeavyPass) {
+          if (shouldRunHeavyPass && !isUltraLargeStream) {
             let gLive = 0;
             let oLive = 0;
             for (let i = 0; i < extractedPlaces.length; i++) {
@@ -11516,7 +11518,7 @@
           dqBar.classList.add('hidden');
         }
       }
-      if (shouldRunHeavyPass) {
+      if (shouldRunHeavyPass && !isUltraLargeStream && total <= 25000) {
         renderCategorySummaryFilterBar();
       }
     }

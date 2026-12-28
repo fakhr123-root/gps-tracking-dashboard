@@ -549,29 +549,30 @@
       return;
     }
 
-    // Sort pending squares CENTER-OUTWARD (starting from the dense downtown heart of the city instead of empty outer edges!)
-    let avgLat = 0, avgLng = 0;
+    // Sort pending squares PER-ZONE CENTER-OUTWARD (largest urban core first, e.g. downtown Taiz & Al-Hawban first, then Mocha, At-Turbah, Ad-Dimnah, etc. — NEVER starting in empty mountains between distant towns!)
+    const zoneStats = new Map();
     for (let i = 0; i < activeSquares.length; i++) {
-      avgLat += activeSquares[i].centerLat;
-      avgLng += activeSquares[i].centerLng;
+      const s = activeSquares[i];
+      const zKey = `${s.gov || ''}__${s.zone || ''}`;
+      if (!zoneStats.has(zKey)) zoneStats.set(zKey, { count: 0, sumLat: 0, sumLng: 0 });
+      const st = zoneStats.get(zKey);
+      st.count++;
+      st.sumLat += s.centerLat;
+      st.sumLng += s.centerLng;
     }
-    avgLat /= activeSquares.length;
-    avgLng /= activeSquares.length;
-    // Prefer user's live GPS if inside this governorate's bounds, otherwise use urban core center
-    let pivotLat = avgLat, pivotLng = avgLng;
-    try {
-      if (typeof cachedOptionalGps !== 'undefined' && cachedOptionalGps && cachedOptionalGps.lat && cachedOptionalGps.lng) {
-        const dToCenter = Math.hypot(cachedOptionalGps.lat - avgLat, cachedOptionalGps.lng - avgLng);
-        if (dToCenter < 0.25) {
-          pivotLat = cachedOptionalGps.lat;
-          pivotLng = cachedOptionalGps.lng;
-        }
-      }
-    } catch (_) {}
+    for (const st of zoneStats.values()) {
+      st.centerLat = st.sumLat / st.count;
+      st.centerLng = st.sumLng / st.count;
+    }
     pendingList.sort((a, b) => {
-      const da = (a.centerLat - pivotLat) ** 2 + (a.centerLng - pivotLng) ** 2;
-      const db = (b.centerLat - pivotLat) ** 2 + (b.centerLng - pivotLng) ** 2;
-      return da - db;
+      const za = zoneStats.get(`${a.gov || ''}__${a.zone || ''}`);
+      const zb = zoneStats.get(`${b.gov || ''}__${b.zone || ''}`);
+      if (za && zb && za !== zb && za.count !== zb.count) {
+        return zb.count - za.count; // Largest urban zone first
+      }
+      const da = za ? ((a.centerLat - za.centerLat) ** 2 + (a.centerLng - za.centerLng) ** 2) : 0;
+      const db = zb ? ((b.centerLat - zb.centerLat) ** 2 + (b.centerLng - zb.centerLng) ** 2) : 0;
+      return da - db; // Center-outward spiral within each zone
     });
 
     isGridScanning = true;

@@ -348,13 +348,17 @@
       const foundList = [];
       const seenLocal = new Set();
       let es = null;
-      const done = () => {
+      let receivedHandshake = false;
+      const done = (wasConnError = false) => {
         if (settled) return;
         settled = true;
         if (es) {
           try { es.close(); } catch (_) {}
           activeSquareEsSet.delete(es);
           es = null;
+        }
+        if (wasConnError && !receivedHandshake && foundList.length === 0) {
+          foundList._connectionError = true;
         }
         resolve(foundList);
       };
@@ -394,16 +398,19 @@
         if (added) gridSessionFound++;
       };
 
-      es.addEventListener('place', (ev) => { try { ingestPlace(JSON.parse(ev.data)); } catch (_) {} });
+      es.addEventListener('start', () => { receivedHandshake = true; });
+      es.addEventListener('center', () => { receivedHandshake = true; });
+      es.addEventListener('place', (ev) => { receivedHandshake = true; try { ingestPlace(JSON.parse(ev.data)); } catch (_) {} });
       es.addEventListener('places_batch', (ev) => {
+        receivedHandshake = true;
         try {
           const arr = JSON.parse(ev.data);
           if (Array.isArray(arr)) arr.forEach(ingestPlace);
         } catch (_) {}
       });
-      es.addEventListener('done', () => { clearTimeout(timeoutId); done(); });
-      es.addEventListener('complete', () => { clearTimeout(timeoutId); done(); });
-      es.addEventListener('error', () => { clearTimeout(timeoutId); done(); });
+      es.addEventListener('done', () => { receivedHandshake = true; clearTimeout(timeoutId); done(false); });
+      es.addEventListener('complete', () => { receivedHandshake = true; clearTimeout(timeoutId); done(false); });
+      es.addEventListener('error', () => { clearTimeout(timeoutId); done(true); });
     });
   }
 
@@ -742,7 +749,17 @@
         if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.gov} - ${sq.zone}) — منجز ${completedInSession} / ${pendingList.length}`;
 
         const startTimeIso = new Date().toISOString();
-        const foundPlaces = await scanSingleGridSquare(sq, queryText);
+        let foundPlaces = await scanSingleGridSquare(sq, queryText);
+        if (foundPlaces._connectionError && isGridScanning) {
+          await new Promise(r => setTimeout(r, 2500));
+          if (isGridScanning) foundPlaces = await scanSingleGridSquare(sq, queryText);
+        }
+        if (foundPlaces._connectionError) {
+          // Never falsely mark a square green (done) with 0 places on a server restart or network blip!
+          sq.status = 'pending';
+          updateSquareSelectionVisual(sq);
+          continue;
+        }
         foundPlaces.forEach(p => { p._squareId = sq.id; });
         const endTimeIso = new Date().toISOString();
         await markSquareDoneInDb(sq, foundPlaces, startTimeIso, endTimeIso);

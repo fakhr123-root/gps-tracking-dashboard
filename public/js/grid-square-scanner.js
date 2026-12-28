@@ -68,7 +68,6 @@
         <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
-        <button type="button" onclick="showAllExtractedMarkersOnMap()" id="btnShowGridMarkers" class="px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/50 text-rose-200 text-xs font-extrabold cursor-pointer">📍 إظهار علامات المواقع</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
         <button type="button" onclick="exportStructuredGridPoiExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer">📊 سجل النقاط (Excel)</button>
       </div>
@@ -646,42 +645,5 @@
     if (wasFinishedNormally || gridSessionFound > 0) {
       showVerificationBoxForSquare(pendingList[pendingList.length - 1] || activeSquares[0], [], true);
     }
-  };
-
-  global.showAllExtractedMarkersOnMap = function () {
-    const map = getLeafletMapInstance();
-    let list = [];
-    try { if (typeof extractedPlaces !== 'undefined' && Array.isArray(extractedPlaces)) list = extractedPlaces; } catch (_) {}
-    if (!list.length && Array.isArray(global.extractedPlaces)) list = global.extractedPlaces;
-    if (!list.length) {
-      if (typeof global.showSmartNotification === 'function') {
-        global.showSmartNotification('لا توجد مواقع مستخرجة بعد', 'ابدأ بمسح مربع واحد أو أكثر أولاً لتظهر العلامات على الخريطة.', { variant: 'info' });
-      }
-      return;
-    }
-    if (typeof global.renderViewportMapMarkersNow === 'function') {
-      global.renderViewportMapMarkersNow();
-    }
-    if (map && list.length > 0) {
-      const valid = list.filter(p => Number.isFinite(Number(p.lat)) && Number.isFinite(Number(p.lng)) && (Number(p.lat) !== 0 || Number(p.lng) !== 0));
-      if (valid.length > 0) {
-        let minLat = 90, maxLat = -90, minLng = 180, maxLng = -180;
-        for (let i = 0; i < valid.length; i++) {
-          const la = Number(valid[i].lat), ln = Number(valid[i].lng);
-          if (la < minLat) minLat = la;
-          if (la > maxLat) maxLat = la;
-          if (ln < minLng) minLng = ln;
-          if (ln > maxLng) maxLng = ln;
-        }
-        try {
-          map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [35, 35], maxZoom: 16 });
-          setTimeout(() => {
-            if (typeof global.renderViewportMapMarkersNow === 'function') global.renderViewportMapMarkersNow();
-          }, 350);
-        } catch (_) {}
-      }
-    }
-    const btn = document.getElementById('btnShowGridMarkers');
-    if (btn) btn.textContent = `📍 علامات المواقع (${list.length.toLocaleString()})`;
   };
 })(window);

@@ -73,10 +73,11 @@
 
         <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[160px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
 
+        <button type="button" id="btnToggleHandSelect" onclick="toggleManualSquareSelectMode()" class="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-500/45 border border-purple-400/60 text-purple-100 text-xs font-black cursor-pointer">✋ تحديد مربعات بيدي</button>
         <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
-        <button type="button" id="btnClearGridSelection" onclick="clearAllGridSquareSelections()" class="hidden px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/50 text-purple-200 text-xs font-extrabold cursor-pointer">✖️ إلغاء التحديد</button>
+        <button type="button" id="btnClearGridSelection" onclick="clearAllGridSquareSelections()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-200 text-xs font-extrabold cursor-pointer">✖️ إلغاء التحديد</button>
         <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً</button>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">🔍 بحث المربعات المحددة</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
@@ -575,6 +576,25 @@
     }
   }
 
+  global.toggleManualSquareSelectMode = function () {
+    const sel = document.getElementById('gridClickModeSelect');
+    const btn = document.getElementById('btnToggleHandSelect');
+    if (!sel) return;
+    if (sel.value === 'multi') {
+      sel.value = 'zone';
+      if (btn) btn.textContent = '✋ تحديد مربعات بيدي';
+    } else {
+      sel.value = 'multi';
+      if (btn) btn.textContent = '✅ وضع التحديد باليد مفعّل (اضغط على المربعات)';
+    }
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge) {
+      badge.textContent = sel.value === 'multi'
+        ? '✋ اضغط على أي مربعات صغيرة تريدها لتتلوّن بالبنفسجي (لن يبدأ المسح حتى تضغط «🔍 بحث المربعات المحددة»)'
+        : '📦 اضغط على أي منطقة/مديرية لتحديد كامل كتلتها بالبنفسجي ثم اضغط «🔍 بحث المربعات المحددة»';
+    }
+  };
+
   function refreshSelectionSummaryUi() {
     const selected = activeSquares.filter(s => s._selected && s.status !== 'done');
     const startBtn = document.getElementById('btnStartGridSweep');
@@ -582,14 +602,14 @@
     const badge = document.getElementById('gridDbStatsBadge');
     if (selected.length > 0) {
       const uniqueZones = [...new Set(selected.map(s => s.zone))];
-      if (startBtn) startBtn.textContent = `⚡ مسح المحدد (${selected.length.toLocaleString()} مربع)`;
+      if (startBtn) startBtn.textContent = `🔍 بحث المحدد فقط (${selected.length.toLocaleString()} مربع)`;
       if (clearBtn) clearBtn.classList.remove('hidden');
       if (badge) {
         const zLabel = uniqueZones.length <= 2 ? uniqueZones.join(' + ') : `${uniqueZones.length} مناطق`;
-        badge.textContent = `📦 محدد للمسح: ${selected.length.toLocaleString()} مربع (${zLabel}) — اضغط «⚡ مسح المحدد» للبدء`;
+        badge.textContent = `📦 محدد للمسح: ${selected.length.toLocaleString()} مربع (${zLabel}) — اضغط «🔍 بحث المحدد فقط» للبدء`;
       }
     } else {
-      if (startBtn) startBtn.textContent = '⚡ مسح الكل تلقائياً';
+      if (startBtn) startBtn.textContent = '🔍 بحث المربعات المحددة';
       if (clearBtn) clearBtn.classList.add('hidden');
       updateGovStatsBadge();
     }

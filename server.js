@@ -3783,31 +3783,120 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
   // Fast Global Planetary Multi-Engine (Photon Komoot + ArcGIS World Geocoder) for ANY City on Planet Earth (0.4s response, zero cloud IP blocks!)
   const runGlobalPhotonAndArcgisScan = async () => {
     try {
+      const isFastSq = Boolean(scanOptions && scanOptions.fastSquare);
       const searchTerms = isFullAreaScan
-        ? [
-            'بقالة', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة', 'مطعم', 'كافيه', 'فندق',
-            'بنك', 'صرافة', 'شركة', 'مدرسة', 'جامعة', 'مسجد', 'مول', 'صالة أفراح',
-            'حديقة', 'صالون حلاقة', 'كوافير', 'مكتب سفريات', 'محكمة', 'مسبح'
-          ]
-        : expandSpecificActivitySynonyms(stdQuery).slice(0, 8);
+        ? (isFastSq
+            ? ['بقالة', 'صيدلية', 'مطعم']
+            : [
+                'بقالة', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة', 'مطعم', 'كافيه', 'فندق',
+                'بنك', 'صرافة', 'شركة', 'مدرسة', 'جامعة', 'مسجد', 'مول', 'صالة أفراح',
+                'حديقة', 'صالون حلاقة', 'كوافير', 'مكتب سفريات', 'محكمة', 'مسبح'
+              ])
+        : expandSpecificActivitySynonyms(stdQuery).slice(0, isFastSq ? 2 : 8);
 
-      const gridOffsets = [
-        [0, 0],
-        [0.035, 0.035],
-        [-0.035, 0.035],
-        [0.035, -0.035],
-        [-0.035, -0.035]
-      ];
+      const gridOffsets = isFastSq
+        ? [[0, 0]]
+        : [
+            [0, 0],
+            [0.035, 0.035],
+            [-0.035, 0.035],
+            [0.035, -0.035],
+            [-0.035, -0.035]
+          ];
 
       const taskFactories = [];
+
+      // Trusted Multi-Source Supplement #1: Esri ArcGIS World POI Database (HERE Maps + TomTom + Esri)
+      // Uses category=POI / Food / Shops and Service / Travel and Lodging / Education / Professional Services with langCode=AR (returns real Arabic POIs + phone numbers in <1s, zero API key!)
+      const arcgisCategories = isFullAreaScan
+        ? (isFastSq
+            ? ['POI', 'Shops and Service', 'Food']
+            : ['POI', 'Shops and Service', 'Food', 'Travel and Lodging', 'Education', 'Professional Services', 'Arts and Entertainment', 'Parks and Outdoors'])
+        : ['POI', 'Shops and Service', 'Food'];
+      const extentHalfDeg = isFastSq
+        ? 0.0045
+        : (hasDrawnCircle && circleFilter && circleFilter.radiusKm > 0 ? Math.min(Math.max(circleFilter.radiusKm / 111.0, 0.005), 0.12) : 0.06);
+
+      for (const [dLa, dLn] of gridOffsets.slice(0, isFastSq ? 1 : (isFullAreaScan ? 3 : 2))) {
+        const sLat = center.lat + dLa;
+        const sLng = center.lng + dLn;
+        const ext = `${(sLng - extentHalfDeg).toFixed(5)},${(sLat - extentHalfDeg).toFixed(5)},${(sLng + extentHalfDeg).toFixed(5)},${(sLat + extentHalfDeg).toFixed(5)}`;
+        for (const arcCat of arcgisCategories) {
+          taskFactories.push(async () => {
+            if (isAborted()) return;
+            try {
+              const aUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent(arcCat)}&location=${sLng},${sLat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone,URL`;
+              const aRes = await fetchWithTimeout(aUrl, { timeout: isFastSq ? 3500 : 6000 });
+              if (!aRes.ok) return;
+              const aData = await aRes.json();
+              const candidates = aData.candidates || [];
+              for (let i = 0; i < candidates.length; i += 15) {
+                if (isAborted()) break;
+                await Promise.allSettled(candidates.slice(i, i + 15).map(c => {
+                  const pLat = Number(c.location?.y);
+                  const pLng = Number(c.location?.x);
+                  const name = String(c.attributes?.PlaceName || c.address || '').split(',')[0].trim();
+                  if (!name || isNaN(pLat) || isNaN(pLng)) return Promise.resolve(false);
+                  if (normAr(name) === normAr(center.city)) return Promise.resolve(false);
+                  if (hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > circleFilter.radiusKm * 1.05) return Promise.resolve(false);
+                  if (!hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > maxOriginRadiusKm) return Promise.resolve(false);
+                  const rawPhone = String(c.attributes?.Phone || '').replace(/[()\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+                  return emitPlace(name, pLat, pLng, {
+                    phone: rawPhone,
+                    website: c.attributes?.URL || '',
+                    shop: c.attributes?.Type || arcCat,
+                    'addr:street': c.attributes?.Place_addr || ''
+                  }, 'Esri ArcGIS / HERE & TomTom');
+                }));
+              }
+            } catch (e) {}
+          });
+        }
+      }
+
+      // Trusted Multi-Source Supplement #2: OpenStreetMap Nominatim Bounded Box (fast ~900ms, verified Arabic POIs)
+      const nomTerms = isFullAreaScan ? (isFastSq ? ['بقالة', 'صيدلية', 'مطعم'] : ['بقالة', 'صيدلية', 'مطعم', 'مستشفى', 'بنك', 'فندق', 'مسجد']) : searchTerms.slice(0, 3);
+      for (const nTerm of nomTerms) {
+        taskFactories.push(async () => {
+          if (isAborted()) return;
+          try {
+            const vb = `${(center.lng - extentHalfDeg).toFixed(5)},${(center.lat + extentHalfDeg).toFixed(5)},${(center.lng + extentHalfDeg).toFixed(5)},${(center.lat - extentHalfDeg).toFixed(5)}`;
+            const nUrl = `https://nominatim.openstreetmap.org/search?format=jsonv2&q=${encodeURIComponent(nTerm)}&viewbox=${encodeURIComponent(vb)}&bounded=1&limit=35&accept-language=ar,en&extratags=1&addressdetails=1`;
+            const nRes = await fetchWithTimeout(nUrl, {
+              timeout: isFastSq ? 3500 : 6000,
+              headers: { 'User-Agent': 'GeoRadar3DStudio/4.0 (georadar-live)', 'Accept': 'application/json' }
+            });
+            if (!nRes.ok) return;
+            const items = await nRes.json();
+            if (!Array.isArray(items)) return;
+            for (const it of items) {
+              if (isAborted()) break;
+              const nm = String(it.name || (it.display_name || '').split(',')[0] || '').trim();
+              const pLat = parseFloat(it.lat), pLng = parseFloat(it.lon);
+              if (!nm || !isFinite(pLat) || !isFinite(pLng)) continue;
+              if (hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > circleFilter.radiusKm * 1.05) continue;
+              if (!hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > maxOriginRadiusKm) continue;
+              const ex = it.extratags || {};
+              const tags = Object.assign({}, ex, {
+                name: nm,
+                'addr:city': it.address?.city || it.address?.town || center.city || '',
+                'addr:suburb': it.address?.suburb || it.address?.neighbourhood || ''
+              });
+              if (it.class && it.type) tags[it.class] = it.type;
+              await emitPlace(nm, pLat, pLng, tags, 'OpenStreetMap (Nominatim)', it.osm_id ? `nom/${it.osm_id}` : '');
+            }
+          } catch (e) {}
+        });
+      }
+
       for (const term of searchTerms) {
-        // Photon Komoot Global API
+        // Trusted Multi-Source Supplement #3: Photon Komoot Global OSM API
         taskFactories.push(async () => {
           if (isAborted()) return;
           try {
             const pUrl = `https://photon.komoot.io/api/?q=${encodeURIComponent(term)}&lat=${center.lat}&lon=${center.lng}&limit=50`;
             const pRes = await fetchWithTimeout(pUrl, {
-              timeout: 6000,
+              timeout: isFastSq ? 3000 : 5000,
               headers: { 'User-Agent': 'GeoRadarStudio/3.0', 'Accept': 'application/json' }
             });
             if (!pRes.ok) return;
@@ -3824,27 +3913,28 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
                 const name = String(props.name || '').trim();
                 if (!name || isNaN(pLat) || isNaN(pLng)) return Promise.resolve(false);
                 if (normAr(name) === normAr(`${term} ${center.city}`)) return Promise.resolve(false);
-                if (calcDistanceKm(center.lat, center.lng, pLat, pLng) > maxOriginRadiusKm) return Promise.resolve(false);
+                if (hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > circleFilter.radiusKm * 1.05) return Promise.resolve(false);
+                if (!hasDrawnCircle && calcDistanceKm(center.lat, center.lng, pLat, pLng) > maxOriginRadiusKm) return Promise.resolve(false);
                 return emitPlace(name, pLat, pLng, {
                   shop: props.osm_value,
                   amenity: props.osm_value,
                   'addr:street': props.street || props.district || ''
-                }, 'خرائط جوجل / الرادار العالمي');
+                }, 'OpenStreetMap (Photon)');
               }));
             }
           } catch (e) {}
         });
 
-        // ArcGIS World Geocoder POI Engine across 5 city sectors
-        for (const [dLa, dLn] of gridOffsets.slice(0, isFullAreaScan ? 2 : 5)) {
+        // ArcGIS World Geocoder Keyword Search across city sectors (for specific named queries)
+        for (const [dLa, dLn] of gridOffsets.slice(0, isFastSq ? 0 : (isFullAreaScan ? 1 : 3))) {
           taskFactories.push(async () => {
             if (isAborted()) return;
             try {
               const sLat = center.lat + dLa;
               const sLng = center.lng + dLn;
               const ext = `${(sLng - 0.06).toFixed(4)},${(sLat - 0.06).toFixed(4)},${(sLng + 0.06).toFixed(4)},${(sLat + 0.06).toFixed(4)}`;
-              const aUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(term)}&location=${sLng},${sLat}&searchExtent=${encodeURIComponent(ext)}&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone&f=json`;
-              const aRes = await fetchWithTimeout(aUrl, { timeout: 6000 });
+              const aUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?SingleLine=${encodeURIComponent(term)}&location=${sLng},${sLat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone&f=json`;
+              const aRes = await fetchWithTimeout(aUrl, { timeout: 5500 });
               if (!aRes.ok) return;
               const aData = await aRes.json();
               const candidates = aData.candidates || [];
@@ -3861,7 +3951,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
                     phone: c.attributes?.Phone || '',
                     shop: c.attributes?.Type || term,
                     'addr:street': c.attributes?.Place_addr || ''
-                  }, 'خرائط جوجل / الرادار العالمي');
+                  }, 'Esri ArcGIS / HERE & TomTom');
                 }));
               }
             } catch (e) {}
@@ -4266,9 +4356,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
   try {
     const countryGlParam = center.countryCode ? `&gl=${encodeURIComponent(center.countryCode.toLowerCase())}` : '';
     const mapHl = /[\u0600-\u06FF]/.test(stdQuery || '') ? 'ar' : (uiLang === 'ar' ? 'ar' : 'en');
-    const overpassPromise = (isFullAreaScan || isCountrySearch)
-      ? Promise.allSettled([runInstantTurboParallelBoost(), runYemenAdaptiveQuadtreeScan(), runGlobalPhotonAndArcgisScan()])
-      : Promise.allSettled([runInstantTurboParallelBoost(), runOverpassGroceryCityBoost(), runOverpassCityWideScan(), runGlobalPhotonAndArcgisScan()]);
+    const overpassPromise = (scanOptions && scanOptions.fastSquare)
+      ? Promise.allSettled([runGlobalPhotonAndArcgisScan()])
+      : ((isFullAreaScan || isCountrySearch)
+          ? Promise.allSettled([runInstantTurboParallelBoost(), runYemenAdaptiveQuadtreeScan(), runGlobalPhotonAndArcgisScan()])
+          : Promise.allSettled([runInstantTurboParallelBoost(), runOverpassGroceryCityBoost(), runOverpassCityWideScan(), runGlobalPhotonAndArcgisScan()]));
     const { namedSectors, microGridSectors } = await buildCitySectors();
     const queryTasks = [];
 

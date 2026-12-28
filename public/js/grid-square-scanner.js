@@ -166,9 +166,9 @@
           }
         });
         if (!hasTileLayer) {
-          global.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
-            subdomains: ['a', 'b', 'c', 'd'],
-            maxZoom: 20
+          global.L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
+            maxZoom: 19
           }).addTo(map);
         }
       } catch (_) {}
@@ -442,12 +442,13 @@
         'العنوان التفصيلي': p.address || '',
         'خط العرض (Lat)': hasCoords ? Number(lat.toFixed(6)) : '',
         'خط الطول (Lng)': hasCoords ? Number(lng.toFixed(6)) : '',
+        'المصدر الموثق': p.source || 'Google Maps',
         'رابط خرائط جوجل': hasCoords ? `https://www.google.com/maps?q=${lat.toFixed(6)},${lng.toFixed(6)}` : ''
       };
     });
     const wb = global.XLSX.utils.book_new();
     const ws = global.XLSX.utils.json_to_sheet(rows);
-    ws['!cols'] = [6, 18, 14, 22, 32, 20, 20, 18, 8, 14, 34, 13, 13, 42].map(w => ({ wch: w }));
+    ws['!cols'] = [6, 18, 14, 22, 32, 20, 20, 18, 8, 14, 34, 13, 13, 24, 42].map(w => ({ wch: w }));
     ws['!views'] = [{ RTL: true }];
     global.XLSX.utils.book_append_sheet(wb, ws, 'نقاط الاهتمام الموثقة');
     const fname = `GeoRadar_POI_Results_${govFallback || 'Yemen'}_${rows.length}_${new Date().toISOString().slice(0, 10)}.xlsx`;

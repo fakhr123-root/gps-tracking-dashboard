@@ -166,7 +166,16 @@
           }
         });
         if (!hasTileLayer) {
-          global.L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(map);
+          const fallbackTile = global.L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            maxZoom: 20
+          }).addTo(map);
+          let errCnt = 0;
+          fallbackTile.on('tileerror', () => {
+            if (++errCnt === 4) {
+              global.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
+            }
+          });
         }
       } catch (_) {}
 
@@ -222,9 +231,9 @@
       bar.classList.remove('hidden');
       setTimeout(() => {
         const map = getLeafletMapInstance();
-        if (map && typeof map.invalidateSize === 'function') map.invalidateSize();
+        if (map && typeof map.invalidateSize === 'function') map.invalidateSize(true);
         global.loadGovernorateSquaresFromDb();
-      }, 150);
+      }, 450);
     } else {
       global.stopVisualGridSquareSweep();
       clearGridLayers();
@@ -232,15 +241,42 @@
     }
   };
 
-  function showVerificationBoxForSquare(sq, foundPlaces) {
+  function showVerificationBoxForSquare(sq, foundPlaces, isFinalSummary = false) {
     const box = document.getElementById('gridSquareVerificationBox');
     const title = document.getElementById('gridVerifyTitle');
     const list = document.getElementById('gridVerifyList');
     if (!box || !title || !list) return;
-    title.textContent = `✅ نتائج المربع ${sq.id} (${sq.gov} — ${sq.zone}) — تم استخراج ${foundPlaces.length} موقع حقيقي للتحقق:`;
-    if (foundPlaces.length === 0) {
-      list.innerHTML = `<div class="text-slate-400 py-1">لا توجد مواقع مسجلة في هذا المربع (قد يكون منطقة سكنية أو فضاء).</div>`;
+
+    // Never flash "تم استخراج 0 موقع" during active multi-square scanning!
+    if (!isFinalSummary && (!Array.isArray(foundPlaces) || foundPlaces.length === 0)) {
+      return;
+    }
+
+    let totalExtractedNow = gridSessionFound;
+    try {
+      if (typeof extractedPlaces !== 'undefined' && Array.isArray(extractedPlaces) && extractedPlaces.length > totalExtractedNow) {
+        totalExtractedNow = extractedPlaces.length;
+      }
+    } catch (_) {}
+
+    const doneSquaresCount = activeSquares.filter(s => s.status === 'done').length;
+
+    if (isFinalSummary) {
+      title.innerHTML = `✅ اكتمل المسح بنجاح! إجمالي المواقع المستخرجة بدون تكرار: <span class="text-white">${totalExtractedNow.toLocaleString()} موقع</span> (من ${doneSquaresCount.toLocaleString()} مربع)
+        <button type="button" onclick="switchAppView('view-results')" class="mr-2 px-2.5 py-0.5 rounded-lg bg-emerald-500 text-black text-[11px] font-black cursor-pointer">📋 عرض النتائج</button>`;
+      if (totalExtractedNow > 0 && (!foundPlaces || foundPlaces.length === 0)) {
+        try {
+          if (typeof extractedPlaces !== 'undefined' && Array.isArray(extractedPlaces)) {
+            foundPlaces = extractedPlaces.slice(-40).reverse();
+          }
+        } catch (_) {}
+      }
     } else {
+      title.innerHTML = `✅ تم الاستخراج: <span class="text-white">${totalExtractedNow.toLocaleString()} موقع</span> بدون تكرار — آخر مربع (${sq.id}): +${foundPlaces.length} موقع
+        <button type="button" onclick="switchAppView('view-results')" class="mr-2 px-2.5 py-0.5 rounded-lg bg-emerald-500 text-black text-[11px] font-black cursor-pointer">📋 عرض النتائج</button>`;
+    }
+
+    if (Array.isArray(foundPlaces) && foundPlaces.length > 0) {
       list.innerHTML = foundPlaces.slice(0, 60).map((p, i) => `
         <div class="rounded-lg bg-slate-900/80 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2">
           <div class="min-w-0 truncate">
@@ -251,8 +287,11 @@
           <span class="text-cyan-300 font-num shrink-0">${p.phone && /\d/.test(p.phone) ? p.phone : 'موثق GPS'}</span>
         </div>
       `).join('');
+      box.classList.remove('hidden');
+    } else if (isFinalSummary) {
+      list.innerHTML = `<div class="text-emerald-300 py-1 font-bold">✅ اكتمل مسح المربعات المحددة بنجاح.</div>`;
+      box.classList.remove('hidden');
     }
-    box.classList.remove('hidden');
   }
 
   function scanSingleGridSquare(sq, queryText) {
@@ -560,10 +599,14 @@
 
     await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
+    const wasFinishedNormally = isGridScanning;
     document.getElementById('btnSelectAllGridSquares')?.classList.remove('hidden');
     global.stopVisualGridSquareSweep();
     try {
       if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(true);
     } catch (_) {}
+    if (wasFinishedNormally || gridSessionFound > 0) {
+      showVerificationBoxForSquare(pendingList[pendingList.length - 1] || activeSquares[0], [], true);
+    }
   };
 })(window);

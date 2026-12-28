@@ -6416,9 +6416,22 @@
             }
           });
 
-          googleStreetsMainLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
+          googleStreetsMainLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
             attribution: '&copy; Google Maps',
             maxZoom: 20
+          });
+          let osmFallbackAdded = false;
+          let gTileErrorCount = 0;
+          googleStreetsMainLayer.on('tileerror', () => {
+            gTileErrorCount++;
+            if (gTileErrorCount >= 4 && !osmFallbackAdded && leafletMap) {
+              osmFallbackAdded = true;
+              L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
+                attribution: '&copy; OpenStreetMap',
+                maxZoom: 19
+              }).addTo(leafletMap);
+            }
           });
 
           googleHybridMainLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', {

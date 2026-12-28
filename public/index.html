@@ -7215,16 +7215,16 @@
         : matched;
 
       // Dual-LOD Google-Maps-style rendering:
-      // - When zoomed in (<= 450 places in viewport OR zoom >= 16): crisp color-coded SVG Teardrop Pins for 100% of visible places!
-      // - When zoomed out (> 450 places in viewport, e.g. 7,766 across all of Sana'a): ultra-fast hardware Canvas dots showing EVERY SINGLE PLACE across the entire city at 60 FPS!
-      const useCanvasDots = inView.length > 450 && zoom < 16;
+      // - When zoomed in (<= 700 places in viewport OR zoom >= 15): crisp color-coded SVG Teardrop Pins for 100% of visible places!
+      // - When zoomed out (> 700 places in viewport): vivid high-contrast color-coded Canvas markers ON TOP of any grid squares at 60 FPS!
+      const useCanvasDots = inView.length > 700 && zoom < 15;
 
       clearMapMarkers();
       if (!sharedMapCanvasRenderer && typeof L !== 'undefined' && typeof L.canvas === 'function') {
         sharedMapCanvasRenderer = L.canvas({ padding: 0.5 });
       }
 
-      const renderLimit = useCanvasDots ? Math.min(inView.length, 15000) : Math.min(inView.length, 600);
+      const renderLimit = useCanvasDots ? Math.min(inView.length, 40000) : Math.min(inView.length, 700);
       for (let i = 0; i < renderLimit; i++) {
         const place = inView[i];
         if (useCanvasDots) {
@@ -7232,20 +7232,29 @@
           const phonePopupHtml = hasPhone
             ? `<p style="font-size: 12px; color: #059669; margin: 3px 0; font-weight: 800; direction:ltr; text-align:right;">📞 ${place.phone}</p>`
             : '';
+          const hay = String((place.name || '') + ' ' + (place.category || '') + ' ' + (place.type || '')).toLowerCase();
+          let dotColor = hasPhone ? '#ef4444' : '#f97316';
+          if (/صيدلي|مستشف|عياد|طبي|مختبر|pharmacy|hospital|clinic|medical/.test(hay)) dotColor = '#ef4444';
+          else if (/مطعم|مطاعم|كافيه|مقهى|مخبز|بوفيه|restaurant|cafe|bakery/.test(hay)) dotColor = '#f97316';
+          else if (/بقال|تموين|سوبر|ماركت|grocery|supermarket/.test(hay)) dotColor = '#facc15';
+          else if (/بنك|صراف|شرك|فندق|مول|bank|company|hotel|mall/.test(hay)) dotColor = '#a855f7';
+          else if (/مسجد|مدرسة|جامعة|محكمة|وزارة|mosque|school|court/.test(hay)) dotColor = '#ec4899';
           const mk = L.circleMarker([Number(place.lat), Number(place.lng)], {
             renderer: sharedMapCanvasRenderer || undefined,
-            radius: zoom >= 14 ? 5 : 4,
-            fillColor: hasPhone ? '#10b981' : '#0ea5e9',
-            color: '#ffffff',
-            weight: 1,
-            opacity: 0.9,
-            fillOpacity: 0.88
+            radius: zoom >= 14 ? 6 : 5,
+            fillColor: dotColor,
+            color: '#0f172a',
+            weight: 1.4,
+            opacity: 0.95,
+            fillOpacity: 0.95
           }).addTo(leafletMap);
+          if (typeof mk.bringToFront === 'function') mk.bringToFront();
           mk.bindPopup(`
             <div style="font-family: 'Cairo', sans-serif; text-align: right; direction: rtl; min-width: 195px;">
               <h4 style="font-weight: 900; color: #0f172a; margin-bottom: 3px; font-size:13px;">${place.name}</h4>
               <p style="font-size: 11px; color: #64748b; margin: 2px 0;">📍 ${place.city || ''} - ${place.district || ''}</p>
               ${phonePopupHtml}
+              <p style="font-size: 11px; color: #0284c7; font-weight:bold; margin: 2px 0;">🏷️ ${place.category || 'نشاط تجاري'} ${place.source ? `(${place.source})` : ''}</p>
               <p style="font-size: 11px; color: #d97706; font-weight:bold; margin: 2px 0;">⭐ ${place.rating}</p>
               <a href="${place.locationUrl}" target="_blank" style="display: inline-block; margin-top: 5px; font-size: 11px; font-weight:bold; color: white; background: #10b981; padding: 4px 10px; border-radius: 6px; text-decoration: none;">فتح في خرائط جوجل ↗</a>
             </div>

@@ -56,14 +56,25 @@
           ${YEMEN_GOV_LIST.map(g => `<option value="${g}" ${g === 'صنعاء' ? 'selected' : ''}>${g}</option>`).join('')}
         </select>
 
-        <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-200" title="عمق المسح داخل كل مربع">
-          <option value="deep" selected>🎯 شامل عميق 100% (18 تخصصاً لكل مربع)</option>
-          <option value="fast">⚡ سريع (6 مصطلحات لكل مربع)</option>
+        <select id="gridTargetZoneSelect" onchange="selectGridZoneBlockFromDropdown()" class="bg-[#111d30] border border-purple-500/50 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-purple-200 max-w-[210px]" title="اختر مديرية أو منطقة كبيرة لمسح مربعها بالكامل">
+          <option value="__ALL_ZONES__">📍 كل مناطق المحافظة</option>
         </select>
 
-        <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[170px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
+        <select id="gridClickModeSelect" class="bg-[#111d30] border border-sky-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-sky-200" title="ماذا يحدث عند الضغط على أي مربع في الخريطة">
+          <option value="zone" selected>📦 بالضغط: تحديد المنطقة/الكتلة كاملة</option>
+          <option value="multi">☑️ بالضغط: تحديد عدة مربعات صغيرة</option>
+          <option value="single">🔍 بالضغط: مسح مربع واحد صغير فوراً</option>
+        </select>
+
+        <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-200" title="عمق المسح داخل كل مربع">
+          <option value="deep" selected>🎯 شامل عميق 100% (18 تخصصاً)</option>
+          <option value="fast">⚡ سريع (6 مصطلحات)</option>
+        </select>
+
+        <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[160px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
 
         <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
+        <button type="button" id="btnClearGridSelection" onclick="clearAllGridSquareSelections()" class="hidden px-2.5 py-1.5 rounded-xl bg-purple-500/20 hover:bg-purple-500/35 border border-purple-400/50 text-purple-200 text-xs font-extrabold cursor-pointer">✖️ إلغاء التحديد</button>
         <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
         <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
@@ -73,8 +84,9 @@
       </div>
 
       <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
-        <span>💡 يمكنك <strong>الضغط على أي مربع أزرق مباشرة على الخريطة</strong> لمسح تلك الحارة وحدها والتأكد من بياناتها فوراً!</span>
+        <span>💡 اضغط على أي منطقة/مربع في الخريطة (مثل <strong>التربة</strong> أو <strong>موزع</strong>) لتحديد كتلته كاملة أو تحديد عدة مربعات، ثم اضغط <strong>⚡ مسح المحدد</strong>!</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span> لم يُمسح</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span> محدد للمسح</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> جاري المسح</span>
         <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> تم مسحه وحفظه</span>
       </div>
@@ -201,13 +213,44 @@
           { sticky: true }
         );
         rect.on('click', () => {
-          if (!isGridScanning) {
+          if (isGridScanning) return;
+          const clickMode = document.getElementById('gridClickModeSelect')?.value || 'zone';
+          if (clickMode === 'single') {
             scanSpecificSquareWithVerification(sq);
+          } else if (clickMode === 'multi') {
+            sq._selected = !sq._selected;
+            updateSquareSelectionVisual(sq);
+            refreshSelectionSummaryUi();
+          } else {
+            // 'zone' mode: toggle selecting the ENTIRE big district/zone cluster containing this square!
+            const targetZone = sq.zone;
+            const zoneSquares = activeSquares.filter(s => s.zone === targetZone && s.status !== 'done');
+            const allAlreadySelected = zoneSquares.length > 0 && zoneSquares.every(s => s._selected);
+            const nextState = !allAlreadySelected;
+            for (let zi = 0; zi < zoneSquares.length; zi++) {
+              zoneSquares[zi]._selected = nextState;
+              updateSquareSelectionVisual(zoneSquares[zi]);
+            }
+            refreshSelectionSummaryUi();
           }
         });
         rect.addTo(gridLayerGroup);
         sq.rectLayer = rect;
       }
+
+      // Populate Zone / Big Cluster dropdown for this governorate
+      const zoneSel = document.getElementById('gridTargetZoneSelect');
+      if (zoneSel) {
+        const zCounts = new Map();
+        for (let i = 0; i < activeSquares.length; i++) {
+          const zName = activeSquares[i].zone || activeSquares[i].gov;
+          zCounts.set(zName, (zCounts.get(zName) || 0) + 1);
+        }
+        const sortedZones = Array.from(zCounts.entries()).sort((a, b) => b[1] - a[1]);
+        zoneSel.innerHTML = `<option value="__ALL_ZONES__">📍 كل مناطق ${gov === '__ALL__' ? 'اليمن' : gov} (${activeSquares.length.toLocaleString()})</option>` +
+          sortedZones.map(([zn, cnt]) => `<option value="${zn.replace(/"/g, '&quot;')}">📦 ${zn} (${cnt.toLocaleString()} مربع)</option>`).join('');
+      }
+      refreshSelectionSummaryUi();
 
       if (activeSquares.length > 0) {
         map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [20, 20] });
@@ -521,27 +564,92 @@
     updateGovStatsBadge();
   };
 
+  function updateSquareSelectionVisual(sq) {
+    if (!sq || !sq.rectLayer) return;
+    if (sq.status === 'done') {
+      sq.rectLayer.setStyle({ color: '#10b981', weight: 1.4, fillColor: '#10b981', fillOpacity: sq.placesFound > 0 ? 0.22 : 0.08 });
+    } else if (sq._selected) {
+      sq.rectLayer.setStyle({ color: '#c084fc', weight: 1.8, fillColor: '#a855f7', fillOpacity: 0.28 });
+    } else {
+      sq.rectLayer.setStyle({ color: '#38bdf8', weight: 0.8, fillColor: '#0ea5e9', fillOpacity: 0.05 });
+    }
+  }
+
+  function refreshSelectionSummaryUi() {
+    const selected = activeSquares.filter(s => s._selected && s.status !== 'done');
+    const startBtn = document.getElementById('btnStartGridSweep');
+    const clearBtn = document.getElementById('btnClearGridSelection');
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (selected.length > 0) {
+      const uniqueZones = [...new Set(selected.map(s => s.zone))];
+      if (startBtn) startBtn.textContent = `⚡ مسح المحدد (${selected.length.toLocaleString()} مربع)`;
+      if (clearBtn) clearBtn.classList.remove('hidden');
+      if (badge) {
+        const zLabel = uniqueZones.length <= 2 ? uniqueZones.join(' + ') : `${uniqueZones.length} مناطق`;
+        badge.textContent = `📦 محدد للمسح: ${selected.length.toLocaleString()} مربع (${zLabel}) — اضغط «⚡ مسح المحدد» للبدء`;
+      }
+    } else {
+      if (startBtn) startBtn.textContent = '⚡ مسح الكل تلقائياً';
+      if (clearBtn) clearBtn.classList.add('hidden');
+      updateGovStatsBadge();
+    }
+  }
+
+  global.clearAllGridSquareSelections = function () {
+    for (let i = 0; i < activeSquares.length; i++) {
+      if (activeSquares[i]._selected) {
+        activeSquares[i]._selected = false;
+        updateSquareSelectionVisual(activeSquares[i]);
+      }
+    }
+    const zoneSel = document.getElementById('gridTargetZoneSelect');
+    if (zoneSel) zoneSel.value = '__ALL_ZONES__';
+    refreshSelectionSummaryUi();
+  };
+
+  global.selectGridZoneBlockFromDropdown = function () {
+    const zoneVal = document.getElementById('gridTargetZoneSelect')?.value || '__ALL_ZONES__';
+    const map = getLeafletMapInstance();
+    let minLat = 90, minLng = 180, maxLat = -90, maxLng = -180;
+    let matched = 0;
+    for (let i = 0; i < activeSquares.length; i++) {
+      const sq = activeSquares[i];
+      const isMatch = zoneVal !== '__ALL_ZONES__' && sq.zone === zoneVal && sq.status !== 'done';
+      sq._selected = isMatch;
+      updateSquareSelectionVisual(sq);
+      if (zoneVal === '__ALL_ZONES__' || sq.zone === zoneVal) {
+        matched++;
+        if (sq.minLat < minLat) minLat = sq.minLat;
+        if (sq.minLng < minLng) minLng = sq.minLng;
+        if (sq.maxLat > maxLat) maxLat = sq.maxLat;
+        if (sq.maxLng > maxLng) maxLng = sq.maxLng;
+      }
+    }
+    if (map && matched > 0) {
+      try { map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [30, 30] }); } catch (_) {}
+    }
+    refreshSelectionSummaryUi();
+  };
+
   global.selectAllPendingGridSquares = async function () {
     if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
-    let pendingCount = 0;
     for (let i = 0; i < activeSquares.length; i++) {
       const sq = activeSquares[i];
       if (sq.status !== 'done') {
         sq._selected = true;
-        pendingCount++;
-        if (sq.rectLayer) {
-          sq.rectLayer.setStyle({ color: '#06b6d4', weight: 1.5, fillColor: '#22d3ee', fillOpacity: 0.16 });
-        }
+        updateSquareSelectionVisual(sq);
       }
     }
-    const badge = document.getElementById('gridDbStatsBadge');
-    if (badge) badge.textContent = `☑️ تم تحديد جميع المربعات المتبقية (${pendingCount.toLocaleString()} مربع) — اضغط «⚡ مسح الكل تلقائياً» للبدء فوراً`;
+    refreshSelectionSummaryUi();
   };
 
   global.startVisualGridSquareSweep = async function (parallelWorkers = 6) {
     if (isGridScanning) return;
     if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
-    const pendingList = activeSquares.filter(s => s.status !== 'done');
+    const selectedPending = activeSquares.filter(s => s._selected && s.status !== 'done');
+    const pendingList = selectedPending.length > 0
+      ? selectedPending
+      : activeSquares.filter(s => s.status !== 'done');
     if (!pendingList.length) {
       if (typeof global.showSmartNotification === 'function') {
         global.showSmartNotification('✅ تم مسح جميع مربعات هذه المحافظة بالكامل!', 'اختر محافظة أخرى من القائمة.', { variant: 'success' });

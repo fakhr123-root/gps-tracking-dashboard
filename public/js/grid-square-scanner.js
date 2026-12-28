@@ -17,6 +17,7 @@
   ];
 
   let gridLayerGroup = null;
+  let gridCanvasRenderer = null;
   let activeSquares = [];
   let isGridScanning = false;
   let isGridPaused = false;
@@ -145,9 +146,27 @@
 
       clearGridLayers();
       activeSquares = data.squares;
+      if (!gridCanvasRenderer && typeof global.L.canvas === 'function') {
+        gridCanvasRenderer = global.L.canvas({ padding: 0.5 });
+      }
       gridLayerGroup = global.L.layerGroup().addTo(map);
       const locInput = document.getElementById('locationInput');
       if (locInput) locInput.value = gov;
+
+      // Ensure map background tiles are visible & force Leaflet to recalculate viewport size after control bar appears
+      try {
+        map.invalidateSize(true);
+        let hasTileLayer = false;
+        map.eachLayer((lyr) => {
+          if (lyr instanceof global.L.TileLayer) {
+            hasTileLayer = true;
+            if (typeof lyr.redraw === 'function') lyr.redraw();
+          }
+        });
+        if (!hasTileLayer) {
+          global.L.tileLayer('https://mt1.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', { maxZoom: 20 }).addTo(map);
+        }
+      } catch (_) {}
 
       let minLat = 90, minLng = 180, maxLat = -90, maxLng = -180;
       for (let i = 0; i < activeSquares.length; i++) {
@@ -157,12 +176,10 @@
         if (sq.maxLat > maxLat) maxLat = sq.maxLat;
         if (sq.maxLng > maxLng) maxLng = sq.maxLng;
 
-        const rect = global.L.rectangle(
-          [[sq.minLat, sq.minLng], [sq.maxLat, sq.maxLng]],
-          sq.status === 'done'
-            ? { color: '#10b981', weight: 1.4, fillColor: '#10b981', fillOpacity: sq.placesFound > 0 ? 0.28 : 0.12 }
-            : { color: '#38bdf8', weight: 0.9, fillColor: '#0ea5e9', fillOpacity: 0.08 }
-        ).bindTooltip(
+        const rectOpts = sq.status === 'done'
+          ? { renderer: gridCanvasRenderer, color: '#10b981', weight: 1.4, fillColor: '#10b981', fillOpacity: sq.placesFound > 0 ? 0.22 : 0.08 }
+          : { renderer: gridCanvasRenderer, color: '#38bdf8', weight: 0.8, fillColor: '#0ea5e9', fillOpacity: 0.05 };
+        const rect = global.L.rectangle([[sq.minLat, sq.minLng], [sq.maxLat, sq.maxLng]], rectOpts).bindTooltip(
           sq.status === 'done'
             ? `✅ ${sq.id} (${sq.zone}) — ممسوح (${sq.placesFound || 0} موقع)`
             : `🟦 ${sq.id} (${sq.zone}) — اضغط لمسح هذه الحارة`,
@@ -179,6 +196,12 @@
 
       if (activeSquares.length > 0) {
         map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [20, 20] });
+        setTimeout(() => {
+          try {
+            map.invalidateSize(true);
+            map.eachLayer((lyr) => { if (lyr instanceof global.L.TileLayer && lyr.redraw) lyr.redraw(); });
+          } catch (_) {}
+        }, 300);
       }
       updateGovStatsBadge();
     } catch (err) {

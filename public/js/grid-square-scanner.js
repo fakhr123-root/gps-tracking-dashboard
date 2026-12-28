@@ -60,7 +60,7 @@
 
         <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
         <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep(3)" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً (سريع ×3)</button>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep(6)" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً (فائق السرعة ×6)</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
@@ -317,11 +317,12 @@
         circleLat: String(sq.centerLat),
         circleLng: String(sq.centerLng),
         circleRadiusKm: '0.38',
+        fastSquare: '1',
         lang: 'ar',
-        concurrency: '4'
+        concurrency: '6'
       });
 
-      const timeoutId = setTimeout(done, 24000);
+      const timeoutId = setTimeout(done, 10000);
       es = new EventSource(`/api/search?${params.toString()}`);
       activeSquareEsSet.add(es);
 
@@ -530,7 +531,7 @@
     if (badge) badge.textContent = `☑️ تم تحديد جميع المربعات المتبقية (${pendingCount.toLocaleString()} مربع) — اضغط «⚡ مسح الكل تلقائياً» للبدء فوراً`;
   };
 
-  global.startVisualGridSquareSweep = async function (parallelWorkers = 3) {
+  global.startVisualGridSquareSweep = async function (parallelWorkers = 6) {
     if (isGridScanning) return;
     if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
     const pendingList = activeSquares.filter(s => s.status !== 'done');
@@ -554,7 +555,7 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const map = getLeafletMapInstance();
-    const concurrency = Math.max(1, Math.min(4, Number(parallelWorkers) || 3));
+    const concurrency = Math.max(1, Math.min(8, Number(parallelWorkers) || 6));
     let nextIdx = 0;
     let completedInSession = 0;
 

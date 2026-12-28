@@ -4292,10 +4292,20 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
             'bookstore', 'laundry', 'travel agency', 'real estate', 'electronics store', 'gym', 'laboratory'
           ];
 
-      const mainSpan = hasDrawnCircle
-        ? Math.min(Math.max(radiusMeters * 2.0, 1500), 25000)
-        : 22000;
+      const isFastSquareMode = Boolean(scanOptions && scanOptions.fastSquare);
+      const mainSpan = isFastSquareMode
+        ? 650
+        : (hasDrawnCircle ? Math.min(Math.max(radiusMeters * 2.0, 1500), 25000) : 22000);
 
+      if (isFastSquareMode) {
+        // Ultra-fast 500m leaf-square burst: 6 high-yield center queries in parallel (~1.5s per square instead of 263 sub-tasks!)
+        const leafTerms = useArabicSweep
+          ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'محل', 'مركز']
+          : ['grocery', 'pharmacy', 'restaurant', 'company', 'shop', 'clinic'];
+        for (const cat of leafTerms) {
+          queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: 650, offset: 0, count: 60, cat, qtDepth: 2 });
+        }
+      } else {
       // Wave 1 (Instant Broad Sweep): 25 high-yield categories across the main city center (60 results each)
       for (const cat of allCityCategories) {
         queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: mainSpan, offset: 0, count: 60, cat, qtDepth: 0 });
@@ -4369,6 +4379,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
           });
         }
       }
+      } // end !isFastSquareMode
     } else {
       // High-Speed Specific Activity Deep Scan (~45-60s city-wide completion):
       // Limit to top 3 highest-yield terms (e.g., ["بقالة", "تموينات", "سوبر ماركت"]) across ~60 deduplicated 1.2km city cells (~180 initial tasks),
@@ -4618,7 +4629,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
     const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
     const SCAN_STARTED_AT_MS = Date.now();
-    const MAX_SCAN_DURATION_MS = isFullAreaScan ? 240000 : 170000;
+    const MAX_SCAN_DURATION_MS = (scanOptions && scanOptions.fastSquare) ? 7500 : (isFullAreaScan ? 240000 : 170000);
     let activeWorkers = 0;
     let completedMapTasks = 0;
     let nextTaskIndex = 0;
@@ -9905,7 +9916,8 @@ const server = http.createServer(async (req, res) => {
         scopeKey: String(parsedUrl.query.scopeKey || '').trim(),
         explicitLat: (reqLat !== null && !isNaN(reqLat)) ? reqLat : null,
         explicitLng: (reqLng !== null && !isNaN(reqLng)) ? reqLng : null,
-        concurrency: (reqConcurrencyParam >= 2 && reqConcurrencyParam <= 4) ? reqConcurrencyParam : 4
+        concurrency: (reqConcurrencyParam >= 2 && reqConcurrencyParam <= 6) ? reqConcurrencyParam : 4,
+        fastSquare: parsedUrl.query.fastSquare === '1' || parsedUrl.query.fastSquare === 'true'
       };
       if (apiKey) {
         await searchGooglePlacesAPI(apiKey, query, location, radiusMeters, sendEvent, () => isClientAborted);
@@ -9914,8 +9926,8 @@ const server = http.createServer(async (req, res) => {
       }
 
       // Multi-Query Resilient Fallback: if primary workers returned 0 results for any query worldwide,
-      // query Photon + Nominatim with combined localized terms before finishing.
-      if (resultCount === 0 && !isClientAborted) {
+      // query Photon + Nominatim with combined localized terms before finishing (skip for fastSquare 500m leaf cells).
+      if (resultCount === 0 && !isClientAborted && !scanOptions.fastSquare) {
         sendEvent('status', { message: '🔄 جارٍ تفعيل محرك البحث الاحتياطي...' });
         const qClean = String(query || '').trim();
         const locClean = String(location || '').trim();

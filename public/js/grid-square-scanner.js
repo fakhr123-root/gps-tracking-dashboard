@@ -345,6 +345,26 @@
     a.click();
   };
 
+  function classifyPrimaryTypeForPoi(name, subType) {
+    const txt = String(`${name || ''} ${subType || ''}`).toLowerCase().replace(/[أإآ]/g, 'ا').replace(/ة/g, 'ه').replace(/ى/g, 'ي');
+    if (/(صيدل|فارما|pharmacy|drugstore)/i.test(txt)) return 'الصحة والدواء';
+    if (/(مستشف|عياد|طبي|مختبر|اسنان|دكتور|hospital|clinic|medical|dentist)/i.test(txt)) return 'الرعاية الطبية';
+    if (/(بقال|تموين|سوبر|ماركت|غذائ|دكان|grocery|supermarket|convenience)/i.test(txt)) return 'التموينات والبقالات';
+    if (/(مطعم|مطبخ|مندي|بروست|شاورما|بيتزا|برجر|بوفيه|كافيه|مقهي|قهوه|مخبز|حلويات|restaurant|cafe|coffee|bakery)/i.test(txt)) return 'المطاعم والمقاهي والمخابز';
+    if (/(صراف|تحويلات|بنك|مصرف|bank|exchange|atm)/i.test(txt)) return 'البنوك والصرافة';
+    if (/(فندق|شقق|منتجع|استراحه|hotel|resort|lodging)/i.test(txt)) return 'الفنادق والضيافة';
+    if (/(شركه|مؤسسه|مصنع|تجاره|استيراد|جمله|company|corp|factory|trading)/i.test(txt)) return 'الشركات والمصانع';
+    if (/(مسجد|جامع|mosque)/i.test(txt)) return 'المساجد والجوامع';
+    if (/(مدرسه|جامعه|كليه|معهد|اكاديميه|school|university|college)/i.test(txt)) return 'التعليم';
+    if (/(محكمه|نيابه|محامي|وزاره|اداره|شرطه|حكوم|بلديه|بريد|court|government|police|ministry)/i.test(txt)) return 'الجهات الحكومية والقضائية';
+    if (/(محطه وقود|بترول|بنزين|ورشه|سيار|بنشر|قطع غيار|gas|fuel|auto|car|mechanic)/i.test(txt)) return 'السيارات والوقود';
+    if (/(جوال|تلفون|موبايل|الكترون|كمبيوتر|طاقه|mobile|phone|electronics)/i.test(txt)) return 'الجوالات والإلكترونيات';
+    if (/(مول|سوق|ملابس|عبايات|ذهب|عطور|مفروشات|اثاث|مكتبه|متجر|محل|mall|clothing|jewelry|furniture|shop|store)/i.test(txt)) return 'التجارة والتجزئة';
+    if (/(عقار|مقاولات|مواد بناء|حداده|المنيوم|نجاره|real estate|construction|hardware)/i.test(txt)) return 'العقارات والمقاولات';
+    if (/(حلاق|صالون|مغسله|سفريات|شحن|صاله|مسبح|نادي|barber|salon|laundry|travel|gym)/i.test(txt)) return 'الخدمات العامة';
+    return 'أنشطة ومواقع أخرى';
+  }
+
   global.exportStructuredGridPoiExcel = function () {
     if (typeof global.XLSX === 'undefined') {
       alert('مكتبة Excel قيد التحميل، حاول بعد ثانية.');
@@ -368,8 +388,8 @@
       const lat = Number(p.lat);
       const lng = Number(p.lng);
       const hasCoords = Number.isFinite(lat) && Number.isFinite(lng) && (lat !== 0 || lng !== 0);
-      const subType = String(p.category || (Array.isArray(p.types) ? p.types[0] : '') || '').trim();
-      const primaryType = String(p._primaryType || p.sector || (Array.isArray(p.types) && p.types[1] ? p.types[1] : subType) || 'عام').trim();
+      const subType = String(p.category || (Array.isArray(p.types) ? p.types[0] : '') || 'نشاط تجاري').trim();
+      const primaryType = classifyPrimaryTypeForPoi(p.name, subType);
       return {
         '#': idx + 1,
         'رقم المربع (Square ID)': p._squareId || '',

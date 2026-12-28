@@ -718,9 +718,6 @@
         const sq = pendingList[idx];
         sq.status = 'scanning';
         styleSquareRect(sq);
-        if (map && idx % 6 === 0) {
-          try { map.panTo([sq.centerLat, sq.centerLng], { animate: true, duration: 0.3 }); } catch (_) {}
-        }
 
         const progTxt = document.getElementById('gridProgressText');
         if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.gov} - ${sq.zone}) — منجز ${completedInSession} / ${pendingList.length}`;

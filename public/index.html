@@ -6416,25 +6416,29 @@
             }
           });
 
-          // 100% Free, Zero-API-Key, YemenNet-verified Street & Satellite Map Layers (OSM DE + Esri ArcGIS fallback, zero CartoDB API KEY watermark)
-          googleStreetsMainLayer = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
-            attribution: '&copy; OpenStreetMap &copy; GeoRadar',
+          // Silent zero-watermark OSM DE base underneath (NO CartoDB API KEY watermark ever!) + Google Maps Arabic Streets ON TOP as primary map
+          const osmSilentUnderlay = L.tileLayer('https://tile.openstreetmap.de/{z}/{x}/{y}.png', {
+            attribution: '&copy; OpenStreetMap',
             maxZoom: 19
-          });
-          let streetErrCount = 0;
-          googleStreetsMainLayer.on('tileerror', () => {
-            if (++streetErrCount === 4 && leafletMap) {
-              L.tileLayer('https://services.arcgisonline.com/ArcGIS/rest/services/World_Street_Map/MapServer/tile/{z}/{y}/{x}', {
-                attribution: '&copy; Esri World Street Map',
-                maxZoom: 19
-              }).addTo(leafletMap);
-            }
+          }).addTo(leafletMap);
+
+          googleStreetsMainLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            attribution: '&copy; Google Maps',
+            maxZoom: 20
           });
 
-          googleHybridMainLayer = L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
-            attribution: '&copy; Esri World Imagery Satellite',
-            maxZoom: 19
-          });
+          googleHybridMainLayer = L.layerGroup([
+            L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+              attribution: '&copy; Esri Satellite',
+              maxZoom: 19
+            }),
+            L.tileLayer('https://{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', {
+              subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+              attribution: '&copy; Google Maps Satellite',
+              maxZoom: 20
+            })
+          ]);
 
           googleStreetsMainLayer.addTo(leafletMap);
           setupMapCircleDrawingEvents();

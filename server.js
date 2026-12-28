@@ -2961,7 +2961,8 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     if (activePolygonGeoJson && !isPointStrictlyInsidePolygon(pLat, pLng, activePolygonGeoJson)) {
       return false;
     }
-    if (!isPlaceStrictlyInsideTargetCity(pLat, pLng, streetName, tags['addr:city'] || '')) {
+    const rawPreStreet = tags['addr:street:ar'] || tags['addr:street'] || tags['addr:suburb:ar'] || tags['addr:suburb'] || '';
+    if (!hasDrawnCircle && !isPlaceStrictlyInsideTargetCity(pLat, pLng, rawPreStreet, tags['addr:city'] || '')) {
       return false;
     }
 
@@ -4415,7 +4416,7 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
               ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'محل', 'مركز']
               : ['grocery', 'pharmacy', 'restaurant', 'company', 'shop', 'clinic']);
         for (const cat of leafTerms) {
-          queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: 650, offset: 0, count: 60, cat, qtDepth: 2 });
+          queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: 340, offset: 0, count: 60, cat, qtDepth: 2 });
         }
       } else {
       // Wave 1 (Instant Broad Sweep): 25 high-yield categories across the main city center (60 results each)
@@ -9099,10 +9100,14 @@ const server = http.createServer(async (req, res) => {
       if (Array.isArray(body.sampleNames)) {
         sq.sampleNames = body.sampleNames.slice(0, 10);
       }
-      // Debounced disk persistence (JSON DB + live CSV Squares Registry)
-      if (global.__yemenGridSaveTimer) clearTimeout(global.__yemenGridSaveTimer);
-      global.__yemenGridSaveTimer = setTimeout(() => {
-        global.__yemenGridSaveTimer = null;
+      // Periodic + debounced disk persistence (flushes every 10 squares even during continuous sweeps, or after 800ms idle)
+      global.__yemenGridDirtyCount = (global.__yemenGridDirtyCount || 0) + 1;
+      const flushGridDbToDisk = () => {
+        if (global.__yemenGridSaveTimer) {
+          clearTimeout(global.__yemenGridSaveTimer);
+          global.__yemenGridSaveTimer = null;
+        }
+        global.__yemenGridDirtyCount = 0;
         try {
           fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
           const csvFile = path.join(__dirname, 'data', 'yemen_squares_registry.csv');
@@ -9123,7 +9128,13 @@ const server = http.createServer(async (req, res) => {
           }
           fs.writeFileSync(csvFile, '\uFEFF' + lines.join('\r\n'), 'utf8');
         } catch (_) {}
-      }, 800);
+      };
+      if (global.__yemenGridDirtyCount >= 10) {
+        flushGridDbToDisk();
+      } else {
+        if (global.__yemenGridSaveTimer) clearTimeout(global.__yemenGridSaveTimer);
+        global.__yemenGridSaveTimer = setTimeout(flushGridDbToDisk, 800);
+      }
 
       const govSquares = db.squares.filter(s => s.gov === sq.gov);
       const govDone = govSquares.filter(s => s.status === 'done').length;

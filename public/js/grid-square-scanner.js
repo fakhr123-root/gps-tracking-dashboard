@@ -175,6 +175,11 @@
             attribution: '&copy; OpenStreetMap',
             maxZoom: 19
           }).addTo(map);
+          global.L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            attribution: '&copy; Google Maps',
+            maxZoom: 20
+          }).addTo(map);
         }
       } catch (_) {}
 
@@ -316,7 +321,7 @@
         location: sq.gov,
         circleLat: String(sq.centerLat),
         circleLng: String(sq.centerLng),
-        circleRadiusKm: '0.38',
+        circleRadiusKm: '0.42',
         fastSquare: '1',
         scanDepth: depthMode,
         lang: 'ar',

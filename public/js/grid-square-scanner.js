@@ -1,38 +1,19 @@
 /* ============================================================================
- * GeoRadar Visual Neighborhood Grid-Square Scanner (مربعات الحارات لليمن)
- * - Divides any of Yemen's 21 governorates (or All Yemen / current map view)
- *   into precise 500m / 1km / 2km neighborhood grid squares visibly on Leaflet
- * - Scans square-by-square with live color status (pending -> scanning -> done)
- * - Auto-saves progress checkpoint & feeds deduplicated results directly into
- *   extractedPlaces for 1-click Auto-Split Excel & Unified Portfolio export!
+ * GeoRadar Interactive Yemen 500m Neighborhood Grid-Square Scanner
+ * - Loads persistent 500m x 500m squares directly from /api/yemen-grid/blueprint
+ * - Visualizes every square on Leaflet: Blue = pending, Gold = scanning, Green = done
+ * - Click ANY single square OR "🔍 مسح مربع واحد (حارة) للتأكد" to scan 1 neighborhood
+ *   and inspect the exact extracted real places before continuing!
+ * - Supports "▶️ مسح تلقائي مربع مربع" + "⏸️ إيقاف مؤقت للتأكيد"
+ * - Saves every completed square permanently to the database (/api/yemen-grid/mark-square)
  * ============================================================================ */
 (function (global) {
   'use strict';
 
-  // Exact populated urban bounding boxes [minLat, minLng, maxLat, maxLng] for all 21 Yemen governorates
-  const YEMEN_URBAN_GRIDS = [
-    { id: 'sanaa', name: 'صنعاء (أمانة العاصمة)', bbox: [15.26, 44.12, 15.47, 44.28] },
-    { id: 'aden', name: 'عدن', bbox: [12.76, 44.86, 12.90, 45.06] },
-    { id: 'taiz', name: 'تعز (المدينة والحوبان)', bbox: [13.53, 43.96, 13.66, 44.14] },
-    { id: 'ibb', name: 'إب (المدينة وجبلة)', bbox: [13.91, 44.12, 14.03, 44.22] },
-    { id: 'dhamar', name: 'ذمار', bbox: [14.50, 44.36, 14.59, 44.45] },
-    { id: 'hodeidah', name: 'الحديدة', bbox: [14.74, 42.92, 14.86, 43.02] },
-    { id: 'mukalla', name: 'حضرموت (المكلا)', bbox: [14.50, 49.08, 14.60, 49.20] },
-    { id: 'seiyun', name: 'حضرموت (سيئون وتريم)', bbox: [15.90, 48.72, 16.07, 49.02] },
-    { id: 'marib', name: 'مأرب', bbox: [15.42, 45.28, 15.50, 45.38] },
-    { id: 'amran', name: 'عمران', bbox: [15.62, 43.90, 15.70, 43.99] },
-    { id: 'hajjah', name: 'حجة', bbox: [15.66, 43.57, 15.73, 43.65] },
-    { id: 'saada', name: 'صعدة', bbox: [16.90, 43.72, 16.98, 43.81] },
-    { id: 'bayda', name: 'البيضاء (ورداع)', bbox: [13.96, 45.53, 14.02, 45.60] },
-    { id: 'shabwa', name: 'شبوة (عتق)', bbox: [14.50, 46.80, 14.57, 46.87] },
-    { id: 'lahj', name: 'لحج (الحوطة وتبن)', bbox: [13.02, 44.84, 13.10, 44.93] },
-    { id: 'abyan', name: 'أبين (زنجبار وجعار)', bbox: [13.10, 45.27, 13.25, 45.41] },
-    { id: 'dhale', name: 'الضالع (ودمت)', bbox: [13.66, 44.70, 13.73, 44.77] },
-    { id: 'mahra', name: 'المهرة (الغيضة)', bbox: [16.17, 52.14, 16.25, 52.23] },
-    { id: 'mahwit', name: 'المحويت', bbox: [15.44, 43.51, 15.50, 43.58] },
-    { id: 'raymah', name: 'ريمة (الجبين)', bbox: [14.65, 43.68, 14.72, 43.76] },
-    { id: 'jawf', name: 'الجوف (الحزم والغيل)', bbox: [16.12, 44.72, 16.22, 44.85] },
-    { id: 'socotra', name: 'سقطرى (حديبو)', bbox: [12.61, 53.98, 12.68, 54.06] }
+  const YEMEN_GOV_LIST = [
+    'صنعاء', 'عدن', 'تعز', 'إب', 'ذمار', 'الحديدة', 'حضرموت',
+    'مأرب', 'عمران', 'حجة', 'صعدة', 'البيضاء', 'شبوة', 'لحج',
+    'أبين', 'الضالع', 'المهرة', 'المحويت', 'ريمة', 'الجوف', 'سقطرى'
   ];
 
   let gridLayerGroup = null;
@@ -40,14 +21,13 @@
   let isGridScanning = false;
   let isGridPaused = false;
   let activeSquareEs = null;
-  let gridTotalFound = 0;
+  let gridSessionFound = 0;
 
   function getLeafletMapInstance() {
     try {
       if (typeof leafletMap !== 'undefined' && leafletMap) return leafletMap;
     } catch (_) {}
-    if (global.leafletMap) return global.leafletMap;
-    return null;
+    return global.leafletMap || null;
   }
 
   function ensureGridControlBar() {
@@ -62,74 +42,67 @@
     bar.dir = 'rtl';
     bar.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
-        <div class="flex items-center gap-2">
-          <span class="text-sm font-black text-cyan-300">🟦 المسح المربّعي الدقيق (مربع مربع لكل حارة)</span>
-          <span id="gridScannerStatusPill" class="px-2 py-0.5 rounded-full bg-slate-800 border border-slate-700 text-[11px] font-bold text-slate-300">جاهز</span>
+        <div class="flex flex-wrap items-center gap-2">
+          <span class="text-sm font-black text-cyan-300">🟦 مربعات الحارات (500م × 500م — محفوظة في قاعدة البيانات)</span>
+          <span id="gridDbStatsBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-cyan-500/35 text-[11px] font-extrabold text-cyan-200">جاري التحميل...</span>
         </div>
-        <button type="button" onclick="toggleGridSquareScannerPanel(false)" class="px-2 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕ إغلاق</button>
+        <button type="button" onclick="toggleGridSquareScannerPanel(false)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕ إغلاق</button>
       </div>
 
       <div class="flex flex-wrap items-center gap-2">
-        <select id="gridTargetGovSelect" onchange="drawSelectedGridSquaresOnMap()" class="bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
-          <option value="__ALL_YEMEN__">🇾🇪 اليمن بالكامل (كل المحافظات بالتتابع)</option>
-          <option value="__CURRENT_VIEW__">📍 المنطقة الظاهرة على الخريطة الآن</option>
-          ${YEMEN_URBAN_GRIDS.map(g => `<option value="${g.id}">${g.name}</option>`).join('')}
+        <select id="gridTargetGovSelect" onchange="loadGovernorateSquaresFromDb()" class="bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
+          ${YEMEN_GOV_LIST.map(g => `<option value="${g}">${g}</option>`).join('')}
         </select>
 
-        <select id="gridSquareSizeSelect" onchange="drawSelectedGridSquaresOnMap()" class="bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
-          <option value="0.6">500م × 500م (حارة حارة - أعلى دقة)</option>
-          <option value="1.0" selected>1 كم × 1 كم (حي حي - متوازن)</option>
-          <option value="2.0">2 كم × 2 كم (تغطية سريعة)</option>
-        </select>
+        <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[170px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
 
-        <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل)..." class="flex-1 min-w-[170px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
-
-        <button type="button" onclick="drawSelectedGridSquaresOnMap()" class="px-3 py-1.5 rounded-xl bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/45 text-cyan-200 text-xs font-extrabold cursor-pointer">🟦 رسم المربعات</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">▶️ ابدأ المسح مربع مربع</button>
-        <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت</button>
+        <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح حارة واحدة (مربع) للتأكد</button>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">▶️ مسح تلقائي مربع مربع</button>
+        <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
+      </div>
+
+      <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
+        <span>💡 يمكنك <strong>الضغط على أي مربع أزرق مباشرة على الخريطة</strong> لمسح تلك الحارة وحدها والتأكد من بياناتها فوراً!</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span> لم يُمسح</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> جاري المسح</span>
+        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> تم مسحه وحفظه</span>
       </div>
 
       <div id="gridProgressBarWrap" class="hidden space-y-1">
         <div class="flex items-center justify-between text-[11px] text-slate-300 font-bold">
           <span id="gridProgressText">مربع 0 / 0</span>
-          <span id="gridFoundText" class="text-emerald-300">المستخرج: 0 موقع</span>
+          <span id="gridFoundText" class="text-emerald-300">المستخرج في هذه الجلسة: 0 موقع</span>
         </div>
         <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
           <div id="gridProgressFill" class="h-full bg-gradient-to-l from-emerald-400 to-cyan-400 transition-all duration-300" style="width:0%"></div>
         </div>
+      </div>
+
+      <div id="gridSquareVerificationBox" class="hidden rounded-xl bg-[#0c1a2c] border border-emerald-400/40 p-3 space-y-2">
+        <div class="flex items-center justify-between gap-2">
+          <div id="gridVerifyTitle" class="text-xs font-black text-emerald-300">📋 نتائج المربع للتحقق</div>
+          <button type="button" onclick="document.getElementById('gridSquareVerificationBox').classList.add('hidden')" class="text-[11px] text-slate-400 hover:text-white cursor-pointer">إخفاء</button>
+        </div>
+        <div id="gridVerifyList" class="max-h-44 overflow-y-auto space-y-1 text-[11px]"></div>
       </div>
     `;
     host.parentNode.insertBefore(bar, host.nextSibling);
     return bar;
   }
 
-  function buildSquaresForBbox(bbox, stepKm, govName) {
-    const [minLat, minLng, maxLat, maxLng] = bbox;
-    const stepLat = stepKm / 111.0;
-    const midLatRad = ((minLat + maxLat) / 2) * Math.PI / 180;
-    const stepLng = stepKm / (111.0 * Math.max(0.2, Math.cos(midLatRad)));
-    const squares = [];
-    for (let la = minLat; la < maxLat; la += stepLat) {
-      for (let ln = minLng; ln < maxLng; ln += stepLng) {
-        const la2 = Math.min(maxLat, la + stepLat);
-        const ln2 = Math.min(maxLng, ln + stepLng);
-        squares.push({
-          govName,
-          minLat: la,
-          minLng: ln,
-          maxLat: la2,
-          maxLng: ln2,
-          centerLat: (la + la2) / 2,
-          centerLng: (ln + ln2) / 2,
-          radiusKm: Math.max(0.45, stepKm * 0.72),
-          status: 'pending',
-          found: 0,
-          rectLayer: null
-        });
-      }
+  function updateGovStatsBadge() {
+    const total = activeSquares.length;
+    const done = activeSquares.filter(s => s.status === 'done').length;
+    const pending = total - done;
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge) {
+      badge.textContent = `إجمالي المربعات: ${total.toLocaleString()} | ✅ ممسوح: ${done.toLocaleString()} | ⏳ متبقي: ${pending.toLocaleString()}`;
     }
-    return squares;
+    const fill = document.getElementById('gridProgressFill');
+    if (fill && total > 0) {
+      fill.style.width = `${Math.round((done / total) * 100)}%`;
+    }
   }
 
   function clearGridLayers() {
@@ -139,6 +112,77 @@
     }
     gridLayerGroup = null;
   }
+
+  function styleSquareRect(sq) {
+    if (!sq.rectLayer) return;
+    if (sq.status === 'scanning') {
+      sq.rectLayer.setStyle({ color: '#f59e0b', weight: 2.2, fillColor: '#f59e0b', fillOpacity: 0.35 });
+    } else if (sq.status === 'done') {
+      sq.rectLayer.setStyle({ color: '#10b981', weight: 1.4, fillColor: '#10b981', fillOpacity: sq.placesFound > 0 ? 0.28 : 0.12 });
+      sq.rectLayer.setTooltipContent(`✅ ${sq.id} (${sq.zone}) — ممسوح (${sq.placesFound || 0} موقع)`);
+    } else {
+      sq.rectLayer.setStyle({ color: '#38bdf8', weight: 0.9, fillColor: '#0ea5e9', fillOpacity: 0.08 });
+      sq.rectLayer.setTooltipContent(`🟦 ${sq.id} (${sq.zone}) — اضغط لمسح هذه الحارة`);
+    }
+  }
+
+  global.loadGovernorateSquaresFromDb = async function () {
+    const map = getLeafletMapInstance();
+    if (!map || typeof global.L === 'undefined') return;
+    const gov = document.getElementById('gridTargetGovSelect')?.value || 'صنعاء';
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge) badge.textContent = `جاري تحميل مربعات (${gov}) من قاعدة البيانات...`;
+
+    try {
+      const res = await fetch(`/api/yemen-grid/blueprint?gov=${encodeURIComponent(gov)}`);
+      const data = await res.json();
+      if (!data.ok || !Array.isArray(data.squares)) {
+        if (badge) badge.textContent = 'تعذر تحميل المربعات من القاعدة';
+        return;
+      }
+
+      clearGridLayers();
+      activeSquares = data.squares;
+      gridLayerGroup = global.L.layerGroup().addTo(map);
+      const locInput = document.getElementById('locationInput');
+      if (locInput) locInput.value = gov;
+
+      let minLat = 90, minLng = 180, maxLat = -90, maxLng = -180;
+      for (let i = 0; i < activeSquares.length; i++) {
+        const sq = activeSquares[i];
+        if (sq.minLat < minLat) minLat = sq.minLat;
+        if (sq.minLng < minLng) minLng = sq.minLng;
+        if (sq.maxLat > maxLat) maxLat = sq.maxLat;
+        if (sq.maxLng > maxLng) maxLng = sq.maxLng;
+
+        const rect = global.L.rectangle(
+          [[sq.minLat, sq.minLng], [sq.maxLat, sq.maxLng]],
+          sq.status === 'done'
+            ? { color: '#10b981', weight: 1.4, fillColor: '#10b981', fillOpacity: sq.placesFound > 0 ? 0.28 : 0.12 }
+            : { color: '#38bdf8', weight: 0.9, fillColor: '#0ea5e9', fillOpacity: 0.08 }
+        ).bindTooltip(
+          sq.status === 'done'
+            ? `✅ ${sq.id} (${sq.zone}) — ممسوح (${sq.placesFound || 0} موقع)`
+            : `🟦 ${sq.id} (${sq.zone}) — اضغط لمسح هذه الحارة`,
+          { sticky: true }
+        );
+        rect.on('click', () => {
+          if (!isGridScanning) {
+            scanSpecificSquareWithVerification(sq);
+          }
+        });
+        rect.addTo(gridLayerGroup);
+        sq.rectLayer = rect;
+      }
+
+      if (activeSquares.length > 0) {
+        map.fitBounds([[minLat, minLng], [maxLat, maxLng]], { padding: [20, 20] });
+      }
+      updateGovStatsBadge();
+    } catch (err) {
+      if (badge) badge.textContent = 'خطأ في الاتصال بقاعدة المربعات';
+    }
+  };
 
   global.toggleGridSquareScannerPanel = function (forceOpen) {
     if (typeof global.switchAppView === 'function') {
@@ -152,7 +196,7 @@
       setTimeout(() => {
         const map = getLeafletMapInstance();
         if (map && typeof map.invalidateSize === 'function') map.invalidateSize();
-        global.drawSelectedGridSquaresOnMap();
+        global.loadGovernorateSquaresFromDb();
       }, 150);
     } else {
       global.stopVisualGridSquareSweep();
@@ -161,65 +205,34 @@
     }
   };
 
-  global.drawSelectedGridSquaresOnMap = function () {
-    const map = getLeafletMapInstance();
-    if (!map || typeof global.L === 'undefined') return;
-    clearGridLayers();
-
-    const targetId = document.getElementById('gridTargetGovSelect')?.value || 'sanaa';
-    const stepKm = parseFloat(document.getElementById('gridSquareSizeSelect')?.value || '1.0') || 1.0;
-
-    let squares = [];
-    if (targetId === '__ALL_YEMEN__') {
-      const effectiveStep = Math.max(stepKm, 1.2);
-      for (const g of YEMEN_URBAN_GRIDS) {
-        squares.push(...buildSquaresForBbox(g.bbox, effectiveStep, g.name));
-      }
-    } else if (targetId === '__CURRENT_VIEW__') {
-      const b = map.getBounds();
-      squares = buildSquaresForBbox(
-        [b.getSouth(), b.getWest(), b.getNorth(), b.getEast()],
-        stepKm,
-        document.getElementById('locationInput')?.value?.trim() || 'نطاق الخريطة'
-      );
-      if (squares.length > 250) {
-        squares = squares.slice(0, 250);
-      }
+  function showVerificationBoxForSquare(sq, foundPlaces) {
+    const box = document.getElementById('gridSquareVerificationBox');
+    const title = document.getElementById('gridVerifyTitle');
+    const list = document.getElementById('gridVerifyList');
+    if (!box || !title || !list) return;
+    title.textContent = `✅ نتائج المربع ${sq.id} (${sq.gov} — ${sq.zone}) — تم استخراج ${foundPlaces.length} موقع حقيقي للتحقق:`;
+    if (foundPlaces.length === 0) {
+      list.innerHTML = `<div class="text-slate-400 py-1">لا توجد مواقع مسجلة في هذا المربع (قد يكون منطقة سكنية أو فضاء).</div>`;
     } else {
-      const gov = YEMEN_URBAN_GRIDS.find(g => g.id === targetId) || YEMEN_URBAN_GRIDS[0];
-      squares = buildSquaresForBbox(gov.bbox, stepKm, gov.name);
-      const locInput = document.getElementById('locationInput');
-      if (locInput) locInput.value = gov.name.split(' ')[0];
+      list.innerHTML = foundPlaces.slice(0, 60).map((p, i) => `
+        <div class="rounded-lg bg-slate-900/80 border border-white/10 px-2.5 py-1.5 flex items-center justify-between gap-2">
+          <div class="min-w-0 truncate">
+            <span class="text-slate-400 ml-1">${i + 1}.</span>
+            <span class="font-bold text-white">${p.name}</span>
+            <span class="text-slate-400 mr-1.5">(${p.category || p.district || ''})</span>
+          </div>
+          <span class="text-cyan-300 font-num shrink-0">${p.phone && /\d/.test(p.phone) ? p.phone : 'موثق GPS'}</span>
+        </div>
+      `).join('');
     }
-
-    activeSquares = squares;
-    gridLayerGroup = global.L.layerGroup().addTo(map);
-
-    const boundsList = [];
-    for (let i = 0; i < activeSquares.length; i++) {
-      const sq = activeSquares[i];
-      const rect = global.L.rectangle(
-        [[sq.minLat, sq.minLng], [sq.maxLat, sq.maxLng]],
-        { color: '#38bdf8', weight: 1, fillColor: '#0ea5e9', fillOpacity: 0.08 }
-      ).bindTooltip(`مربع #${i + 1} (${sq.govName})`, { sticky: true });
-      rect.addTo(gridLayerGroup);
-      sq.rectLayer = rect;
-      if (i === 0 || i === activeSquares.length - 1) {
-        boundsList.push([sq.minLat, sq.minLng], [sq.maxLat, sq.maxLng]);
-      }
-    }
-
-    if (boundsList.length >= 2) {
-      map.fitBounds(boundsList, { padding: [24, 24] });
-    }
-    const pill = document.getElementById('gridScannerStatusPill');
-    if (pill) pill.textContent = `تم تقسيم النطاق إلى ${activeSquares.length.toLocaleString()} مربع`;
-  };
+    box.classList.remove('hidden');
+  }
 
   function scanSingleGridSquare(sq, queryText) {
     return new Promise((resolve) => {
       let settled = false;
-      let localFound = 0;
+      const foundList = [];
+      const seenLocal = new Set();
       const done = () => {
         if (settled) return;
         settled = true;
@@ -227,25 +240,30 @@
           try { activeSquareEs.close(); } catch (_) {}
           activeSquareEs = null;
         }
-        resolve(localFound);
+        resolve(foundList);
       };
 
       const params = new URLSearchParams({
         query: queryText || '',
-        location: sq.govName.split(' ')[0] || 'اليمن',
-        circleLat: sq.centerLat.toFixed(6),
-        circleLng: sq.centerLng.toFixed(6),
-        circleRadiusKm: sq.radiusKm.toFixed(2),
+        location: sq.gov,
+        circleLat: String(sq.centerLat),
+        circleLng: String(sq.centerLng),
+        circleRadiusKm: '0.38',
         lang: 'ar',
         concurrency: '4'
       });
 
-      const timeoutId = setTimeout(done, 25000);
+      const timeoutId = setTimeout(done, 24000);
       const es = new EventSource(`/api/search?${params.toString()}`);
       activeSquareEs = es;
 
       const ingestPlace = (p) => {
         if (!p || !p.name) return;
+        const k = `${p.name}_${Number(p.lat || 0).toFixed(4)}_${Number(p.lng || 0).toFixed(4)}`;
+        if (!seenLocal.has(k)) {
+          seenLocal.add(k);
+          foundList.push(p);
+        }
         let added = null;
         try {
           if (typeof global.upsertOrMergeDeduplicatedPlace === 'function') {
@@ -254,15 +272,10 @@
             added = upsertOrMergeDeduplicatedPlace(p, { bypassStrictRelevance: !queryText });
           }
         } catch (_) {}
-        if (added) {
-          localFound++;
-          gridTotalFound++;
-        }
+        if (added) gridSessionFound++;
       };
 
-      es.addEventListener('place', (ev) => {
-        try { ingestPlace(JSON.parse(ev.data)); } catch (_) {}
-      });
+      es.addEventListener('place', (ev) => { try { ingestPlace(JSON.parse(ev.data)); } catch (_) {} });
       es.addEventListener('places_batch', (ev) => {
         try {
           const arr = JSON.parse(ev.data);
@@ -275,12 +288,59 @@
     });
   }
 
+  async function markSquareDoneInDb(sq, foundPlaces) {
+    sq.status = 'done';
+    sq.placesFound = foundPlaces.length;
+    styleSquareRect(sq);
+    updateGovStatsBadge();
+    try {
+      await fetch('/api/yemen-grid/mark-square', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({
+          id: sq.id,
+          status: 'done',
+          placesFound: foundPlaces.length,
+          sampleNames: foundPlaces.slice(0, 8).map(p => p.name)
+        })
+      });
+    } catch (_) {}
+  }
+
+  async function scanSpecificSquareWithVerification(sq) {
+    if (!sq) return;
+    const map = getLeafletMapInstance();
+    const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
+    sq.status = 'scanning';
+    styleSquareRect(sq);
+    if (map) {
+      try { map.setView([sq.centerLat, sq.centerLng], Math.max(map.getZoom(), 15), { animate: true }); } catch (_) {}
+    }
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge) badge.textContent = `🔄 جاري مسح حارة واحدة (${sq.id}) للتحقق...`;
+
+    const foundPlaces = await scanSingleGridSquare(sq, queryText);
+    await markSquareDoneInDb(sq, foundPlaces);
+    showVerificationBoxForSquare(sq, foundPlaces);
+    try {
+      if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(true);
+    } catch (_) {}
+  }
+
+  global.scanNextSingleSquareForVerification = async function () {
+    if (isGridScanning) return;
+    if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
+    const nextPending = activeSquares.find(s => s.status !== 'done') || activeSquares[0];
+    if (!nextPending) return;
+    await scanSpecificSquareWithVerification(nextPending);
+  };
+
   global.togglePauseVisualGridSweep = function () {
     isGridPaused = !isGridPaused;
     const btn = document.getElementById('btnPauseGridSweep');
-    if (btn) btn.textContent = isGridPaused ? '▶️ استئناف' : '⏸️ إيقاف مؤقت';
-    const pill = document.getElementById('gridScannerStatusPill');
-    if (pill) pill.textContent = isGridPaused ? '⏸️ متوقف مؤقتاً' : '🔄 جاري المسح...';
+    if (btn) btn.textContent = isGridPaused ? '▶️ استئناف المسح' : '⏸️ إيقاف مؤقت للتأكيد';
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge && isGridPaused) badge.textContent = '⏸️ متوقف مؤقتاً — يمكنك مراجعة نتائج آخر مربع بالأسفل قبل الاستئناف';
   };
 
   global.stopVisualGridSquareSweep = function () {
@@ -291,22 +351,29 @@
       activeSquareEs = null;
     }
     document.getElementById('btnStartGridSweep')?.classList.remove('hidden');
+    document.getElementById('btnScanOneSquare')?.classList.remove('hidden');
     document.getElementById('btnPauseGridSweep')?.classList.add('hidden');
     document.getElementById('btnStopGridSweep')?.classList.add('hidden');
-    const pill = document.getElementById('gridScannerStatusPill');
-    if (pill) pill.textContent = 'تم الإيقاف';
+    updateGovStatsBadge();
   };
 
   global.startVisualGridSquareSweep = async function () {
     if (isGridScanning) return;
-    if (!activeSquares.length) global.drawSelectedGridSquaresOnMap();
-    if (!activeSquares.length) return;
+    if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
+    const pendingList = activeSquares.filter(s => s.status !== 'done');
+    if (!pendingList.length) {
+      if (typeof global.showSmartNotification === 'function') {
+        global.showSmartNotification('✅ تم مسح جميع مربعات هذه المحافظة بالكامل!', 'اختر محافظة أخرى من القائمة.', { variant: 'success' });
+      }
+      return;
+    }
 
     isGridScanning = true;
     isGridPaused = false;
-    gridTotalFound = 0;
+    gridSessionFound = 0;
 
     document.getElementById('btnStartGridSweep')?.classList.add('hidden');
+    document.getElementById('btnScanOneSquare')?.classList.add('hidden');
     document.getElementById('btnPauseGridSweep')?.classList.remove('hidden');
     document.getElementById('btnStopGridSweep')?.classList.remove('hidden');
     document.getElementById('gridProgressBarWrap')?.classList.remove('hidden');
@@ -314,58 +381,38 @@
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const map = getLeafletMapInstance();
 
-    for (let i = 0; i < activeSquares.length; i++) {
+    for (let i = 0; i < pendingList.length; i++) {
       if (!isGridScanning) break;
       while (isGridPaused && isGridScanning) {
-        await new Promise(r => setTimeout(r, 350));
+        await new Promise(r => setTimeout(r, 300));
       }
       if (!isGridScanning) break;
 
-      const sq = activeSquares[i];
+      const sq = pendingList[i];
       sq.status = 'scanning';
-      if (sq.rectLayer) {
-        sq.rectLayer.setStyle({ color: '#f59e0b', weight: 2, fillColor: '#f59e0b', fillOpacity: 0.28 });
-      }
-      if (map && i % 4 === 0) {
-        try { map.panTo([sq.centerLat, sq.centerLng], { animate: true, duration: 0.35 }); } catch (_) {}
+      styleSquareRect(sq);
+      if (map && i % 3 === 0) {
+        try { map.panTo([sq.centerLat, sq.centerLng], { animate: true, duration: 0.3 }); } catch (_) {}
       }
 
-      const pill = document.getElementById('gridScannerStatusPill');
-      if (pill) pill.textContent = `🔄 مسح مربع ${i + 1} / ${activeSquares.length} (${sq.govName})`;
       const progTxt = document.getElementById('gridProgressText');
-      if (progTxt) progTxt.textContent = `مربع ${i + 1} من ${activeSquares.length} — ${sq.govName}`;
+      if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.zone}) — متبقي ${pendingList.length - i}`;
 
-      const foundInSq = await scanSingleGridSquare(sq, queryText);
-      sq.status = 'done';
-      sq.found = foundInSq;
-      if (sq.rectLayer) {
-        sq.rectLayer.setStyle({ color: '#10b981', weight: 1.5, fillColor: '#10b981', fillOpacity: foundInSq > 0 ? 0.24 : 0.08 });
-        sq.rectLayer.setTooltipContent(`✅ مربع #${i + 1} (${sq.govName}) — ${foundInSq} موقع جديد`);
-      }
+      const foundPlaces = await scanSingleGridSquare(sq, queryText);
+      await markSquareDoneInDb(sq, foundPlaces);
+      showVerificationBoxForSquare(sq, foundPlaces);
 
-      const pct = Math.round(((i + 1) / activeSquares.length) * 100);
-      const fill = document.getElementById('gridProgressFill');
-      if (fill) fill.style.width = `${pct}%`;
       const foundEl = document.getElementById('gridFoundText');
-      if (foundEl) foundEl.textContent = `المستخرج الجديد: ${gridTotalFound.toLocaleString()} موقع`;
+      if (foundEl) foundEl.textContent = `المستخرج في هذه الجلسة: ${gridSessionFound.toLocaleString()} موقع`;
 
       try {
         if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(false);
-        else if (typeof updateStats === 'function') updateStats(false);
       } catch (_) {}
     }
 
-    const finishedNormally = isGridScanning;
     global.stopVisualGridSquareSweep();
     try {
       if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(true);
     } catch (_) {}
-    if (finishedNormally) {
-      const pill = document.getElementById('gridScannerStatusPill');
-      if (pill) pill.textContent = `✅ اكتمل مسح ${activeSquares.length} مربع (+${gridTotalFound.toLocaleString()} موقع)`;
-      if (typeof global.showSmartNotification === 'function') {
-        global.showSmartNotification('✅ اكتمل المسح المربّعي بنجاح!', `تم مسح ${activeSquares.length} مربع واستخراج ${gridTotalFound.toLocaleString()} موقع جديد بدون تكرار. يمكنك الآن الضغط على «تقسيم Excel».`, { target: 'results', variant: 'success', durationMs: 9000 });
-      }
-    }
   };
 })(window);

@@ -8887,6 +8887,117 @@ const server = http.createServer(async (req, res) => {
     return;
   }
 
+  // Persistent Yemen 500m Neighborhood Grid Database API (read blueprint & mark scanned squares)
+  if (pathname === '/api/yemen-grid/blueprint' && req.method === 'GET') {
+    try {
+      const gridFile = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');
+      if (!fs.existsSync(gridFile)) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Grid database not generated yet' }));
+        return;
+      }
+      if (!global.__yemenGridDbCache) {
+        global.__yemenGridDbCache = JSON.parse(fs.readFileSync(gridFile, 'utf8'));
+      }
+      const db = global.__yemenGridDbCache;
+      const reqGov = String(parsedUrl.query.gov || '').trim();
+      const allSquares = Array.isArray(db.squares) ? db.squares : [];
+      const doneTotal = allSquares.filter(s => s.status === 'done').length;
+
+      if (!reqGov) {
+        const govProgress = (db.governorateSummary || []).map(g => {
+          const gSquares = allSquares.filter(s => s.gov === g.gov);
+          const gDone = gSquares.filter(s => s.status === 'done').length;
+          const gFound = gSquares.reduce((acc, s) => acc + (Number(s.placesFound) || 0), 0);
+          return { ...g, doneCount: gDone, pendingCount: gSquares.length - gDone, placesFound: gFound };
+        });
+        res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({
+          ok: true,
+          squareSizeMeters: db.squareSizeMeters || 500,
+          totalSquares: allSquares.length,
+          doneTotal,
+          pendingTotal: allSquares.length - doneTotal,
+          governorateSummary: govProgress
+        }));
+        return;
+      }
+
+      const govSquares = reqGov === '__ALL__'
+        ? allSquares
+        : allSquares.filter(s => s.gov === reqGov);
+      const govDone = govSquares.filter(s => s.status === 'done').length;
+      const govFound = govSquares.reduce((acc, s) => acc + (Number(s.placesFound) || 0), 0);
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: true,
+        gov: reqGov,
+        squareSizeMeters: db.squareSizeMeters || 500,
+        totalCount: govSquares.length,
+        doneCount: govDone,
+        pendingCount: govSquares.length - govDone,
+        placesFound: govFound,
+        squares: govSquares
+      }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  if (pathname === '/api/yemen-grid/mark-square' && req.method === 'POST') {
+    try {
+      const body = await readRequestBody(req);
+      const gridFile = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');
+      if (!global.__yemenGridDbCache && fs.existsSync(gridFile)) {
+        global.__yemenGridDbCache = JSON.parse(fs.readFileSync(gridFile, 'utf8'));
+      }
+      const db = global.__yemenGridDbCache;
+      if (!db || !Array.isArray(db.squares)) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Grid database missing' }));
+        return;
+      }
+      const sqId = String(body.id || '').trim();
+      const sq = db.squares.find(s => s.id === sqId);
+      if (!sq) {
+        res.writeHead(404, { 'Content-Type': 'application/json; charset=utf-8' });
+        res.end(JSON.stringify({ ok: false, error: 'Square not found' }));
+        return;
+      }
+      sq.status = body.status === 'pending' ? 'pending' : 'done';
+      sq.placesFound = Number(body.placesFound) || 0;
+      sq.scannedAt = new Date().toISOString();
+      if (Array.isArray(body.sampleNames)) {
+        sq.sampleNames = body.sampleNames.slice(0, 10);
+      }
+      // Debounced disk persistence so rapid square scanning stays fast
+      if (global.__yemenGridSaveTimer) clearTimeout(global.__yemenGridSaveTimer);
+      global.__yemenGridSaveTimer = setTimeout(() => {
+        global.__yemenGridSaveTimer = null;
+        try { fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8'); } catch (_) {}
+      }, 800);
+
+      const govSquares = db.squares.filter(s => s.gov === sq.gov);
+      const govDone = govSquares.filter(s => s.status === 'done').length;
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({
+        ok: true,
+        id: sq.id,
+        status: sq.status,
+        placesFound: sq.placesFound,
+        govTotal: govSquares.length,
+        govDone,
+        govPending: govSquares.length - govDone
+      }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   // Real-Time Admin Radar SSE Stream (broadcasts live visitor/user coordinate & status changes immediately)
   if (pathname === '/api/admin/stream') {
     const sseWriteHead = res._origWriteHead || res.writeHead.bind(res);

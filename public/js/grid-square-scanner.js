@@ -536,6 +536,31 @@
       return;
     }
 
+    // Sort pending squares CENTER-OUTWARD (starting from the dense downtown heart of the city instead of empty outer edges!)
+    let avgLat = 0, avgLng = 0;
+    for (let i = 0; i < activeSquares.length; i++) {
+      avgLat += activeSquares[i].centerLat;
+      avgLng += activeSquares[i].centerLng;
+    }
+    avgLat /= activeSquares.length;
+    avgLng /= activeSquares.length;
+    // Prefer user's live GPS if inside this governorate's bounds, otherwise use urban core center
+    let pivotLat = avgLat, pivotLng = avgLng;
+    try {
+      if (typeof cachedOptionalGps !== 'undefined' && cachedOptionalGps && cachedOptionalGps.lat && cachedOptionalGps.lng) {
+        const dToCenter = Math.hypot(cachedOptionalGps.lat - avgLat, cachedOptionalGps.lng - avgLng);
+        if (dToCenter < 0.25) {
+          pivotLat = cachedOptionalGps.lat;
+          pivotLng = cachedOptionalGps.lng;
+        }
+      }
+    } catch (_) {}
+    pendingList.sort((a, b) => {
+      const da = (a.centerLat - pivotLat) ** 2 + (a.centerLng - pivotLng) ** 2;
+      const db = (b.centerLat - pivotLat) ** 2 + (b.centerLng - pivotLng) ** 2;
+      return da - db;
+    });
+
     isGridScanning = true;
     isGridPaused = false;
     gridSessionFound = 0;

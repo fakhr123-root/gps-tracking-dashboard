@@ -3784,15 +3784,16 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
   const runGlobalPhotonAndArcgisScan = async () => {
     try {
       const isFastSq = Boolean(scanOptions && scanOptions.fastSquare);
+      const isDeepSquare = isFastSq && String(scanOptions.scanDepth || '').toLowerCase() === 'deep';
       const searchTerms = isFullAreaScan
         ? (isFastSq
-            ? ['بقالة', 'صيدلية', 'مطعم']
+            ? (isDeepSquare ? ['بقالة', 'صيدلية', 'مطعم', 'مستشفى', 'بنك', 'مسجد'] : ['بقالة', 'صيدلية', 'مطعم'])
             : [
                 'بقالة', 'سوبر ماركت', 'صيدلية', 'مستشفى', 'عيادة', 'مطعم', 'كافيه', 'فندق',
                 'بنك', 'صرافة', 'شركة', 'مدرسة', 'جامعة', 'مسجد', 'مول', 'صالة أفراح',
                 'حديقة', 'صالون حلاقة', 'كوافير', 'مكتب سفريات', 'محكمة', 'مسبح'
               ])
-        : expandSpecificActivitySynonyms(stdQuery).slice(0, isFastSq ? 2 : 8);
+        : expandSpecificActivitySynonyms(stdQuery).slice(0, isFastSq ? (isDeepSquare ? 4 : 2) : 8);
 
       const gridOffsets = isFastSq
         ? [[0, 0]]
@@ -3810,7 +3811,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       // Uses category=POI / Food / Shops and Service / Travel and Lodging / Education / Professional Services with langCode=AR (returns real Arabic POIs + phone numbers in <1s, zero API key!)
       const arcgisCategories = isFullAreaScan
         ? (isFastSq
-            ? ['POI', 'Shops and Service', 'Food']
+            ? (isDeepSquare
+                ? ['POI', 'Shops and Service', 'Food', 'Travel and Lodging', 'Education', 'Professional Services']
+                : ['POI', 'Shops and Service', 'Food'])
             : ['POI', 'Shops and Service', 'Food', 'Travel and Lodging', 'Education', 'Professional Services', 'Arts and Entertainment', 'Parks and Outdoors'])
         : ['POI', 'Shops and Service', 'Food'];
       const extentHalfDeg = isFastSq
@@ -3855,7 +3858,11 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
       }
 
       // Trusted Multi-Source Supplement #2: OpenStreetMap Nominatim Bounded Box (fast ~900ms, verified Arabic POIs)
-      const nomTerms = isFullAreaScan ? (isFastSq ? ['بقالة', 'صيدلية', 'مطعم'] : ['بقالة', 'صيدلية', 'مطعم', 'مستشفى', 'بنك', 'فندق', 'مسجد']) : searchTerms.slice(0, 3);
+      const nomTerms = isFullAreaScan
+        ? (isFastSq
+            ? (isDeepSquare ? ['بقالة', 'صيدلية', 'مطعم', 'مستشفى', 'بنك', 'مسجد'] : ['بقالة', 'صيدلية', 'مطعم'])
+            : ['بقالة', 'صيدلية', 'مطعم', 'مستشفى', 'بنك', 'فندق', 'مسجد'])
+        : searchTerms.slice(0, 3);
       for (const nTerm of nomTerms) {
         taskFactories.push(async () => {
           if (isAborted()) return;
@@ -4390,10 +4397,23 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
         : (hasDrawnCircle ? Math.min(Math.max(radiusMeters * 2.0, 1500), 25000) : 22000);
 
       if (isFastSquareMode) {
-        // Ultra-fast 500m leaf-square burst: 6 high-yield center queries in parallel (~1.5s per square instead of 263 sub-tasks!)
-        const leafTerms = useArabicSweep
-          ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'محل', 'مركز']
-          : ['grocery', 'pharmacy', 'restaurant', 'company', 'shop', 'clinic'];
+        const isDeepSquare = String(scanOptions.scanDepth || '').toLowerCase() === 'deep';
+        // Deep 100% (18 distinct categories per 500m square) vs Fast (6 broad terms per 500m square)
+        const leafTerms = isDeepSquare
+          ? (useArabicSweep
+              ? [
+                  'بقالة', 'صيدلية', 'مطعم', 'كافيه', 'مخبز', 'مستشفى',
+                  'عيادة', 'شركة', 'بنك', 'صرافة', 'فندق', 'مول',
+                  'جوالات', 'ملابس', 'مدرسة', 'مسجد', 'ورشة', 'محطة وقود'
+                ]
+              : [
+                  'grocery', 'pharmacy', 'restaurant', 'cafe', 'bakery', 'hospital',
+                  'clinic', 'company', 'bank', 'exchange', 'hotel', 'mall',
+                  'mobile', 'clothing', 'school', 'mosque', 'mechanic', 'gas station'
+                ])
+          : (useArabicSweep
+              ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'محل', 'مركز']
+              : ['grocery', 'pharmacy', 'restaurant', 'company', 'shop', 'clinic']);
         for (const cat of leafTerms) {
           queryTasks.push({ q: cat, lat: center.lat, lng: center.lng, span: 650, offset: 0, count: 60, cat, qtDepth: 2 });
         }
@@ -4721,7 +4741,9 @@ async function searchFreeEngine(query, location, neighborhood, radiusMeters, sen
     const reqConcurrency = Number(scanOptions && scanOptions.concurrency);
     const BATCH_CONCURRENCY = (reqConcurrency >= 2 && reqConcurrency <= 6) ? Math.round(reqConcurrency) : 6;
     const SCAN_STARTED_AT_MS = Date.now();
-    const MAX_SCAN_DURATION_MS = (scanOptions && scanOptions.fastSquare) ? 7500 : (isFullAreaScan ? 240000 : 170000);
+    const MAX_SCAN_DURATION_MS = (scanOptions && scanOptions.fastSquare)
+      ? (String(scanOptions.scanDepth || '').toLowerCase() === 'deep' ? 20000 : 7500)
+      : (isFullAreaScan ? 240000 : 170000);
     let activeWorkers = 0;
     let completedMapTasks = 0;
     let nextTaskIndex = 0;
@@ -10009,7 +10031,8 @@ const server = http.createServer(async (req, res) => {
         explicitLat: (reqLat !== null && !isNaN(reqLat)) ? reqLat : null,
         explicitLng: (reqLng !== null && !isNaN(reqLng)) ? reqLng : null,
         concurrency: (reqConcurrencyParam >= 2 && reqConcurrencyParam <= 6) ? reqConcurrencyParam : 4,
-        fastSquare: parsedUrl.query.fastSquare === '1' || parsedUrl.query.fastSquare === 'true'
+        fastSquare: parsedUrl.query.fastSquare === '1' || parsedUrl.query.fastSquare === 'true',
+        scanDepth: String(parsedUrl.query.scanDepth || 'fast').trim().toLowerCase()
       };
       if (apiKey) {
         await searchGooglePlacesAPI(apiKey, query, location, radiusMeters, sendEvent, () => isClientAborted);

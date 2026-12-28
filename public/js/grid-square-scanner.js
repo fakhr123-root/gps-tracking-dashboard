@@ -56,11 +56,16 @@
           ${YEMEN_GOV_LIST.map(g => `<option value="${g}" ${g === 'صنعاء' ? 'selected' : ''}>${g}</option>`).join('')}
         </select>
 
+        <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-200" title="عمق المسح داخل كل مربع">
+          <option value="deep" selected>🎯 شامل عميق 100% (18 تخصصاً لكل مربع)</option>
+          <option value="fast">⚡ سريع (6 مصطلحات لكل مربع)</option>
+        </select>
+
         <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[170px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
 
         <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
         <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep(6)" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً (فائق السرعة ×6)</button>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
@@ -305,6 +310,7 @@
         resolve(foundList);
       };
 
+      const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
       const params = new URLSearchParams({
         query: queryText || '',
         location: sq.gov,
@@ -312,11 +318,12 @@
         circleLng: String(sq.centerLng),
         circleRadiusKm: '0.38',
         fastSquare: '1',
+        scanDepth: depthMode,
         lang: 'ar',
         concurrency: '6'
       });
 
-      const timeoutId = setTimeout(done, 10000);
+      const timeoutId = setTimeout(done, depthMode === 'deep' ? 24000 : 10000);
       es = new EventSource(`/api/search?${params.toString()}`);
       activeSquareEsSet.add(es);
 
@@ -574,8 +581,10 @@
     document.getElementById('gridProgressBarWrap')?.classList.remove('hidden');
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
+    const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
     const map = getLeafletMapInstance();
-    const concurrency = Math.max(1, Math.min(8, Number(parallelWorkers) || 6));
+    const defaultWorkers = depthMode === 'deep' ? 4 : 6;
+    const concurrency = Math.max(1, Math.min(8, Number(parallelWorkers) || defaultWorkers));
     let nextIdx = 0;
     let completedInSession = 0;
 

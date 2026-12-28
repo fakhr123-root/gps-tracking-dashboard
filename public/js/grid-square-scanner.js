@@ -21,7 +21,7 @@
   let activeSquares = [];
   let isGridScanning = false;
   let isGridPaused = false;
-  let activeSquareEs = null;
+  const activeSquareEsSet = new Set();
   let gridSessionFound = 0;
 
   function getLeafletMapInstance() {
@@ -52,13 +52,15 @@
 
       <div class="flex flex-wrap items-center gap-2">
         <select id="gridTargetGovSelect" onchange="loadGovernorateSquaresFromDb()" class="bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
-          ${YEMEN_GOV_LIST.map(g => `<option value="${g}">${g}</option>`).join('')}
+          <option value="__ALL__">🇾🇪 اليمن بالكامل (جميع الـ 21 محافظة)</option>
+          ${YEMEN_GOV_LIST.map(g => `<option value="${g}" ${g === 'صنعاء' ? 'selected' : ''}>${g}</option>`).join('')}
         </select>
 
         <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[170px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
 
-        <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح حارة واحدة (مربع) للتأكد</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">▶️ مسح تلقائي مربع مربع</button>
+        <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
+        <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep(3)" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ مسح الكل تلقائياً (سريع ×3)</button>
         <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
@@ -258,12 +260,14 @@
       let settled = false;
       const foundList = [];
       const seenLocal = new Set();
+      let es = null;
       const done = () => {
         if (settled) return;
         settled = true;
-        if (activeSquareEs) {
-          try { activeSquareEs.close(); } catch (_) {}
-          activeSquareEs = null;
+        if (es) {
+          try { es.close(); } catch (_) {}
+          activeSquareEsSet.delete(es);
+          es = null;
         }
         resolve(foundList);
       };
@@ -279,8 +283,8 @@
       });
 
       const timeoutId = setTimeout(done, 24000);
-      const es = new EventSource(`/api/search?${params.toString()}`);
-      activeSquareEs = es;
+      es = new EventSource(`/api/search?${params.toString()}`);
+      activeSquareEsSet.add(es);
 
       const ingestPlace = (p) => {
         if (!p || !p.name) return;
@@ -458,18 +462,36 @@
   global.stopVisualGridSquareSweep = function () {
     isGridScanning = false;
     isGridPaused = false;
-    if (activeSquareEs) {
-      try { activeSquareEs.close(); } catch (_) {}
-      activeSquareEs = null;
-    }
+    activeSquareEsSet.forEach((es) => {
+      try { es.close(); } catch (_) {}
+    });
+    activeSquareEsSet.clear();
     document.getElementById('btnStartGridSweep')?.classList.remove('hidden');
     document.getElementById('btnScanOneSquare')?.classList.remove('hidden');
+    document.getElementById('btnSelectAllGridSquares')?.classList.remove('hidden');
     document.getElementById('btnPauseGridSweep')?.classList.add('hidden');
     document.getElementById('btnStopGridSweep')?.classList.add('hidden');
     updateGovStatsBadge();
   };
 
-  global.startVisualGridSquareSweep = async function () {
+  global.selectAllPendingGridSquares = async function () {
+    if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
+    let pendingCount = 0;
+    for (let i = 0; i < activeSquares.length; i++) {
+      const sq = activeSquares[i];
+      if (sq.status !== 'done') {
+        sq._selected = true;
+        pendingCount++;
+        if (sq.rectLayer) {
+          sq.rectLayer.setStyle({ color: '#06b6d4', weight: 1.5, fillColor: '#22d3ee', fillOpacity: 0.16 });
+        }
+      }
+    }
+    const badge = document.getElementById('gridDbStatsBadge');
+    if (badge) badge.textContent = `☑️ تم تحديد جميع المربعات المتبقية (${pendingCount.toLocaleString()} مربع) — اضغط «⚡ مسح الكل تلقائياً» للبدء فوراً`;
+  };
+
+  global.startVisualGridSquareSweep = async function (parallelWorkers = 3) {
     if (isGridScanning) return;
     if (!activeSquares.length) await global.loadGovernorateSquaresFromDb();
     const pendingList = activeSquares.filter(s => s.status !== 'done');
@@ -486,45 +508,59 @@
 
     document.getElementById('btnStartGridSweep')?.classList.add('hidden');
     document.getElementById('btnScanOneSquare')?.classList.add('hidden');
+    document.getElementById('btnSelectAllGridSquares')?.classList.add('hidden');
     document.getElementById('btnPauseGridSweep')?.classList.remove('hidden');
     document.getElementById('btnStopGridSweep')?.classList.remove('hidden');
     document.getElementById('gridProgressBarWrap')?.classList.remove('hidden');
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const map = getLeafletMapInstance();
+    const concurrency = Math.max(1, Math.min(4, Number(parallelWorkers) || 3));
+    let nextIdx = 0;
+    let completedInSession = 0;
 
-    for (let i = 0; i < pendingList.length; i++) {
-      if (!isGridScanning) break;
-      while (isGridPaused && isGridScanning) {
-        await new Promise(r => setTimeout(r, 300));
+    const worker = async () => {
+      while (isGridScanning) {
+        while (isGridPaused && isGridScanning) {
+          await new Promise(r => setTimeout(r, 300));
+        }
+        if (!isGridScanning) break;
+        const idx = nextIdx++;
+        if (idx >= pendingList.length) break;
+
+        const sq = pendingList[idx];
+        sq.status = 'scanning';
+        styleSquareRect(sq);
+        if (map && idx % 6 === 0) {
+          try { map.panTo([sq.centerLat, sq.centerLng], { animate: true, duration: 0.3 }); } catch (_) {}
+        }
+
+        const progTxt = document.getElementById('gridProgressText');
+        if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.gov} - ${sq.zone}) — منجز ${completedInSession} / ${pendingList.length}`;
+
+        const startTimeIso = new Date().toISOString();
+        const foundPlaces = await scanSingleGridSquare(sq, queryText);
+        foundPlaces.forEach(p => { p._squareId = sq.id; });
+        const endTimeIso = new Date().toISOString();
+        await markSquareDoneInDb(sq, foundPlaces, startTimeIso, endTimeIso);
+        completedInSession++;
+
+        if (completedInSession === 1 || completedInSession % 3 === 0 || isGridPaused) {
+          showVerificationBoxForSquare(sq, foundPlaces);
+        }
+
+        const foundEl = document.getElementById('gridFoundText');
+        if (foundEl) foundEl.textContent = `المستخرج في هذه الجلسة: ${gridSessionFound.toLocaleString()} موقع`;
+
+        try {
+          if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(false);
+        } catch (_) {}
       }
-      if (!isGridScanning) break;
+    };
 
-      const sq = pendingList[i];
-      sq.status = 'scanning';
-      styleSquareRect(sq);
-      if (map && i % 3 === 0) {
-        try { map.panTo([sq.centerLat, sq.centerLng], { animate: true, duration: 0.3 }); } catch (_) {}
-      }
+    await Promise.all(Array.from({ length: concurrency }, () => worker()));
 
-      const progTxt = document.getElementById('gridProgressText');
-      if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.zone}) — متبقي ${pendingList.length - i}`;
-
-      const startTimeIso = new Date().toISOString();
-      const foundPlaces = await scanSingleGridSquare(sq, queryText);
-      foundPlaces.forEach(p => { p._squareId = sq.id; });
-      const endTimeIso = new Date().toISOString();
-      await markSquareDoneInDb(sq, foundPlaces, startTimeIso, endTimeIso);
-      showVerificationBoxForSquare(sq, foundPlaces);
-
-      const foundEl = document.getElementById('gridFoundText');
-      if (foundEl) foundEl.textContent = `المستخرج في هذه الجلسة: ${gridSessionFound.toLocaleString()} موقع`;
-
-      try {
-        if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(false);
-      } catch (_) {}
-    }
-
+    document.getElementById('btnSelectAllGridSquares')?.classList.remove('hidden');
     global.stopVisualGridSquareSweep();
     try {
       if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(true);

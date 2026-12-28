@@ -166,16 +166,10 @@
           }
         });
         if (!hasTileLayer) {
-          const fallbackTile = global.L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
-            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+          global.L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            subdomains: ['a', 'b', 'c', 'd'],
             maxZoom: 20
           }).addTo(map);
-          let errCnt = 0;
-          fallbackTile.on('tileerror', () => {
-            if (++errCnt === 4) {
-              global.L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', { maxZoom: 19 }).addTo(map);
-            }
-          });
         }
       } catch (_) {}
 

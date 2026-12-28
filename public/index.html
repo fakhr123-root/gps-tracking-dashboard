@@ -6416,27 +6416,32 @@
             }
           });
 
+          // Always-fast CartoDB Voyager base map (works reliably on slow ISPs like YemenNet even when Google/OSM tile servers timeout!)
+          const cartoInstantBaseLayer = L.tileLayer('https://{s}.basemaps.cartocdn.com/rastertiles/voyager/{z}/{x}/{y}{r}.png', {
+            subdomains: ['a', 'b', 'c', 'd'],
+            attribution: '&copy; CARTO &copy; OpenStreetMap',
+            maxZoom: 20
+          }).addTo(leafletMap);
+
           googleStreetsMainLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=m&hl=ar&x={x}&y={y}&z={z}', {
             subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
             attribution: '&copy; Google Maps',
             maxZoom: 20
           });
-          let osmFallbackAdded = false;
-          let gTileErrorCount = 0;
-          googleStreetsMainLayer.on('tileerror', () => {
-            gTileErrorCount++;
-            if (gTileErrorCount >= 4 && !osmFallbackAdded && leafletMap) {
-              osmFallbackAdded = true;
-              L.tileLayer('https://tile.openstreetmap.org/{z}/{x}/{y}.png', {
-                attribution: '&copy; OpenStreetMap',
+
+          googleHybridMainLayer = L.tileLayer('https://{s}.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', {
+            subdomains: ['mt0', 'mt1', 'mt2', 'mt3'],
+            attribution: '&copy; Google Maps Satellite',
+            maxZoom: 20
+          });
+          let satErrCount = 0;
+          googleHybridMainLayer.on('tileerror', () => {
+            if (++satErrCount === 4 && leafletMap) {
+              L.tileLayer('https://server.arcgisonline.com/ArcGIS/rest/services/World_Imagery/MapServer/tile/{z}/{y}/{x}', {
+                attribution: '&copy; Esri Satellite',
                 maxZoom: 19
               }).addTo(leafletMap);
             }
-          });
-
-          googleHybridMainLayer = L.tileLayer('https://mt1.google.com/vt/lyrs=y&hl=ar&x={x}&y={y}&z={z}', {
-            attribution: '&copy; Google Maps Satellite',
-            maxZoom: 20
           });
 
           googleStreetsMainLayer.addTo(leafletMap);

@@ -355,7 +355,7 @@
       depth: depthMode
     });
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 6500);
+    const timeoutId = setTimeout(() => controller.abort(), 12000);
     try {
       const res = await fetch(`/api/yemen-grid/scan-square?${params.toString()}`, { signal: controller.signal });
       clearTimeout(timeoutId);
@@ -375,10 +375,11 @@
         }
         let added = null;
         try {
+          const mergeOpts = { bypassStrictRelevance: !queryText, skipAutoPhoneFetch: true };
           if (typeof global.upsertOrMergeDeduplicatedPlace === 'function') {
-            added = global.upsertOrMergeDeduplicatedPlace(p, { bypassStrictRelevance: !queryText });
+            added = global.upsertOrMergeDeduplicatedPlace(p, mergeOpts);
           } else if (typeof upsertOrMergeDeduplicatedPlace === 'function') {
-            added = upsertOrMergeDeduplicatedPlace(p, { bypassStrictRelevance: !queryText });
+            added = upsertOrMergeDeduplicatedPlace(p, mergeOpts);
           }
         } catch (_) {}
         if (added) gridSessionFound++;

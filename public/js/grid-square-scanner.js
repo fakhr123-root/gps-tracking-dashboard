@@ -342,46 +342,32 @@
     }
   }
 
-  function scanSingleGridSquare(sq, queryText) {
-    return new Promise((resolve) => {
-      let settled = false;
-      const foundList = [];
-      const seenLocal = new Set();
-      let es = null;
-      let receivedHandshake = false;
-      const done = (wasConnError = false) => {
-        if (settled) return;
-        settled = true;
-        if (es) {
-          try { es.close(); } catch (_) {}
-          activeSquareEsSet.delete(es);
-          es = null;
-        }
-        if (wasConnError && !receivedHandshake && foundList.length === 0) {
-          foundList._connectionError = true;
-        }
-        resolve(foundList);
-      };
-
-      const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-      const params = new URLSearchParams({
-        query: queryText || '',
-        location: sq.gov,
-        circleLat: String(sq.centerLat),
-        circleLng: String(sq.centerLng),
-        circleRadiusKm: '0.42',
-        fastSquare: '1',
-        scanDepth: depthMode,
-        lang: 'ar',
-        concurrency: '6'
-      });
-
-      const timeoutId = setTimeout(done, depthMode === 'deep' ? 24000 : 10000);
-      es = new EventSource(`/api/search?${params.toString()}`);
-      activeSquareEsSet.add(es);
-
-      const ingestPlace = (p) => {
-        if (!p || !p.name) return;
+  async function scanSingleGridSquare(sq, queryText) {
+    const foundList = [];
+    const seenLocal = new Set();
+    const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
+    const params = new URLSearchParams({
+      lat: String(sq.centerLat),
+      lng: String(sq.centerLng),
+      radiusKm: '0.42',
+      gov: sq.gov || 'صنعاء',
+      query: queryText || '',
+      depth: depthMode
+    });
+    const controller = new AbortController();
+    const timeoutId = setTimeout(() => controller.abort(), 6500);
+    try {
+      const res = await fetch(`/api/yemen-grid/scan-square?${params.toString()}`, { signal: controller.signal });
+      clearTimeout(timeoutId);
+      if (!res.ok) {
+        foundList._connectionError = true;
+        return foundList;
+      }
+      const data = await res.json();
+      const arr = Array.isArray(data?.places) ? data.places : [];
+      for (let i = 0; i < arr.length; i++) {
+        const p = arr[i];
+        if (!p || !p.name) continue;
         const k = `${p.name}_${Number(p.lat || 0).toFixed(4)}_${Number(p.lng || 0).toFixed(4)}`;
         if (!seenLocal.has(k)) {
           seenLocal.add(k);
@@ -396,22 +382,13 @@
           }
         } catch (_) {}
         if (added) gridSessionFound++;
-      };
-
-      es.addEventListener('start', () => { receivedHandshake = true; });
-      es.addEventListener('center', () => { receivedHandshake = true; });
-      es.addEventListener('place', (ev) => { receivedHandshake = true; try { ingestPlace(JSON.parse(ev.data)); } catch (_) {} });
-      es.addEventListener('places_batch', (ev) => {
-        receivedHandshake = true;
-        try {
-          const arr = JSON.parse(ev.data);
-          if (Array.isArray(arr)) arr.forEach(ingestPlace);
-        } catch (_) {}
-      });
-      es.addEventListener('done', () => { receivedHandshake = true; clearTimeout(timeoutId); done(false); });
-      es.addEventListener('complete', () => { receivedHandshake = true; clearTimeout(timeoutId); done(false); });
-      es.addEventListener('error', () => { clearTimeout(timeoutId); done(true); });
-    });
+      }
+      return foundList;
+    } catch (_) {
+      clearTimeout(timeoutId);
+      foundList._connectionError = true;
+      return foundList;
+    }
   }
 
   async function markSquareDoneInDb(sq, foundPlaces, startTimeIso, endTimeIso) {
@@ -724,7 +701,7 @@
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
     const map = getLeafletMapInstance();
-    const defaultWorkers = depthMode === 'deep' ? 4 : 6;
+    const defaultWorkers = depthMode === 'deep' ? 6 : 8;
     const concurrency = Math.max(1, Math.min(8, Number(parallelWorkers) || defaultWorkers));
     let nextIdx = 0;
     let completedInSession = 0;

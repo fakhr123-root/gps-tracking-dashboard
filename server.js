@@ -8968,15 +8968,36 @@ const server = http.createServer(async (req, res) => {
       }
       sq.status = body.status === 'pending' ? 'pending' : 'done';
       sq.placesFound = Number(body.placesFound) || 0;
-      sq.scannedAt = new Date().toISOString();
+      sq.startTime = String(body.startTime || sq.startTime || new Date().toISOString());
+      sq.endTime = String(body.endTime || new Date().toISOString());
+      sq.scannedAt = sq.endTime;
       if (Array.isArray(body.sampleNames)) {
         sq.sampleNames = body.sampleNames.slice(0, 10);
       }
-      // Debounced disk persistence so rapid square scanning stays fast
+      // Debounced disk persistence (JSON DB + live CSV Squares Registry)
       if (global.__yemenGridSaveTimer) clearTimeout(global.__yemenGridSaveTimer);
       global.__yemenGridSaveTimer = setTimeout(() => {
         global.__yemenGridSaveTimer = null;
-        try { fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8'); } catch (_) {}
+        try {
+          fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
+          const csvFile = path.join(__dirname, 'data', 'yemen_squares_registry.csv');
+          const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+          const header = ['square_id', 'المحافظة', 'المديرية_النطاق', 'صف', 'عمود', 'min_lat', 'min_lng', 'max_lat', 'max_lng', 'center_lat', 'center_lng', 'zoom_level', 'حجم_المربع_متر', 'الحالة', 'وقت_البداية', 'وقت_النهاية', 'عدد_النقاط_المستخرجة'].join(',');
+          const lines = [header];
+          for (const s of db.squares) {
+            const isDone = s.status === 'done';
+            lines.push([
+              esc(s.id), esc(s.gov), esc(s.zone), s.row, s.col,
+              s.minLat, s.minLng, s.maxLat, s.maxLng, s.centerLat, s.centerLng,
+              s.zoomLevel || 16, s.sizeMeters || 500,
+              esc(isDone ? 'مكتمل' : ''),
+              esc(isDone ? (s.startTime || '') : ''),
+              esc(isDone ? (s.endTime || s.scannedAt || '') : ''),
+              isDone ? (Number(s.placesFound) || 0) : ''
+            ].join(','));
+          }
+          fs.writeFileSync(csvFile, '\uFEFF' + lines.join('\r\n'), 'utf8');
+        } catch (_) {}
       }, 800);
 
       const govSquares = db.squares.filter(s => s.gov === sq.gov);
@@ -8986,11 +9007,54 @@ const server = http.createServer(async (req, res) => {
         ok: true,
         id: sq.id,
         status: sq.status,
+        startTime: sq.startTime,
+        endTime: sq.endTime,
         placesFound: sq.placesFound,
         govTotal: govSquares.length,
         govDone,
         govPending: govSquares.length - govDone
       }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
+  // Export Live Squares Audit Registry CSV (blank start/end/count for unscanned squares!)
+  if (pathname === '/api/yemen-grid/export-csv' && req.method === 'GET') {
+    try {
+      const gridFile = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');
+      if (!global.__yemenGridDbCache && fs.existsSync(gridFile)) {
+        global.__yemenGridDbCache = JSON.parse(fs.readFileSync(gridFile, 'utf8'));
+      }
+      const db = global.__yemenGridDbCache;
+      const reqGov = String(parsedUrl.query.gov || '').trim();
+      const squares = (db && Array.isArray(db.squares))
+        ? (reqGov && reqGov !== '__ALL__' ? db.squares.filter(s => s.gov === reqGov) : db.squares)
+        : [];
+      const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
+      const header = ['square_id', 'المحافظة', 'المديرية_النطاق', 'صف', 'عمود', 'min_lat', 'min_lng', 'max_lat', 'max_lng', 'center_lat', 'center_lng', 'zoom_level', 'حجم_المربع_متر', 'الحالة', 'وقت_البداية', 'وقت_النهاية', 'عدد_النقاط_المستخرجة'].join(',');
+      const lines = [header];
+      for (const s of squares) {
+        const isDone = s.status === 'done';
+        lines.push([
+          esc(s.id), esc(s.gov), esc(s.zone), s.row, s.col,
+          s.minLat, s.minLng, s.maxLat, s.maxLng, s.centerLat, s.centerLng,
+          s.zoomLevel || 16, s.sizeMeters || 500,
+          esc(isDone ? 'مكتمل' : ''),
+          esc(isDone ? (s.startTime || '') : ''),
+          esc(isDone ? (s.endTime || s.scannedAt || '') : ''),
+          isDone ? (Number(s.placesFound) || 0) : ''
+        ].join(','));
+      }
+      const csvBody = '\uFEFF' + lines.join('\r\n');
+      const fname = reqGov ? `Yemen_Squares_${reqGov}.csv` : 'Yemen_All_Squares_Registry.csv';
+      res.writeHead(200, {
+        'Content-Type': 'text/csv; charset=utf-8',
+        'Content-Disposition': `attachment; filename="${encodeURIComponent(fname)}"`
+      });
+      res.end(csvBody);
     } catch (err) {
       res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: false, error: err.message }));

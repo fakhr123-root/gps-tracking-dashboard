@@ -667,51 +667,105 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const map = getLeafletMapInstance();
-    const defaultWorkers = depthMode === 'deep' ? 6 : 8;
-    const concurrency = Math.max(1, Math.min(8, Number(parallelWorkers) || defaultWorkers));
-    let nextIdx = 0;
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : 16;
+    const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
+    let nextBatchStart = 0;
     let completedInSession = 0;
 
-    const worker = async () => {
+    const runBatchWorker = async () => {
       while (isGridScanning) {
         while (isGridPaused && isGridScanning) {
           await new Promise(r => setTimeout(r, 300));
         }
         if (!isGridScanning) break;
-        const idx = nextIdx++;
-        if (idx >= pendingList.length) break;
+        const startIdx = nextBatchStart;
+        if (startIdx >= pendingList.length) break;
+        nextBatchStart += BATCH_SIZE;
+        const chunk = pendingList.slice(startIdx, startIdx + BATCH_SIZE);
+        if (!chunk.length) break;
 
-        const sq = pendingList[idx];
-        sq.status = 'scanning';
-        styleSquareRect(sq);
-
-        const progTxt = document.getElementById('gridProgressText');
-        if (progTxt) progTxt.textContent = `جاري مسح ${sq.id} (${sq.gov} - ${sq.zone}) — منجز ${completedInSession} / ${pendingList.length}`;
-
-        const startTimeIso = new Date().toISOString();
-        let foundPlaces = await scanSingleGridSquare(sq, queryText);
-        if (foundPlaces._connectionError && isGridScanning) {
-          await new Promise(r => setTimeout(r, 2500));
-          if (isGridScanning) foundPlaces = await scanSingleGridSquare(sq, queryText);
+        for (let ci = 0; ci < chunk.length; ci++) {
+          chunk[ci].status = 'scanning';
+          styleSquareRect(chunk[ci]);
         }
-        if (foundPlaces._connectionError) {
-          // Never falsely mark a square green (done) with 0 places on a server restart or network blip!
-          sq.status = 'pending';
-          updateSquareSelectionVisual(sq);
+
+        let batchOk = false;
+        let batchData = null;
+        for (let attempt = 0; attempt < 2 && isGridScanning; attempt++) {
+          const controller = new AbortController();
+          const tId = setTimeout(() => controller.abort(), 16000);
+          try {
+            const resp = await fetch('/api/yemen-grid/scan-batch', {
+              method: 'POST',
+              headers: { 'Content-Type': 'application/json' },
+              signal: controller.signal,
+              body: JSON.stringify({
+                query: queryText,
+                depth: depthMode,
+                squares: chunk.map(s => ({ id: s.id, lat: s.centerLat, lng: s.centerLng, gov: s.gov, zone: s.zone }))
+              })
+            });
+            clearTimeout(tId);
+            if (resp.ok) {
+              batchData = await resp.json();
+              if (batchData && batchData.ok && Array.isArray(batchData.results)) {
+                batchOk = true;
+                break;
+              }
+            }
+          } catch (_) {
+            clearTimeout(tId);
+          }
+          if (!batchOk && attempt === 0 && isGridScanning) {
+            await new Promise(r => setTimeout(r, 1500));
+          }
+        }
+
+        if (!batchOk) {
+          for (let ci = 0; ci < chunk.length; ci++) {
+            chunk[ci].status = 'pending';
+            updateSquareSelectionVisual(chunk[ci]);
+          }
           continue;
         }
-        foundPlaces.forEach(p => { p._squareId = sq.id; });
-        const endTimeIso = new Date().toISOString();
-        await markSquareDoneInDb(sq, foundPlaces, startTimeIso, endTimeIso);
-        completedInSession++;
 
-        if (completedInSession === 1 || completedInSession % 3 === 0 || isGridPaused) {
-          showVerificationBoxForSquare(sq, foundPlaces);
+        const resById = new Map(batchData.results.map(r => [r.id, r]));
+        let lastChunkPlaces = [];
+        let lastChunkSq = chunk[chunk.length - 1];
+        for (let ci = 0; ci < chunk.length; ci++) {
+          const sq = chunk[ci];
+          const r = resById.get(sq.id);
+          const places = (r && Array.isArray(r.places)) ? r.places : [];
+          for (let pi = 0; pi < places.length; pi++) {
+            const p = places[pi];
+            if (!p || !p.name) continue;
+            let added = null;
+            try {
+              const mergeOpts = { bypassStrictRelevance: !queryText, skipAutoPhoneFetch: true };
+              if (typeof global.upsertOrMergeDeduplicatedPlace === 'function') {
+                added = global.upsertOrMergeDeduplicatedPlace(p, mergeOpts);
+              } else if (typeof upsertOrMergeDeduplicatedPlace === 'function') {
+                added = upsertOrMergeDeduplicatedPlace(p, mergeOpts);
+              }
+            } catch (_) {}
+            if (added) gridSessionFound++;
+          }
+          sq.status = 'done';
+          sq.placesFound = places.length;
+          sq.startTime = r?.startTime || new Date().toISOString();
+          sq.endTime = r?.endTime || new Date().toISOString();
+          styleSquareRect(sq);
+          completedInSession++;
+          if (places.length > 0) {
+            lastChunkPlaces = places;
+            lastChunkSq = sq;
+          }
         }
 
-        const foundEl = document.getElementById('gridFoundText');
-        if (foundEl) foundEl.textContent = `المستخرج في هذه الجلسة: ${gridSessionFound.toLocaleString()} موقع`;
+        updateGovStatsBadge();
+        if (lastChunkPlaces.length > 0 || isGridPaused) {
+          showVerificationBoxForSquare(lastChunkSq, lastChunkPlaces);
+        }
 
         try {
           if (typeof flushBufferedUiSync === 'function') flushBufferedUiSync(false);
@@ -720,7 +774,7 @@
       }
     };
 
-    await Promise.all(Array.from({ length: concurrency }, () => worker()));
+    await Promise.all(Array.from({ length: PARALLEL_BATCHES }, () => runBatchWorker()));
 
     const wasFinishedNormally = isGridScanning;
     document.getElementById('btnSelectAllGridSquares')?.classList.remove('hidden');

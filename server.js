@@ -9265,9 +9265,17 @@ const server = http.createServer(async (req, res) => {
       const outPlaces = [];
       let fromIndex = 0, fromGoogle = 0, fromArcgis = 0;
 
+      const GEO_ONLY_TYPES = new Set([
+        'hamlet', 'village', 'isolated_dwelling', 'locality', 'suburb', 'district',
+        'town', 'neighbourhood', 'neighborhood', 'city', 'county', 'state', 'region',
+        'mountain', 'peak', 'hill', 'valley', 'ridge', 'island', 'قمة جبل', 'قرية', 'عزلة'
+      ]);
       const qNorm = normSimple(queryText);
       const pushUnique = (item, srcTag) => {
         if (!item || !item.name || !Number.isFinite(item.lat) || !Number.isFinite(item.lng)) return false;
+        const catLower = String(item.category || '').trim().toLowerCase();
+        if (GEO_ONLY_TYPES.has(catLower)) return false;
+        if (!item.place_id && /^(عزلة|أكمة|كولة|قرية|وادي|جبل)\s/.test(String(item.name).trim())) return false;
         const dKm = calcDistanceKm(lat, lng, item.lat, item.lng);
         if (dKm > radiusKm * 1.05) return false;
         if (qNorm) {

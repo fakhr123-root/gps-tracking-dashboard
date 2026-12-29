@@ -9339,7 +9339,7 @@ const server = http.createServer(async (req, res) => {
       const livePromises = [];
       const extHalf = 0.0045;
       const ext = `${(lng - extHalf).toFixed(5)},${(lat - extHalf).toFixed(5)},${(lng + extHalf).toFixed(5)},${(lat + extHalf).toFixed(5)}`;
-      const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent('POI,Shops and Service,Food')}&location=${lng},${lat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone,URL`;
+      const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent('POI,Shops and Service,Food,Arts and Entertainment,Parks and Outdoors')}&location=${lng},${lat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone,URL`;
       livePromises.push((async () => {
         try {
           const ar = await fetchWithTimeout(arcUrl, { timeout: 3000 });
@@ -9375,8 +9375,8 @@ const server = http.createServer(async (req, res) => {
       const gTerms = queryText
         ? [queryText]
         : (depth === 'deep'
-            ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'مستشفى', 'فندق']
-            : ['بقالة', 'صيدلية', 'مطعم']);
+            ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'مسجد', 'حلاق', 'مستشفى', 'معلم']
+            : ['بقالة', 'صيدلية', 'مطعم', 'مسجد']);
       const pb = `!4m12!1m3!1d380!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!7i60!8i0!10b1`;
       const gDomains = ['www.google.com', 'www.google.com.sa', 'www.google.ae', 'maps.google.com'];
       gTerms.forEach((term, ti) => {

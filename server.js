@@ -9158,6 +9158,35 @@ const server = http.createServer(async (req, res) => {
   }
 
   // Export Live Squares Audit Registry CSV (blank start/end/count for unscanned squares!)
+  if (pathname === '/api/yemen-grid/reset' && req.method === 'POST') {
+    try {
+      const body = await readRequestBody(req);
+      const reqGov = String(body.gov || '').trim();
+      const gridFile = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');
+      if (!global.__yemenGridDbCache && fs.existsSync(gridFile)) {
+        global.__yemenGridDbCache = JSON.parse(fs.readFileSync(gridFile, 'utf8'));
+      }
+      const db = global.__yemenGridDbCache;
+      let resetCount = 0;
+      if (db && Array.isArray(db.squares)) {
+        for (const s of db.squares) {
+          if (reqGov && reqGov !== '__ALL__' && s.gov !== reqGov) continue;
+          if (s.status !== 'pending' || s.placesFound) {
+            s.status = 'pending'; s.startTime = ''; s.endTime = ''; s.scannedAt = ''; s.placesFound = 0; s.sampleNames = [];
+            resetCount++;
+          }
+        }
+        fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
+      }
+      res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: true, resetCount }));
+    } catch (err) {
+      res.writeHead(500, { 'Content-Type': 'application/json; charset=utf-8' });
+      res.end(JSON.stringify({ ok: false, error: err.message }));
+    }
+    return;
+  }
+
   if (pathname === '/api/yemen-grid/export-csv' && req.method === 'GET') {
     try {
       const gridFile = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');

@@ -80,6 +80,7 @@
         <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
         <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/35 text-cyan-200 text-xs font-bold cursor-pointer">📄 CSV</button>
         <button type="button" onclick="exportStructuredGridPoiExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/40 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold cursor-pointer">📊 Excel</button>
+        <button type="button" onclick="resetCurrentGovGridSquares()" class="px-2 py-1.5 rounded-lg bg-slate-800 hover:bg-rose-500/25 border border-slate-700 hover:border-rose-400/40 text-slate-300 hover:text-rose-200 text-xs font-bold cursor-pointer" title="تصفير مربعات هذه المحافظة للبدء من جديد">🔄 تصفير</button>
       </div>
 
       <div id="gridSquareVerificationBox" class="hidden rounded-xl bg-[#0c1a2c] border border-emerald-400/40 p-3 space-y-2">
@@ -551,6 +552,19 @@
       updateGovStatsBadge();
     }
   }
+
+  global.resetCurrentGovGridSquares = async function () {
+    if (isGridScanning) global.stopVisualGridSquareSweep();
+    const gov = document.getElementById('gridTargetGovSelect')?.value || 'صنعاء';
+    try {
+      await fetch('/api/yemen-grid/reset', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ gov })
+      });
+      await global.loadGovernorateSquaresFromDb();
+    } catch (_) {}
+  };
 
   global.clearAllGridSquareSelections = function () {
     for (let i = 0; i < activeSquares.length; i++) {

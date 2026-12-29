@@ -82,16 +82,6 @@
         <button type="button" onclick="exportStructuredGridPoiExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/40 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold cursor-pointer">📊 Excel</button>
       </div>
 
-      <div id="gridProgressBarWrap" class="hidden space-y-1">
-        <div class="flex items-center justify-between text-[11px] text-slate-300 font-bold">
-          <span id="gridProgressText">مربع 0 / 0</span>
-          <span id="gridFoundText" class="text-emerald-300">المستخرج في هذه الجلسة: 0 موقع</span>
-        </div>
-        <div class="w-full h-2 rounded-full bg-slate-800 overflow-hidden">
-          <div id="gridProgressFill" class="h-full bg-gradient-to-l from-emerald-400 to-cyan-400 transition-all duration-300" style="width:0%"></div>
-        </div>
-      </div>
-
       <div id="gridSquareVerificationBox" class="hidden rounded-xl bg-[#0c1a2c] border border-emerald-400/40 p-3 space-y-2">
         <div class="flex items-center justify-between gap-2">
           <div id="gridVerifyTitle" class="text-xs font-black text-emerald-300">📋 نتائج المربع للتحقق</div>

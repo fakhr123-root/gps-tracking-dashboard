@@ -44,52 +44,42 @@
     bar.innerHTML = `
       <div class="flex flex-wrap items-center justify-between gap-2">
         <div class="flex flex-wrap items-center gap-2">
-          <span class="text-sm font-black text-cyan-300">🟦 مربعات الحارات (500م × 500م — محفوظة في قاعدة البيانات)</span>
+          <span class="text-xs sm:text-sm font-black text-cyan-300">🟦 مربعات المسح (500م)</span>
           <span id="gridDbStatsBadge" class="px-2.5 py-0.5 rounded-full bg-slate-800 border border-cyan-500/35 text-[11px] font-extrabold text-cyan-200">جاري التحميل...</span>
+          <span class="hidden sm:inline-flex items-center gap-2 text-[10px] text-slate-400 mr-1">
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-sky-400 inline-block"></span>لم يُمسح</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-purple-400 inline-block"></span>محدد</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-amber-400 inline-block"></span>جاري</span>
+            <span class="inline-flex items-center gap-1"><span class="w-2 h-2 rounded-sm bg-emerald-400 inline-block"></span>مكتمل</span>
+          </span>
         </div>
-        <button type="button" onclick="toggleGridSquareScannerPanel(false)" class="px-2.5 py-1 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕ إغلاق</button>
+        <button type="button" onclick="toggleGridSquareScannerPanel(false)" class="px-2 py-0.5 rounded-lg bg-slate-800 hover:bg-slate-700 text-slate-300 text-xs font-bold cursor-pointer">✕</button>
       </div>
 
-      <div class="flex flex-wrap items-center gap-2">
-        <select id="gridTargetGovSelect" onchange="loadGovernorateSquaresFromDb()" class="bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs font-bold text-white">
-          <option value="__ALL__">🇾🇪 اليمن بالكامل (جميع الـ 21 محافظة)</option>
+      <div class="flex flex-wrap items-center gap-1.5">
+        <select id="gridTargetGovSelect" onchange="loadGovernorateSquaresFromDb()" class="bg-[#111d30] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs font-bold text-white">
+          <option value="__ALL__">🇾🇪 اليمن بالكامل</option>
           ${YEMEN_GOV_LIST.map(g => `<option value="${g}" ${g === 'صنعاء' ? 'selected' : ''}>${g}</option>`).join('')}
         </select>
 
-        <select id="gridTargetZoneSelect" onchange="selectGridZoneBlockFromDropdown()" class="bg-[#111d30] border border-purple-500/50 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-purple-200 max-w-[210px]" title="اختر مديرية أو منطقة كبيرة لمسح مربعها بالكامل">
-          <option value="__ALL_ZONES__">📍 كل مناطق المحافظة</option>
+        <select id="gridTargetZoneSelect" onchange="selectGridZoneBlockFromDropdown()" class="bg-[#111d30] border border-purple-500/45 rounded-lg px-2.5 py-1.5 text-xs font-bold text-purple-200 max-w-[185px]" title="اختر منطقة لمسحها">
+          <option value="__ALL_ZONES__">كل المناطق</option>
         </select>
 
-        <select id="gridClickModeSelect" class="bg-[#111d30] border border-sky-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-sky-200" title="ماذا يحدث عند الضغط على أي مربع في الخريطة">
-          <option value="zone" selected>📦 بالضغط: تحديد المنطقة/الكتلة كاملة</option>
-          <option value="multi">☑️ بالضغط: تحديد عدة مربعات صغيرة</option>
-          <option value="single">🔍 بالضغط: مسح مربع واحد صغير فوراً</option>
+        <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/40 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-200" title="عمق المسح">
+          <option value="deep" selected>🎯 عميق</option>
+          <option value="fast">⚡ سريع</option>
         </select>
 
-        <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/45 rounded-xl px-2.5 py-1.5 text-xs font-extrabold text-emerald-200" title="عمق المسح داخل كل مربع">
-          <option value="deep" selected>🎯 شامل عميق 100% (18 تخصصاً)</option>
-          <option value="fast">⚡ سريع (6 مصطلحات)</option>
-        </select>
+        <input id="gridActivityQueryInput" type="text" placeholder="نشاط (اختياري)..." class="w-32 sm:w-40 bg-[#111d30] border border-slate-700 rounded-lg px-2.5 py-1.5 text-xs text-white placeholder-slate-400" />
 
-        <input id="gridActivityQueryInput" type="text" placeholder="نشاط محدد (اتركه فارغاً للمسح الشامل للحارة)..." class="flex-1 min-w-[160px] bg-[#111d30] border border-slate-700 rounded-xl px-3 py-1.5 text-xs text-white placeholder-slate-400" />
-
-        <button type="button" id="btnToggleHandSelect" onclick="toggleManualSquareSelectMode()" class="px-3 py-1.5 rounded-xl bg-purple-600/30 hover:bg-purple-500/45 border border-purple-400/60 text-purple-100 text-xs font-black cursor-pointer">✋ تحديد مربعات بيدي</button>
-        <button type="button" id="btnSelectAllGridSquares" onclick="selectAllPendingGridSquares()" class="px-3 py-1.5 rounded-xl bg-sky-500/20 hover:bg-sky-500/35 border border-sky-400/50 text-sky-200 text-xs font-extrabold cursor-pointer">☑️ تحديد الكل</button>
-        <button type="button" id="btnClearGridSelection" onclick="clearAllGridSquareSelections()" class="hidden px-2.5 py-1.5 rounded-xl bg-slate-700 hover:bg-slate-600 border border-slate-500 text-slate-200 text-xs font-extrabold cursor-pointer">✖️ إلغاء التحديد</button>
-        <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-3 py-1.5 rounded-xl bg-cyan-500 hover:bg-cyan-400 text-black text-xs font-black cursor-pointer">🔍 مسح مربع واحد</button>
-        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3.5 py-1.5 rounded-xl bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">🔍 بحث المربعات المحددة</button>
-        <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-3 py-1.5 rounded-xl bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت للتأكيد</button>
-        <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-3 py-1.5 rounded-xl bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
-        <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-3 py-1.5 rounded-xl bg-slate-800 hover:bg-slate-700 border border-cyan-400/40 text-cyan-200 text-xs font-bold cursor-pointer">📄 سجل المربعات (CSV)</button>
-        <button type="button" onclick="exportStructuredGridPoiExcel()" class="px-3 py-1.5 rounded-xl bg-emerald-600/25 hover:bg-emerald-500/40 border border-emerald-400/50 text-emerald-200 text-xs font-extrabold cursor-pointer">📊 سجل النقاط (Excel)</button>
-      </div>
-
-      <div class="text-[11px] text-slate-400 flex flex-wrap items-center gap-3">
-        <span>💡 اضغط على أي منطقة/مربع في الخريطة (مثل <strong>التربة</strong> أو <strong>موزع</strong>) لتحديد كتلته كاملة أو تحديد عدة مربعات، ثم اضغط <strong>⚡ مسح المحدد</strong>!</span>
-        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-sky-400 inline-block"></span> لم يُمسح</span>
-        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-purple-400 inline-block"></span> محدد للمسح</span>
-        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-amber-400 inline-block"></span> جاري المسح</span>
-        <span class="inline-flex items-center gap-1"><span class="w-2.5 h-2.5 rounded-sm bg-emerald-400 inline-block"></span> تم مسحه وحفظه</span>
+        <button type="button" id="btnStartGridSweep" onclick="startVisualGridSquareSweep()" class="px-3 py-1.5 rounded-lg bg-emerald-500 hover:bg-emerald-400 text-black text-xs font-black cursor-pointer">⚡ بدء المسح</button>
+        <button type="button" id="btnScanOneSquare" onclick="scanNextSingleSquareForVerification()" class="px-2.5 py-1.5 rounded-lg bg-cyan-500/20 hover:bg-cyan-500/35 border border-cyan-400/50 text-cyan-200 text-xs font-extrabold cursor-pointer">🔍 مربع واحد</button>
+        <button type="button" id="btnClearGridSelection" onclick="clearAllGridSquareSelections()" class="hidden px-2 py-1.5 rounded-lg bg-slate-700 hover:bg-slate-600 text-slate-200 text-xs font-bold cursor-pointer">✖️ إلغاء</button>
+        <button type="button" id="btnPauseGridSweep" onclick="togglePauseVisualGridSweep()" class="hidden px-2.5 py-1.5 rounded-lg bg-amber-500/25 hover:bg-amber-500/40 border border-amber-400/50 text-amber-200 text-xs font-extrabold cursor-pointer">⏸️ إيقاف مؤقت</button>
+        <button type="button" id="btnStopGridSweep" onclick="stopVisualGridSquareSweep()" class="hidden px-2.5 py-1.5 rounded-lg bg-rose-500/20 hover:bg-rose-500/35 border border-rose-400/45 text-rose-200 text-xs font-extrabold cursor-pointer">⏹️ إنهاء</button>
+        <button type="button" onclick="downloadSquaresRegistryCsv()" class="px-2.5 py-1.5 rounded-lg bg-slate-800 hover:bg-slate-700 border border-cyan-400/35 text-cyan-200 text-xs font-bold cursor-pointer">📄 CSV</button>
+        <button type="button" onclick="exportStructuredGridPoiExcel()" class="px-2.5 py-1.5 rounded-lg bg-emerald-600/25 hover:bg-emerald-500/40 border border-emerald-400/45 text-emerald-200 text-xs font-extrabold cursor-pointer">📊 Excel</button>
       </div>
 
       <div id="gridProgressBarWrap" class="hidden space-y-1">
@@ -215,25 +205,16 @@
         );
         rect.on('click', () => {
           if (isGridScanning) return;
-          const clickMode = document.getElementById('gridClickModeSelect')?.value || 'zone';
-          if (clickMode === 'single') {
-            scanSpecificSquareWithVerification(sq);
-          } else if (clickMode === 'multi') {
-            sq._selected = !sq._selected;
-            updateSquareSelectionVisual(sq);
-            refreshSelectionSummaryUi();
-          } else {
-            // 'zone' mode: toggle selecting the ENTIRE big district/zone cluster containing this square!
-            const targetZone = sq.zone;
-            const zoneSquares = activeSquares.filter(s => s.zone === targetZone && s.status !== 'done');
-            const allAlreadySelected = zoneSquares.length > 0 && zoneSquares.every(s => s._selected);
-            const nextState = !allAlreadySelected;
-            for (let zi = 0; zi < zoneSquares.length; zi++) {
-              zoneSquares[zi]._selected = nextState;
-              updateSquareSelectionVisual(zoneSquares[zi]);
-            }
-            refreshSelectionSummaryUi();
+          // Clicking any square selects/toggles its entire district/zone block cleanly
+          const targetZone = sq.zone;
+          const zoneSquares = activeSquares.filter(s => s.zone === targetZone && s.status !== 'done');
+          const allAlreadySelected = zoneSquares.length > 0 && zoneSquares.every(s => s._selected);
+          const nextState = !allAlreadySelected;
+          for (let zi = 0; zi < zoneSquares.length; zi++) {
+            zoneSquares[zi]._selected = nextState;
+            updateSquareSelectionVisual(zoneSquares[zi]);
           }
+          refreshSelectionSummaryUi();
         });
         rect.addTo(gridLayerGroup);
         sq.rectLayer = rect;
@@ -561,25 +542,6 @@
     }
   }
 
-  global.toggleManualSquareSelectMode = function () {
-    const sel = document.getElementById('gridClickModeSelect');
-    const btn = document.getElementById('btnToggleHandSelect');
-    if (!sel) return;
-    if (sel.value === 'multi') {
-      sel.value = 'zone';
-      if (btn) btn.textContent = '✋ تحديد مربعات بيدي';
-    } else {
-      sel.value = 'multi';
-      if (btn) btn.textContent = '✅ وضع التحديد باليد مفعّل (اضغط على المربعات)';
-    }
-    const badge = document.getElementById('gridDbStatsBadge');
-    if (badge) {
-      badge.textContent = sel.value === 'multi'
-        ? '✋ اضغط على أي مربعات صغيرة تريدها لتتلوّن بالبنفسجي (لن يبدأ المسح حتى تضغط «🔍 بحث المربعات المحددة»)'
-        : '📦 اضغط على أي منطقة/مديرية لتحديد كامل كتلتها بالبنفسجي ثم اضغط «🔍 بحث المربعات المحددة»';
-    }
-  };
-
   function refreshSelectionSummaryUi() {
     const selected = activeSquares.filter(s => s._selected && s.status !== 'done');
     const startBtn = document.getElementById('btnStartGridSweep');
@@ -587,14 +549,14 @@
     const badge = document.getElementById('gridDbStatsBadge');
     if (selected.length > 0) {
       const uniqueZones = [...new Set(selected.map(s => s.zone))];
-      if (startBtn) startBtn.textContent = `🔍 بحث المحدد فقط (${selected.length.toLocaleString()} مربع)`;
+      if (startBtn) startBtn.textContent = `⚡ مسح المحدد (${selected.length.toLocaleString()})`;
       if (clearBtn) clearBtn.classList.remove('hidden');
       if (badge) {
         const zLabel = uniqueZones.length <= 2 ? uniqueZones.join(' + ') : `${uniqueZones.length} مناطق`;
-        badge.textContent = `📦 محدد للمسح: ${selected.length.toLocaleString()} مربع (${zLabel}) — اضغط «🔍 بحث المحدد فقط» للبدء`;
+        badge.textContent = `محدد: ${selected.length.toLocaleString()} مربع (${zLabel})`;
       }
     } else {
-      if (startBtn) startBtn.textContent = '🔍 بحث المربعات المحددة';
+      if (startBtn) startBtn.textContent = '⚡ بدء المسح';
       if (clearBtn) clearBtn.classList.add('hidden');
       updateGovStatsBadge();
     }

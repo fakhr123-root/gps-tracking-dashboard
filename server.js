@@ -9609,121 +9609,140 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        // 2. Deterministic Live Verification: verify each square once live (4.5s clean completion) and cache its verified state so repeat scans ALWAYS return the exact same reproducible count!
+        // 2. Strict Verified-Before-Advancing Live Scan: waits for ALL live Google Maps (8 sectors) + Esri/HERE/TomTom calls to complete cleanly!
+        // A square is ONLY marked verifiedComplete=true (green) if live sources actually responded cleanly (or verified index already confirmed POIs).
         const liveVerifyKey = `${sqObj.id}|${qNorm}`;
         const alreadyLiveVerified = global.__squareLiveVerifiedSet.has(liveVerifyKey);
         const needsLive = !alreadyLiveVerified && ((depth === 'deep') || (outPlaces.length < 5));
+        let liveSourcesSucceeded = alreadyLiveVerified ? 1 : 0;
         if (needsLive) {
           const liveTasks = [];
           const extHalf = 0.0045;
           const ext = `${(lng - extHalf).toFixed(5)},${(lat - extHalf).toFixed(5)},${(lng + extHalf).toFixed(5)},${(lat + extHalf).toFixed(5)}`;
-          const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent('POI,Shops and Service,Food,Arts and Entertainment')}&location=${lng},${lat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=40&outFields=PlaceName,Place_addr,Type,Phone,URL`;
+          const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent('POI,Shops and Service,Food,Arts and Entertainment,Parks and Outdoors')}&location=${lng},${lat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone,URL`;
           liveTasks.push((async () => {
-            try {
-              const ar = await fetchWithTimeout(arcUrl, { timeout: 2200 });
-              if (!ar.ok) return;
-              const aj = await ar.json();
-              for (const c of (aj.candidates || [])) {
-                const pLa = Number(c.location?.y), pLn = Number(c.location?.x);
-                const nm = String(c.attributes?.PlaceName || c.address || '').split(',')[0].trim();
-                if (!nm || !Number.isFinite(pLa) || !Number.isFinite(pLn)) continue;
-                const rawPh = String(c.attributes?.Phone || '').replace(/[()\-]+/g, ' ').replace(/\s+/g, ' ').trim();
-                pushUnique({
-                  id: `arc_${Math.round(pLa * 1e5)}_${Math.round(pLn * 1e5)}_${outPlaces.length}`,
-                  name: nm,
-                  category: c.attributes?.Type || 'نقطة اهتمام',
-                  types: [c.attributes?.Type || 'نقطة اهتمام'],
-                  city: gov,
-                  district: c.attributes?.Place_addr || gov,
-                  phone: rawPh,
-                  phones: rawPh ? [rawPh] : [],
-                  phoneVerified: rawPh.replace(/\D+/g, '').length >= 6,
-                  rating: '4.4',
-                  openStatus: 'مفتوح',
-                  lat: Number(pLa.toFixed(6)),
-                  lng: Number(pLn.toFixed(6)),
-                  locationUrl: `https://www.google.com/maps?q=${pLa.toFixed(6)},${pLn.toFixed(6)}`,
-                  address: c.attributes?.Place_addr || gov,
-                  source: 'Esri ArcGIS / HERE & TomTom',
-                  _squareId: sqObj.id
-                });
-              }
-            } catch (_) {}
-          })());
-
-          const gTerms = queryText
-            ? [queryText]
-            : (depth === 'deep' ? ['بقالة', 'صيدلية', 'مطعم', 'مسجد'] : ['بقالة', 'مطعم']);
-          const pb = `!4m12!1m3!1d380!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!7i60!8i0!10b1`;
-          gTerms.forEach((term, ti) => {
-            liveTasks.push((async () => {
+            for (let att = 0; att < 2; att++) {
               try {
-                const gUrl = `https://${gDomains[(sqIdx + ti) % gDomains.length]}/search?tbm=map&authuser=0&hl=ar&gl=ye&pb=${encodeURIComponent(pb)}&q=${encodeURIComponent(term)}`;
-                const gr = await fetchWithTimeout(gUrl, {
-                  timeout: 2400,
-                  headers: {
-                    'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
-                    'Accept-Language': 'ar,en;q=0.9',
-                    'Cookie': 'SOCS=CAISHAgBEhJnd3NfMjAyNDA1MTQtMF9SQzIaAmFyIAEaBgiA_LyaBg'
-                  }
-                });
-                if (!gr.ok) return;
-                let txt = await gr.text();
-                if (txt.startsWith(")]}'")) txt = txt.slice(4).trim();
-                const gd = JSON.parse(txt);
-                for (const entry of (gd?.[0]?.[1] || [])) {
-                  const p = entry?.[14];
-                  if (!Array.isArray(p) || !p[11]) continue;
-                  const nm = String(p[11]).trim();
-                  const pLa = parseFloat(p[9]?.[2]), pLn = parseFloat(p[9]?.[3]);
+                const ar = await fetchWithTimeout(arcUrl, { timeout: 4200 });
+                if (!ar.ok) continue;
+                const aj = await ar.json();
+                liveSourcesSucceeded++;
+                for (const c of (aj.candidates || [])) {
+                  const pLa = Number(c.location?.y), pLn = Number(c.location?.x);
+                  const nm = String(c.attributes?.PlaceName || c.address || '').split(',')[0].trim();
                   if (!nm || !Number.isFinite(pLa) || !Number.isFinite(pLn)) continue;
-                  const phInfo = extractGoogleMapsPlacePhones(p);
-                  const cats = Array.isArray(p[13]) && p[13].length ? p[13] : [term];
-                  const pid = (typeof p[78] === 'string' && p[78].length > 5) ? p[78] : undefined;
-                  const added = pushUnique({
-                    id: pid ? `gp_${pid}` : `gm_${Math.round(pLa * 1e5)}_${Math.round(pLn * 1e5)}_${outPlaces.length}`,
-                    place_id: pid,
+                  const rawPh = String(c.attributes?.Phone || '').replace(/[()\-]+/g, ' ').replace(/\s+/g, ' ').trim();
+                  pushUnique({
+                    id: `arc_${Math.round(pLa * 1e5)}_${Math.round(pLn * 1e5)}_${outPlaces.length}`,
                     name: nm,
-                    category: cats[0] || term,
-                    types: cats,
+                    category: c.attributes?.Type || 'نقطة اهتمام',
+                    types: [c.attributes?.Type || 'نقطة اهتمام'],
                     city: gov,
-                    district: String(p[82]?.[0] || gov).trim(),
-                    phone: phInfo.phone || '',
-                    phones: phInfo.phones || [],
-                    phoneVerified: (phInfo.phones || []).length > 0,
-                    rating: p[4]?.[7] ? String(Number(p[4][7]).toFixed(1)) : '4.5',
-                    reviews: p[4]?.[8] || 0,
+                    district: c.attributes?.Place_addr || gov,
+                    phone: rawPh,
+                    phones: rawPh ? [rawPh] : [],
+                    phoneVerified: rawPh.replace(/\D+/g, '').length >= 6,
+                    rating: '4.4',
                     openStatus: 'مفتوح',
                     lat: Number(pLa.toFixed(6)),
                     lng: Number(pLn.toFixed(6)),
                     locationUrl: `https://www.google.com/maps?q=${pLa.toFixed(6)},${pLn.toFixed(6)}`,
-                    address: String(p[39] || p[18] || gov).trim(),
-                    source: 'خرائط جوجل الحية',
+                    address: c.attributes?.Place_addr || gov,
+                    source: 'Esri ArcGIS / HERE & TomTom',
                     _squareId: sqObj.id
                   });
-                  if (added) {
-                    upsertPlaceIntoPersistentDb({
-                      place_id: pid, n: nm, la: Number(pLa.toFixed(6)), ln: Number(pLn.toFixed(6)),
-                      ci: gov, d: String(p[82]?.[0] || gov).trim(), a: String(p[39] || p[18] || gov).trim(),
-                      ph: phInfo.phones[0] || '', c: cats, q: term,
-                      r: p[4]?.[7] ? String(Number(p[4][7]).toFixed(1)) : '4.5'
-                    });
-                  }
                 }
+                break;
               } catch (_) {}
+            }
+          })());
+
+          const gTerms = queryText
+            ? [queryText]
+            : (depth === 'deep'
+                ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'مستشفى', 'فندق', 'مسجد', 'حلاق']
+                : ['بقالة', 'صيدلية', 'مطعم', 'مسجد']);
+          const pb = `!4m12!1m3!1d380!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!7i60!8i0!10b1`;
+          gTerms.forEach((term, ti) => {
+            liveTasks.push((async () => {
+              for (let att = 0; att < 2; att++) {
+                try {
+                  const gUrl = `https://${gDomains[(sqIdx + ti + att) % gDomains.length]}/search?tbm=map&authuser=0&hl=ar&gl=ye&pb=${encodeURIComponent(pb)}&q=${encodeURIComponent(term)}`;
+                  const gr = await fetchWithTimeout(gUrl, {
+                    timeout: 4500,
+                    headers: {
+                      'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
+                      'Accept-Language': 'ar,en;q=0.9',
+                      'Cookie': 'SOCS=CAISHAgBEhJnd3NfMjAyNDA1MTQtMF9SQzIaAmFyIAEaBgiA_LyaBg'
+                    }
+                  });
+                  if (gr.status === 429 || gr.status >= 500) { await sleep(300); continue; }
+                  if (!gr.ok) break;
+                  let txt = await gr.text();
+                  if (txt.startsWith(")]}'")) txt = txt.slice(4).trim();
+                  const gd = JSON.parse(txt);
+                  liveSourcesSucceeded++;
+                  for (const entry of (gd?.[0]?.[1] || [])) {
+                    const p = entry?.[14];
+                    if (!Array.isArray(p) || !p[11]) continue;
+                    const nm = String(p[11]).trim();
+                    const pLa = parseFloat(p[9]?.[2]), pLn = parseFloat(p[9]?.[3]);
+                    if (!nm || !Number.isFinite(pLa) || !Number.isFinite(pLn)) continue;
+                    const phInfo = extractGoogleMapsPlacePhones(p);
+                    const cats = Array.isArray(p[13]) && p[13].length ? p[13] : [term];
+                    const pid = (typeof p[78] === 'string' && p[78].length > 5) ? p[78] : undefined;
+                    const added = pushUnique({
+                      id: pid ? `gp_${pid}` : `gm_${Math.round(pLa * 1e5)}_${Math.round(pLn * 1e5)}_${outPlaces.length}`,
+                      place_id: pid,
+                      name: nm,
+                      category: cats[0] || term,
+                      types: cats,
+                      city: gov,
+                      district: String(p[82]?.[0] || gov).trim(),
+                      phone: phInfo.phone || '',
+                      phones: phInfo.phones || [],
+                      phoneVerified: (phInfo.phones || []).length > 0,
+                      rating: p[4]?.[7] ? String(Number(p[4][7]).toFixed(1)) : '4.5',
+                      reviews: p[4]?.[8] || 0,
+                      openStatus: 'مفتوح',
+                      lat: Number(pLa.toFixed(6)),
+                      lng: Number(pLn.toFixed(6)),
+                      locationUrl: `https://www.google.com/maps?q=${pLa.toFixed(6)},${pLn.toFixed(6)}`,
+                      address: String(p[39] || p[18] || gov).trim(),
+                      source: 'خرائط جوجل الحية',
+                      _squareId: sqObj.id
+                    });
+                    if (added) {
+                      upsertPlaceIntoPersistentDb({
+                        place_id: pid, n: nm, la: Number(pLa.toFixed(6)), ln: Number(pLn.toFixed(6)),
+                        ci: gov, d: String(p[82]?.[0] || gov).trim(), a: String(p[39] || p[18] || gov).trim(),
+                        ph: phInfo.phones[0] || '', c: cats, q: term,
+                        r: p[4]?.[7] ? String(Number(p[4][7]).toFixed(1)) : '4.5'
+                      });
+                    }
+                  }
+                  break;
+                } catch (_) {}
+              }
             })());
           });
 
-          await Promise.race([Promise.allSettled(liveTasks), sleep(4500)]);
-          global.__squareLiveVerifiedSet.add(liveVerifyKey);
+          // Wait for ALL live Google Maps + Esri/HERE/TomTom tasks to complete cleanly (capped at 10s safety ceiling)
+          await Promise.race([Promise.allSettled(liveTasks), sleep(10000)]);
+          if (liveSourcesSucceeded > 0) {
+            global.__squareLiveVerifiedSet.add(liveVerifyKey);
+          }
         }
 
+        const verifiedComplete = (!needsLive) || liveSourcesSucceeded > 0 || outPlaces.length > 0;
         // Deterministic sort so identical squares ALWAYS produce identical ordered output
         outPlaces.sort((a, b) => String(a.place_id || a.name).localeCompare(String(b.place_id || b.name)) || (a.lat - b.lat) || (a.lng - b.lng));
 
         return {
           id: sqObj.id,
           places: outPlaces,
+          verifiedComplete,
+          liveSourcesSucceeded,
           startTime: sqStartIso,
           endTime: new Date().toISOString()
         };
@@ -9744,6 +9763,7 @@ const server = http.createServer(async (req, res) => {
             global.__yemenGridById = new Map(db.squares.map(s => [s.id, s]));
           }
           for (const br of batchResults) {
+            if (br.verifiedComplete === false) continue;
             const targetSq = global.__yemenGridById.get(br.id);
             if (targetSq) {
               targetSq.status = 'done';

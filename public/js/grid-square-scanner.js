@@ -671,7 +671,7 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const BATCH_SIZE = depthMode === 'fast' ? 25 : 16;
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : 8;
     const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
     let nextBatchStart = 0;
     let completedInSession = 0;
@@ -697,7 +697,7 @@
         let batchData = null;
         for (let attempt = 0; attempt < 2 && isGridScanning; attempt++) {
           const controller = new AbortController();
-          const tId = setTimeout(() => controller.abort(), 16000);
+          const tId = setTimeout(() => controller.abort(), depthMode === 'deep' ? 24000 : 14000);
           try {
             const resp = await fetch('/api/yemen-grid/scan-batch', {
               method: 'POST',
@@ -757,6 +757,11 @@
               }
             } catch (_) {}
             if (added) gridSessionFound++;
+          }
+          if (r && r.verifiedComplete === false) {
+            sq.status = 'pending';
+            updateSquareSelectionVisual(sq);
+            continue;
           }
           sq.status = 'done';
           sq.placesFound = places.length;

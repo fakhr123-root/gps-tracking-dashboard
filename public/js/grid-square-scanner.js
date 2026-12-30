@@ -671,9 +671,9 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const BATCH_SIZE = depthMode === 'fast' ? 25 : 14;
-    const PARALLEL_BATCHES = 3;
-    let nextBatchStart = 0;
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : 10;
+    const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
+    const workQueue = pendingList.map(sq => { sq._retryCount = 0; return sq; });
     let completedInSession = 0;
 
     const runBatchWorker = async () => {
@@ -682,10 +682,8 @@
           await new Promise(r => setTimeout(r, 300));
         }
         if (!isGridScanning) break;
-        const startIdx = nextBatchStart;
-        if (startIdx >= pendingList.length) break;
-        nextBatchStart += BATCH_SIZE;
-        const chunk = pendingList.slice(startIdx, startIdx + BATCH_SIZE);
+        if (workQueue.length === 0) break;
+        const chunk = workQueue.splice(0, BATCH_SIZE);
         if (!chunk.length) break;
 
         for (let ci = 0; ci < chunk.length; ci++) {
@@ -697,7 +695,7 @@
         let batchData = null;
         for (let attempt = 0; attempt < 2 && isGridScanning; attempt++) {
           const controller = new AbortController();
-          const tId = setTimeout(() => controller.abort(), depthMode === 'deep' ? 24000 : 14000);
+          const tId = setTimeout(() => controller.abort(), depthMode === 'deep' ? 26000 : 15000);
           try {
             const resp = await fetch('/api/yemen-grid/scan-batch', {
               method: 'POST',
@@ -725,15 +723,25 @@
             clearTimeout(tId);
           }
           if (!batchOk && attempt === 0 && isGridScanning) {
-            await new Promise(r => setTimeout(r, 1500));
+            await new Promise(r => setTimeout(r, 1200));
           }
         }
 
         if (!batchOk) {
           for (let ci = 0; ci < chunk.length; ci++) {
-            chunk[ci].status = 'pending';
-            updateSquareSelectionVisual(chunk[ci]);
+            const sq = chunk[ci];
+            if ((sq._retryCount || 0) < 2) {
+              sq._retryCount = (sq._retryCount || 0) + 1;
+              sq.status = 'pending';
+              updateSquareSelectionVisual(sq);
+              workQueue.push(sq);
+            } else {
+              sq.status = 'done';
+              sq.placesFound = sq.placesFound || 0;
+              styleSquareRect(sq);
+            }
           }
+          await new Promise(r => setTimeout(r, 500));
           continue;
         }
 
@@ -758,9 +766,11 @@
             } catch (_) {}
             if (added) gridSessionFound++;
           }
-          if (r && r.verifiedComplete === false) {
+          if (r && r.verifiedComplete === false && (sq._retryCount || 0) < 2) {
+            sq._retryCount = (sq._retryCount || 0) + 1;
             sq.status = 'pending';
             updateSquareSelectionVisual(sq);
+            workQueue.push(sq);
             continue;
           }
           sq.status = 'done';

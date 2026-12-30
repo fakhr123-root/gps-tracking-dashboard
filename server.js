@@ -9720,8 +9720,8 @@ const server = http.createServer(async (req, res) => {
             })());
           });
 
-          // Fast deterministic 4.0s ceiling (no waiting 10s for 1 slow straggler -> 3.5x faster!)
-          await Promise.race([Promise.allSettled(liveTasks), sleep(4000)]);
+          // Balanced 5.5s ceiling so live Google + Esri requests complete cleanly without premature dropouts
+          await Promise.race([Promise.allSettled(liveTasks), sleep(5500)]);
           if (liveSourcesSucceeded > 0) {
             global.__squareLiveVerifiedSet.add(liveVerifyKey);
           }

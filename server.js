@@ -9609,11 +9609,10 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        // 2. Strict Verified-Before-Advancing Live Scan: waits for ALL live Google Maps (8 sectors) + Esri/HERE/TomTom calls to complete cleanly!
-        // A square is ONLY marked verifiedComplete=true (green) if live sources actually responded cleanly (or verified index already confirmed POIs).
-        const liveVerifyKey = `${sqObj.id}|${qNorm}`;
+        // 2. Strict Verified-Before-Advancing Live Scan: supports fast (3 terms on sparse), deep (6 terms), and ultra (all 20 commercial/service sectors!)
+        const liveVerifyKey = `${sqObj.id}|${depth}|${qNorm}`;
         const alreadyLiveVerified = global.__squareLiveVerifiedSet.has(liveVerifyKey);
-        const needsLive = !alreadyLiveVerified && ((depth === 'deep') || (outPlaces.length < 5));
+        const needsLive = !alreadyLiveVerified && ((depth === 'ultra') || (depth === 'deep') || (outPlaces.length < 5));
         let liveSourcesSucceeded = alreadyLiveVerified ? 1 : 0;
         if (needsLive) {
           const liveTasks = [];
@@ -9656,9 +9655,15 @@ const server = http.createServer(async (req, res) => {
 
           const gTerms = queryText
             ? [queryText]
-            : (depth === 'deep'
-                ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'مستشفى', 'مسجد']
-                : ['بقالة', 'صيدلية', 'مطعم']);
+            : (depth === 'ultra'
+                ? [
+                    'بقالة', 'صيدلية', 'مطعم', 'كافيه', 'مخبز', 'مستشفى', 'عيادة',
+                    'شركة', 'بنك', 'صرافة', 'فندق', 'مول', 'جوالات', 'ملابس',
+                    'ورشة', 'محطة وقود', 'مدرسة', 'مسجد', 'حلاق', 'سفريات'
+                  ]
+                : (depth === 'deep'
+                    ? ['بقالة', 'صيدلية', 'مطعم', 'شركة', 'مستشفى', 'مسجد']
+                    : ['بقالة', 'صيدلية', 'مطعم']));
           const pb = `!4m12!1m3!1d380!2d${lng}!3d${lat}!2m3!1f0!2f0!3f0!3m2!1i1024!2i768!4f13.1!7i60!8i0!10b1`;
           gTerms.forEach((term, ti) => {
             liveTasks.push((async () => {
@@ -9720,8 +9725,8 @@ const server = http.createServer(async (req, res) => {
             })());
           });
 
-          // Balanced 5.5s ceiling so live Google + Esri requests complete cleanly without premature dropouts
-          await Promise.race([Promise.allSettled(liveTasks), sleep(5500)]);
+          // Balanced ceiling (8.5s for 20-sector ultra mode, 5.5s for deep/fast)
+          await Promise.race([Promise.allSettled(liveTasks), sleep(depth === 'ultra' ? 8500 : 5500)]);
           if (liveSourcesSucceeded > 0) {
             global.__squareLiveVerifiedSet.add(liveVerifyKey);
           }

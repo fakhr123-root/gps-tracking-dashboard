@@ -67,6 +67,7 @@
         </select>
 
         <select id="gridScanDepthMode" class="bg-[#111d30] border border-emerald-500/40 rounded-lg px-2 py-1.5 text-xs font-bold text-emerald-200" title="عمق المسح">
+          <option value="ultra">💎 شامل (20 قطاعاً)</option>
           <option value="deep" selected>🎯 عميق</option>
           <option value="fast">⚡ سريع</option>
         </select>
@@ -671,7 +672,7 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const BATCH_SIZE = depthMode === 'fast' ? 25 : 10;
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : (depthMode === 'ultra' ? 6 : 10);
     const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
     const workQueue = pendingList.map(sq => { sq._retryCount = 0; return sq; });
     let completedInSession = 0;

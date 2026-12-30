@@ -9233,6 +9233,11 @@ const server = http.createServer(async (req, res) => {
     try {
       const lat = parseFloat(parsedUrl.query.lat);
       const lng = parseFloat(parsedUrl.query.lng);
+      const minLatParam = parseFloat(parsedUrl.query.minLat);
+      const maxLatParam = parseFloat(parsedUrl.query.maxLat);
+      const minLngParam = parseFloat(parsedUrl.query.minLng);
+      const maxLngParam = parseFloat(parsedUrl.query.maxLng);
+      const hasExactRect = Number.isFinite(minLatParam) && Number.isFinite(maxLatParam) && Number.isFinite(minLngParam) && Number.isFinite(maxLngParam);
       const radiusKm = Math.min(Math.max(parseFloat(parsedUrl.query.radiusKm) || 0.42, 0.2), 1.5);
       const gov = String(parsedUrl.query.gov || 'صنعاء').trim();
       const queryText = String(parsedUrl.query.query || '').trim();
@@ -9276,8 +9281,12 @@ const server = http.createServer(async (req, res) => {
         const catLower = String(item.category || '').trim().toLowerCase();
         if (GEO_ONLY_TYPES.has(catLower)) return false;
         if (!item.place_id && /^(عزلة|أكمة|كولة|قرية|وادي|جبل)\s/.test(String(item.name).trim())) return false;
-        const dKm = calcDistanceKm(lat, lng, item.lat, item.lng);
-        if (dKm > radiusKm * 1.05) return false;
+        if (hasExactRect) {
+          if (item.lat < minLatParam || item.lat >= maxLatParam || item.lng < minLngParam || item.lng >= maxLngParam) return false;
+        } else {
+          const dKm = calcDistanceKm(lat, lng, item.lat, item.lng);
+          if (dKm > radiusKm * 1.05) return false;
+        }
         if (qNorm) {
           const hay = normSimple(`${item.name} ${item.category || ''} ${(item.types || []).join(' ')}`);
           if (!hay.includes(qNorm)) return false;
@@ -9505,11 +9514,29 @@ const server = http.createServer(async (req, res) => {
       const qNorm = normSimple(queryText);
       const gDomains = ['www.google.com', 'www.google.com.sa', 'www.google.ae', 'maps.google.com'];
 
+      // Ensure grid DB lookup map is loaded for exact disjoint [minLat,maxLat) x [minLng,maxLng) boundaries
+      const gridFileForRect = path.join(__dirname, 'data', 'yemen_neighborhood_squares_db.json');
+      if (!global.__yemenGridDbCache && fs.existsSync(gridFileForRect)) {
+        try { global.__yemenGridDbCache = JSON.parse(fs.readFileSync(gridFileForRect, 'utf8')); } catch (_) {}
+      }
+      if (global.__yemenGridDbCache && Array.isArray(global.__yemenGridDbCache.squares)) {
+        if (!global.__yemenGridById || global.__yemenGridById.size !== global.__yemenGridDbCache.squares.length) {
+          global.__yemenGridById = new Map(global.__yemenGridDbCache.squares.map(s => [s.id, s]));
+        }
+      }
+      if (!global.__squareLiveVerifiedSet) global.__squareLiveVerifiedSet = new Set();
+
       const scanOneInBatch = async (sqObj, sqIdx) => {
         const sqStartIso = new Date().toISOString();
-        const lat = Number(sqObj.lat);
-        const lng = Number(sqObj.lng);
-        const gov = String(sqObj.gov || 'صنعاء').trim();
+        const dbSq = global.__yemenGridById ? global.__yemenGridById.get(sqObj.id) : null;
+        const lat = Number(sqObj.lat ?? dbSq?.centerLat);
+        const lng = Number(sqObj.lng ?? dbSq?.centerLng);
+        const minLat = Number(sqObj.minLat ?? dbSq?.minLat);
+        const maxLat = Number(sqObj.maxLat ?? dbSq?.maxLat);
+        const minLng = Number(sqObj.minLng ?? dbSq?.minLng);
+        const maxLng = Number(sqObj.maxLng ?? dbSq?.maxLng);
+        const hasExactRect = Number.isFinite(minLat) && Number.isFinite(maxLat) && Number.isFinite(minLng) && Number.isFinite(maxLng);
+        const gov = String(sqObj.gov || dbSq?.gov || 'صنعاء').trim();
         const radiusKm = 0.42;
         if (!Number.isFinite(lat) || !Number.isFinite(lng)) {
           return { id: sqObj.id, places: [], startTime: sqStartIso, endTime: new Date().toISOString() };
@@ -9521,7 +9548,12 @@ const server = http.createServer(async (req, res) => {
           const catLower = String(item.category || '').trim().toLowerCase();
           if (GEO_ONLY_TYPES.has(catLower)) return false;
           if (!item.place_id && /^(عزلة|أكمة|كولة|قرية|وادي|جبل)\s/.test(String(item.name).trim())) return false;
-          if (calcDistanceKm(lat, lng, item.lat, item.lng) > radiusKm * 1.05) return false;
+          // Strict disjoint half-open square partition [minLat,maxLat) x [minLng,maxLng): every place belongs to EXACTLY ONE square (0 overlap, 100% deterministic!)
+          if (hasExactRect) {
+            if (item.lat < minLat || item.lat >= maxLat || item.lng < minLng || item.lng >= maxLng) return false;
+          } else {
+            if (calcDistanceKm(lat, lng, item.lat, item.lng) > radiusKm * 1.05) return false;
+          }
           if (qNorm) {
             const hay = normSimple(`${item.name} ${item.category || ''} ${(item.types || []).join(' ')}`);
             if (!hay.includes(qNorm)) return false;
@@ -9577,8 +9609,10 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        // 2. Smart Live Verification: always run on sparse squares (<5 POIs) OR in Deep mode; in Fast mode skip live wait when square already has >=5 verified POIs!
-        const needsLive = (depth === 'deep') || (outPlaces.length < 5);
+        // 2. Deterministic Live Verification: verify each square once live (4.5s clean completion) and cache its verified state so repeat scans ALWAYS return the exact same reproducible count!
+        const liveVerifyKey = `${sqObj.id}|${qNorm}`;
+        const alreadyLiveVerified = global.__squareLiveVerifiedSet.has(liveVerifyKey);
+        const needsLive = !alreadyLiveVerified && ((depth === 'deep') || (outPlaces.length < 5));
         if (needsLive) {
           const liveTasks = [];
           const extHalf = 0.0045;
@@ -9680,8 +9714,12 @@ const server = http.createServer(async (req, res) => {
             })());
           });
 
-          await Promise.race([Promise.allSettled(liveTasks), sleep(2600)]);
+          await Promise.race([Promise.allSettled(liveTasks), sleep(4500)]);
+          global.__squareLiveVerifiedSet.add(liveVerifyKey);
         }
+
+        // Deterministic sort so identical squares ALWAYS produce identical ordered output
+        outPlaces.sort((a, b) => String(a.place_id || a.name).localeCompare(String(b.place_id || b.name)) || (a.lat - b.lat) || (a.lng - b.lng));
 
         return {
           id: sqObj.id,

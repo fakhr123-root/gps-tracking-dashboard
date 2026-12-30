@@ -321,6 +321,10 @@
     const params = new URLSearchParams({
       lat: String(sq.centerLat),
       lng: String(sq.centerLng),
+      minLat: String(sq.minLat),
+      maxLat: String(sq.maxLat),
+      minLng: String(sq.minLng),
+      maxLng: String(sq.maxLng),
       radiusKm: '0.42',
       gov: sq.gov || 'صنعاء',
       query: queryText || '',
@@ -702,7 +706,11 @@
               body: JSON.stringify({
                 query: queryText,
                 depth: depthMode,
-                squares: chunk.map(s => ({ id: s.id, lat: s.centerLat, lng: s.centerLng, gov: s.gov, zone: s.zone }))
+                squares: chunk.map(s => ({
+                  id: s.id, lat: s.centerLat, lng: s.centerLng,
+                  minLat: s.minLat, maxLat: s.maxLat, minLng: s.minLng, maxLng: s.maxLng,
+                  gov: s.gov, zone: s.zone
+                }))
               })
             });
             clearTimeout(tId);

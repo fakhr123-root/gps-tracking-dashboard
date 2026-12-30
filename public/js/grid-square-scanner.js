@@ -671,8 +671,8 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const BATCH_SIZE = depthMode === 'fast' ? 25 : 8;
-    const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : 14;
+    const PARALLEL_BATCHES = 3;
     let nextBatchStart = 0;
     let completedInSession = 0;
 

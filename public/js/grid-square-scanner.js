@@ -562,6 +562,10 @@
     if (isGridScanning) global.stopVisualGridSquareSweep();
     const gov = document.getElementById('gridTargetGovSelect')?.value || 'صنعاء';
     try {
+      if (typeof global.clearScreenAndFreeMemory === 'function') global.clearScreenAndFreeMemory();
+      else if (typeof clearScreenAndFreeMemory === 'function') clearScreenAndFreeMemory();
+    } catch (_) {}
+    try {
       await fetch('/api/yemen-grid/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },

@@ -9615,17 +9615,20 @@ const server = http.createServer(async (req, res) => {
         const needsLive = !alreadyLiveVerified && ((depth === 'ultra') || (depth === 'deep') || (outPlaces.length < 5));
         let liveSourcesSucceeded = alreadyLiveVerified ? 1 : 0;
         if (needsLive) {
+          let squareSettled = false;
           const liveTasks = [];
           const extHalf = 0.0045;
           const ext = `${(lng - extHalf).toFixed(5)},${(lat - extHalf).toFixed(5)},${(lng + extHalf).toFixed(5)},${(lat + extHalf).toFixed(5)}`;
           const arcUrl = `https://geocode.arcgis.com/arcgis/rest/services/World/GeocodeServer/findAddressCandidates?f=json&category=${encodeURIComponent('POI,Shops and Service,Food,Arts and Entertainment,Parks and Outdoors')}&location=${lng},${lat}&searchExtent=${encodeURIComponent(ext)}&langCode=AR&maxLocations=50&outFields=PlaceName,Place_addr,Type,Phone,URL`;
           liveTasks.push((async () => {
             try {
-              const ar = await fetchWithTimeout(arcUrl, { timeout: 3200 });
-              if (!ar.ok) return;
+              const ar = await fetchWithTimeout(arcUrl, { timeout: 3500 });
+              if (!ar.ok || squareSettled) return;
               const aj = await ar.json();
+              if (squareSettled) return;
               liveSourcesSucceeded++;
               for (const c of (aj.candidates || [])) {
+                if (squareSettled) break;
                 const pLa = Number(c.location?.y), pLn = Number(c.location?.x);
                 const nm = String(c.attributes?.PlaceName || c.address || '').split(',')[0].trim();
                 if (!nm || !Number.isFinite(pLa) || !Number.isFinite(pLn)) continue;
@@ -9670,19 +9673,21 @@ const server = http.createServer(async (req, res) => {
               try {
                 const gUrl = `https://${gDomains[(sqIdx + ti) % gDomains.length]}/search?tbm=map&authuser=0&hl=ar&gl=ye&pb=${encodeURIComponent(pb)}&q=${encodeURIComponent(term)}`;
                 const gr = await fetchWithTimeout(gUrl, {
-                  timeout: 3600,
+                  timeout: depth === 'ultra' ? 6000 : 4000,
                   headers: {
                     'User-Agent': 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 (KHTML, like Gecko) Chrome/124.0.0.0 Safari/537.36',
                     'Accept-Language': 'ar,en;q=0.9',
                     'Cookie': 'SOCS=CAISHAgBEhJnd3NfMjAyNDA1MTQtMF9SQzIaAmFyIAEaBgiA_LyaBg'
                   }
                 });
-                if (!gr.ok) return;
+                if (!gr.ok || squareSettled) return;
                 let txt = await gr.text();
+                if (squareSettled) return;
                 if (txt.startsWith(")]}'")) txt = txt.slice(4).trim();
                 const gd = JSON.parse(txt);
                 liveSourcesSucceeded++;
                 for (const entry of (gd?.[0]?.[1] || [])) {
+                  if (squareSettled) break;
                   const p = entry?.[14];
                   if (!Array.isArray(p) || !p[11]) continue;
                   const nm = String(p[11]).trim();
@@ -9712,7 +9717,7 @@ const server = http.createServer(async (req, res) => {
                     source: 'خرائط جوجل الحية',
                     _squareId: sqObj.id
                   });
-                  if (added) {
+                  if (added && !squareSettled) {
                     upsertPlaceIntoPersistentDb({
                       place_id: pid, n: nm, la: Number(pLa.toFixed(6)), ln: Number(pLn.toFixed(6)),
                       ci: gov, d: String(p[82]?.[0] || gov).trim(), a: String(p[39] || p[18] || gov).trim(),
@@ -9725,8 +9730,9 @@ const server = http.createServer(async (req, res) => {
             })());
           });
 
-          // Balanced ceiling (8.5s for 20-sector ultra mode, 5.5s for deep/fast)
-          await Promise.race([Promise.allSettled(liveTasks), sleep(depth === 'ultra' ? 8500 : 5500)]);
+          // Wait cleanly for ALL live requests to finish (each has its own strict fetchWithTimeout), then lock squareSettled=true so ZERO late writes can ever leak into Run #2!
+          await Promise.allSettled(liveTasks);
+          squareSettled = true;
           if (liveSourcesSucceeded > 0) {
             global.__squareLiveVerifiedSet.add(liveVerifyKey);
           }

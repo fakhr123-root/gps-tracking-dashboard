@@ -9109,7 +9109,7 @@ const server = http.createServer(async (req, res) => {
         }
         global.__yemenGridDirtyCount = 0;
         try {
-          fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
+          fs.writeFile(gridFile, JSON.stringify(db, null, 2), 'utf8', () => {});
           const csvFile = path.join(__dirname, 'data', 'yemen_squares_registry.csv');
           const esc = (v) => `"${String(v ?? '').replace(/"/g, '""')}"`;
           const header = ['square_id', 'المحافظة', 'المديرية_النطاق', 'صف', 'عمود', 'min_lat', 'min_lng', 'max_lat', 'max_lng', 'center_lat', 'center_lng', 'zoom_level', 'حجم_المربع_متر', 'الحالة', 'وقت_البداية', 'وقت_النهاية', 'عدد_النقاط_المستخرجة'].join(',');
@@ -9176,7 +9176,12 @@ const server = http.createServer(async (req, res) => {
             resetCount++;
           }
         }
-        fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
+        if (global.__squareLiveVerifiedSet) {
+          for (const k of Array.from(global.__squareLiveVerifiedSet)) {
+            if (!reqGov || reqGov === '__ALL__') global.__squareLiveVerifiedSet.delete(k);
+          }
+        }
+        fs.writeFile(gridFile, JSON.stringify(db, null, 2), 'utf8', () => {});
       }
       res.writeHead(200, { 'Content-Type': 'application/json; charset=utf-8' });
       res.end(JSON.stringify({ ok: true, resetCount }));
@@ -9782,7 +9787,7 @@ const server = http.createServer(async (req, res) => {
           global.__yemenGridSaveTimer = setTimeout(() => {
             global.__yemenGridSaveTimer = null;
             try {
-              fs.writeFileSync(gridFile, JSON.stringify(db, null, 2), 'utf8');
+              fs.writeFile(gridFile, JSON.stringify(db, null, 2), 'utf8', () => {});
             } catch (_) {}
           }, 1500);
         }

@@ -139,10 +139,19 @@
     if (badge) badge.textContent = `جاري تحميل مربعات (${gov}) من قاعدة البيانات...`;
 
     try {
-      const res = await fetch(`/api/yemen-grid/blueprint?gov=${encodeURIComponent(gov)}`);
-      const data = await res.json();
-      if (!data.ok || !Array.isArray(data.squares)) {
-        if (badge) badge.textContent = 'تعذر تحميل المربعات من القاعدة';
+      let data = null;
+      for (let att = 0; att < 2; att++) {
+        try {
+          const res = await fetch(`/api/yemen-grid/blueprint?gov=${encodeURIComponent(gov)}&_t=${Date.now()}`);
+          if (res.ok) {
+            const j = await res.json();
+            if (j && j.ok && Array.isArray(j.squares)) { data = j; break; }
+          }
+        } catch (_) {}
+        if (att === 0) await new Promise(r => setTimeout(r, 700));
+      }
+      if (!data) {
+        if (badge) badge.textContent = 'تعذر تحميل المربعات من القاعدة — اضغط إعادة المحاولة أو F5';
         return;
       }
 
@@ -561,18 +570,29 @@
   global.resetCurrentGovGridSquares = async function () {
     if (isGridScanning) global.stopVisualGridSquareSweep();
     const gov = document.getElementById('gridTargetGovSelect')?.value || 'صنعاء';
+    // 1. Immediately reset local squares & UI cleanly (zero flash, zero "failed to load" error!)
+    for (let i = 0; i < activeSquares.length; i++) {
+      activeSquares[i].status = 'pending';
+      activeSquares[i].placesFound = 0;
+      activeSquares[i]._selected = false;
+      styleSquareRect(activeSquares[i]);
+    }
+    const verifyBox = document.getElementById('gridSquareVerificationBox');
+    if (verifyBox) verifyBox.classList.add('hidden');
+    updateGovStatsBadge();
     try {
       if (typeof global.clearScreenAndFreeMemory === 'function') global.clearScreenAndFreeMemory();
       else if (typeof clearScreenAndFreeMemory === 'function') clearScreenAndFreeMemory();
     } catch (_) {}
+    // 2. Persist reset to server DB asynchronously
     try {
       await fetch('/api/yemen-grid/reset', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ gov })
       });
-      await global.loadGovernorateSquaresFromDb();
     } catch (_) {}
+    updateGovStatsBadge();
   };
 
   global.clearAllGridSquareSelections = function () {

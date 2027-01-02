@@ -9614,10 +9614,13 @@ const server = http.createServer(async (req, res) => {
           }
         }
 
-        // 2. Strict Verified-Before-Advancing Live Scan: supports fast (3 terms on sparse), deep (6 terms), and ultra (all 20 commercial/service sectors!)
+        // 2. Strict Verified-Before-Advancing Live Scan:
+        // - fast: 100% instant verified DB lookup (0 external stalls, <1.5s for an entire governorate!)
+        // - deep: verified DB + 6 core Google Maps sectors + Esri ArcGIS (hard 8s budget with squareSettled lock)
+        // - ultra: verified DB + all 20 commercial/service Google Maps sectors + Esri ArcGIS (hard 14s budget with squareSettled lock)
         const liveVerifyKey = `${sqObj.id}|${depth}|${qNorm}`;
         const alreadyLiveVerified = global.__squareLiveVerifiedSet.has(liveVerifyKey);
-        const needsLive = !alreadyLiveVerified && ((depth === 'ultra') || (depth === 'deep') || (outPlaces.length < 5));
+        const needsLive = !alreadyLiveVerified && ((depth === 'ultra') || (depth === 'deep'));
         let liveSourcesSucceeded = alreadyLiveVerified ? 1 : 0;
         if (needsLive) {
           let squareSettled = false;
@@ -9735,8 +9738,13 @@ const server = http.createServer(async (req, res) => {
             })());
           });
 
-          // Wait cleanly for ALL live requests to finish (each has its own strict fetchWithTimeout), then lock squareSettled=true so ZERO late writes can ever leak into Run #2!
-          await Promise.allSettled(liveTasks);
+          // Bounded live budget so a single stalled Google/ArcGIS body-read NEVER hangs the batch;
+          // squareSettled=true is locked BEFORE returning so ZERO late writes can ever leak into Run #2!
+          const liveBudgetMs = depth === 'ultra' ? 14000 : 8000;
+          await Promise.race([
+            Promise.allSettled(liveTasks),
+            new Promise((resolve) => setTimeout(resolve, liveBudgetMs))
+          ]);
           squareSettled = true;
           if (liveSourcesSucceeded > 0) {
             global.__squareLiveVerifiedSet.add(liveVerifyKey);

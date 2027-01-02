@@ -753,21 +753,53 @@
         }
 
         if (!batchOk) {
-          for (let ci = 0; ci < chunk.length; ci++) {
-            const sq = chunk[ci];
-            if ((sq._retryCount || 0) < 2) {
-              sq._retryCount = (sq._retryCount || 0) + 1;
-              sq.status = 'pending';
-              updateSquareSelectionVisual(sq);
-              workQueue.push(sq);
-            } else {
-              sq.status = 'done';
-              sq.placesFound = sq.placesFound || 0;
-              styleSquareRect(sq);
-            }
+          // NEVER silently zero-out unscanned squares! Fall back to instant verified DB (depth='fast') before ever marking done!
+          let fallbackOk = false;
+          if (depthMode !== 'fast' && isGridScanning) {
+            try {
+              const fbCtrl = new AbortController();
+              const fbTid = setTimeout(() => fbCtrl.abort(), 15000);
+              const fbResp = await fetch('/api/yemen-grid/scan-batch', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                signal: fbCtrl.signal,
+                body: JSON.stringify({
+                  query: queryText,
+                  depth: 'fast',
+                  squares: chunk.map(s => ({
+                    id: s.id, lat: s.centerLat, lng: s.centerLng,
+                    minLat: s.minLat, maxLat: s.maxLat, minLng: s.minLng, maxLng: s.maxLng,
+                    gov: s.gov, zone: s.zone
+                  }))
+                })
+              });
+              clearTimeout(fbTid);
+              if (fbResp.ok) {
+                const fbJson = await fbResp.json();
+                if (fbJson && fbJson.ok && Array.isArray(fbJson.results)) {
+                  batchData = fbJson;
+                  batchOk = true;
+                  fallbackOk = true;
+                }
+              }
+            } catch (_) {}
           }
-          await new Promise(r => setTimeout(r, 500));
-          continue;
+          if (!fallbackOk) {
+            for (let ci = 0; ci < chunk.length; ci++) {
+              const sq = chunk[ci];
+              if ((sq._retryCount || 0) < 2) {
+                sq._retryCount = (sq._retryCount || 0) + 1;
+                sq.status = 'pending';
+                updateSquareSelectionVisual(sq);
+                workQueue.push(sq);
+              } else {
+                sq.status = 'pending';
+                updateSquareSelectionVisual(sq);
+              }
+            }
+            await new Promise(r => setTimeout(r, 500));
+            continue;
+          }
         }
 
         const resById = new Map(batchData.results.map(r => [r.id, r]));

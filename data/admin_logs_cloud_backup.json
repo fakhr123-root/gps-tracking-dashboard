@@ -6,11 +6,11 @@
       "displayUsername": "@1",
       "role": "admin",
       "isAdmin": true,
-      "passwordHash": "$2b$10$uP6loETJOuJSCU1PFIEA4.3XVWp1i56D/dZp6JOrjH5jXVLBVfU.6",
+      "passwordHash": "$2b$10$z221TwgK9j0gIREVSuP1CerrhPkBvQsgwzSPR9H4veVlEIGK60Mq2",
       "searchQuota": 999999,
       "suspended": false,
-      "createdAt": "2027-01-01T17:23:47.462Z",
-      "updatedAt": "2027-01-01T17:23:47.462Z"
+      "createdAt": "2027-01-02T17:57:43.258Z",
+      "updatedAt": "2027-01-02T17:57:43.258Z"
     }
   },
   "visitors": [
@@ -34,8 +34,8 @@
       "lng": 44.191831,
       "locationSource": "GPS",
       "device": "حساب المشرف الرئيسي (@1)",
-      "firstSeen": "2027-01-01T17:23:47.462Z",
-      "lastSeen": "2027-01-01T17:23:47.462Z",
+      "firstSeen": "2027-01-02T17:57:43.258Z",
+      "lastSeen": "2027-01-02T17:57:43.258Z",
       "pageViews": 1,
       "loginCount": 1,
       "searchesCount": 0,

@@ -341,7 +341,7 @@
       depth: depthMode
     });
     const controller = new AbortController();
-    const timeoutId = setTimeout(() => controller.abort(), 12000);
+    const timeoutId = setTimeout(() => controller.abort(), depthMode === 'ultra' ? 25000 : (depthMode === 'deep' ? 16000 : 12000));
     try {
       const res = await fetch(`/api/yemen-grid/scan-square?${params.toString()}`, { signal: controller.signal });
       clearTimeout(timeoutId);
@@ -696,7 +696,7 @@
 
     const queryText = (document.getElementById('gridActivityQueryInput')?.value || '').trim();
     const depthMode = document.getElementById('gridScanDepthMode')?.value || 'deep';
-    const BATCH_SIZE = depthMode === 'fast' ? 25 : (depthMode === 'ultra' ? 6 : 10);
+    const BATCH_SIZE = depthMode === 'fast' ? 25 : (depthMode === 'ultra' ? 4 : 10);
     const PARALLEL_BATCHES = depthMode === 'fast' ? 3 : 2;
     const workQueue = pendingList.map(sq => { sq._retryCount = 0; return sq; });
     let completedInSession = 0;
@@ -720,7 +720,7 @@
         let batchData = null;
         for (let attempt = 0; attempt < 2 && isGridScanning; attempt++) {
           const controller = new AbortController();
-          const tId = setTimeout(() => controller.abort(), depthMode === 'deep' ? 26000 : 15000);
+          const tId = setTimeout(() => controller.abort(), depthMode === 'ultra' ? 45000 : (depthMode === 'deep' ? 28000 : 18000));
           try {
             const resp = await fetch('/api/yemen-grid/scan-batch', {
               method: 'POST',
